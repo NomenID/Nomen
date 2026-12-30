@@ -2,17 +2,18 @@
 
 {code}/nomen-api{/code} は、プログラムがデータを読み取るための読み取り専用インターフェースです。パラメータは MediaWiki の流儀に従います：{code}action=query{/code} に {code}meta{/code} / {code}list{/code} / {code}titles{/code} を組み合わせます。
 返り値は常に JSON で、形状は {code}{...}{/code} に固定されており、リクエストヘッダーとは交渉しません。
+ヘルプの説明、モジュールの説明、エラーメッセージは、サイトの言語にかかわらず常に英語です。
 
 :: 基本的な使い方
 
 ::code bash
-curl -s 'https://你的站点/nomen-api?action=help'
+curl -s 'https://your-site.example/nomen-api?action=help'
 
-curl -s 'https://你的站点/nomen-api?action=query&meta=siteinfo'
+curl -s 'https://your-site.example/nomen-api?action=query&meta=siteinfo'
 
-curl -s 'https://你的站点/nomen-api?action=query&list=allpages&limit=20'
+curl -s 'https://your-site.example/nomen-api?action=query&list=allpages&limit=20'
 
-curl -s 'https://你的站点/nomen-api?action=query&titles=start&prop=content'
+curl -s 'https://your-site.example/nomen-api?action=query&titles=start&prop=content'
 ::end
 
 ::table
@@ -32,19 +33,24 @@ curl -s 'https://你的站点/nomen-api?action=query&titles=start&prop=content'
 ::table
 | モジュール | 形状 | 内容 |
 | --- | --- | --- |
-| {code}meta=siteinfo{/code} | query | サイト名、アドレス、言語、バージョン、スキン、プラグイン一覧 |
-| {code}meta=version{/code} | query | プログラムのバージョン、PHP バージョン、データベースの種類 |
+| {code}meta=siteinfo{/code} | query | サイト名、アドレス、言語、バージョン、ロゴ |
+| {code}meta=version{/code} | query | プログラムのバージョン（{code}product{/code} / {code}version{/code} / {code}url{/code}） |
 | {code}list=allpages{/code} | query | 公開済みの Pages ページ（Pages プラグインが必要） |
+| {code}list=search{/code} | query | 公開ページを検索（Search プラグインが必要） |
 | {code}prop=info{/code} | titles | ページのメタ情報 |
-| {code}prop=content{/code} | titles | ページ本文（Markdown） |
+| {code}prop=content{/code} | titles | ページ本文と {code}contentmodel{/code}（{code}markdown{/code} または {code}nomencode{/code}） |
+| {code}prop=revisions{/code} | titles | ページの履歴（Pages プラグインが必要） |
 ::end
 
-{code}allpages{/code} / {code}info{/code} / {code}content{/code} は Pages プラグインが登録するもので、Pages をインストールしていないとこの三つはありません。
+{code}allpages{/code} / {code}info{/code} / {code}content{/code} / {code}revisions{/code} は Pages プラグイン、{code}search{/code} は Search プラグインが登録します。プラグインがないとそのモジュールはありません。
+{code}meta=siteinfo{/code} の {code}siprop{/code} は {code}general{/code} / {code}extensions{/code} / {code}skins{/code} / {code}rights{/code} を受け付けます。{code}rights{/code} は {code}groups{/code} も返します。
+
+{code}allpages{/code} と {code}info{/code} の各ページ項目には {code}slug{/code}、{code}title{/code}、{code}summary{/code}、{code}url{/code}、{code}status{/code}、{code}sort_order{/code}、{code}created_at{/code}、{code}updated_at{/code} が含まれます。{code}prop=revisions{/code} は新しい順に版を返し、{code}content=1{/code} で各版の本文と形式が付きます。履歴の公開範囲は Pages の {code}history{/code} 設定に従います。
 
 :: レート制限と権限
 
 ::* {b}サイト全体で 120 回 / 分 / IP{/b}、超えると 429 + {code}Retry-After{/code}。
-::* モジュールには二段階の権限：{code}public{/code}（匿名）と {code}admin{/code}（管理者セッション、または管理者の OAuth Bearer トークン）。
+::* 権限は {code}public{/code}（誰でも）、{code}admin{/code}（管理者セッションまたは管理者の OAuth Bearer トークン）、または {code}users.manage{/code} のような権限名（セッションまたは OAuth トークンのアカウントがその権限を持つこと）です。
 ::* 権限名を書き間違えたプラグインモジュールは{b}そのまま 500{/b} になり、既定で通されることはありません。
 
 :: マスタースイッチ
@@ -62,11 +68,15 @@ curl -s 'https://你的站点/nomen-api?action=query&titles=start&prop=content'
 ::table
 | code | 意味 |
 | --- | --- |
-| {code}badvalue{/code} | パラメータが不正（たとえば {code}format=xml{/code}） |
-| {code}nosuchaction{/code} | その action は存在しない |
-| {code}ratelimited{/code} | レート制限が発動した |
-| {code}api-disabled{/code} | マスタースイッチがオフ |
-| {code}permissiondenied{/code} | 管理者が必要 |
+| {code}badvalue{/code} | パラメータが不正（例: {code}format=xml{/code}） |
+| {code}missingparam{/code} | 必須パラメータがありません |
+| {code}nosuchaction{/code} | その action はありません |
+| {code}unknownmodule{/code} | その meta / list / prop モジュールはありません |
+| {code}toomanyvalues{/code} | 1 回のリクエストのタイトルが多すぎます |
+| {code}ratelimited{/code} | レート制限に達しました |
+| {code}api-disabled{/code} | マスタースイッチがオフです |
+| {code}permissiondenied{/code} | 権限が足りません |
+| {code}internalerror{/code} | プラグインが権限名またはアクセスレベルを間違えて書いています |
 ::end
 
 :: 独自のモジュールを追加する
@@ -98,17 +108,30 @@ curl -s 'https://你的站点/nomen-api?action=query&titles=start&prop=content'
 
 ::code json
 {
-  "product": "Nomen",
-  "version": "1.7.1",
-  "priority": "normal",
-  "released_at": "2026-11-20T00:00:00Z",
-  "download": "https://dl.caellab.com/file/nomen/nomen-1.7.1.zip",
-  "sha256": "<64 位>",
-  "min_php": "8.1",
-  "min_supported": "1.7.0",
-  "notes": "https://nomenid.org/w/changelog"
+  "releases": [
+    {
+      "version": "1.20.3",
+      "branch": "1.20",
+      "priority": "security",
+      "released_at": "2026-12-19T23:35:32Z",
+      "download": "https://dl.caellab.com/file/nomen/nomen-1.20.3.zip",
+      "sha256": "<64 hex>",
+      "min_php": "8.1",
+      "notes": "https://nomenid.org/w/version/1.20.3",
+      "min_supported": "1.11.0"
+    }
+  ],
+  "support": {
+    "1.20": {
+      "status": "active",
+      "active_until": "2027-01-14",
+      "security_until": "2027-06-14"
+    }
+  }
 }
 ::end
+
+{code}releases{/code} は新しい順、{code}support{/code} はマイナー版ごとです。
 
 {code}priority{/code} は {code}security{/code} / {code}critical{/code} / {code}normal{/code} / {code}feature{/code} のいずれかです。自動更新のルールは
 {link:ops/auto-update.nomen|自動更新} を参照してください。

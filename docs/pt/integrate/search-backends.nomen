@@ -100,7 +100,7 @@ O ponto de montagem padrão é {code}/search{/code}; você pode alterá-lo no pa
 Também dá para usar a API do site:
 
 ::code
-GET /nomen-api?action=query&list=search&srsearch=<palavra-chave>
+GET /nomen-api?action=query&list=search&q=<palavra-chave>
 ::end
 
 O resultado retorna com o campo {code}engine{/code}, que mostra qual motor respondeu desta vez, útil na resolução de problemas.

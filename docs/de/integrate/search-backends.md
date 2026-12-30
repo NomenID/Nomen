@@ -89,7 +89,7 @@ Der Einstiegspunkt ist standardmäßig `/search` und kann im Admin-Bereich unter
 Man kann auch die Site-API verwenden:
 
 ```
-GET /nomen-api?action=query&list=search&srsearch=<Suchbegriff>
+GET /nomen-api?action=query&list=search&q=<Suchbegriff>
 ```
 
 Die Ergebnisse tragen ein `engine`-Feld, das zeigt, welches Backend diesmal geantwortet hat — nützlich bei der Fehlersuche.

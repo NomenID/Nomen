@@ -1,7 +1,7 @@
 <h1>API Tapak</h1>
 
 {code}/nomen-api{/code} ialah antara muka baca sahaja untuk program luaran mengambil data; parameternya mengikut kebiasaan MediaWiki: {code}action=query{/code} ditambah {code}meta{/code} / {code}list{/code} / {code}titles{/code}.
-Teras hanya menyediakan maklumat tapak; modul berkaitan halaman didaftarkan sendiri oleh plugin Pages—plugin lain juga boleh mendaftarkan modul sendiri dalam {code}boot{/code}.
+Teras menyediakan modul maklumat laman dan versi; modul halaman didaftarkan oleh plugin Pages sendiri — plugin lain juga boleh memasang modul mereka dalam {code}boot{/code} dengan cara yang sama.
 
 :: Pendaftaran
 
@@ -10,14 +10,17 @@ use Nomen\Src\Api;
 
 public static function boot(): void
 {
-    Api::list('bookmarks', [Modules::class, 'bookmarks'], 'public', 'List bookmarks (limit / offset)');
+    Api::list('bookmarks', [Modules::class, 'bookmarks'], 'public', 'List bookmarks (limit / offset)', [
+        'limit' => 'Maximum results per page (1-50, default 20)',
+        'offset' => 'Number of results to skip',
+    ]);
     Api::prop('bookmark', [Modules::class, 'fields'], 'public', 'Bookmark fields (titles)');
     Api::meta('bookmarks', [Modules::class, 'summary'], 'public', 'Bookmark count for siteinfo');
     Api::action('bookmark-count', [Modules::class, 'count'], 'public', 'Total bookmarks');
 }
 ::end
 
-Keempat-empat kaedah pendaftaran mempunyai tandatangan yang sama: {code}(nama, panggilan balik, kebenaran, keterangan){/code}. Kebenaran mempunyai tiga nilai:
+Keempat-empat kaedah pendaftaran mempunyai tandatangan yang sama: {code}(name, callback, access, description, parameters){/code}. {code}parameters{/code} memadankan nama parameter dengan keterangan bahasa Inggeris dan dipaparkan seadanya dalam {code}action=help{/code}; tulis keterangan dan mesej ralat dalam bahasa Inggeris — output API tidak diterjemah. Akses ada tiga nilai:
 
 ::table
 | Nilai | Siapa yang boleh baca |
@@ -118,7 +121,7 @@ Digabungkan ke lapisan yang sama dengan {code}query{/code}, sesuai untuk «stati
 
 :: Parameter
 
-{code}$params{/code} ialah parameter pertanyaan yang telah dihuraikan: selain {code}action{/code} / {code}format{/code}, {code}limit{/code}, {code}offset{/code}, {code}titles{/code} dan sebagainya telah dipecahkan dan dihantar; {code}titles{/code} ialah array (dipisahkan dengan {code}|{/code}). {b}Jangan andaikan kunci yang tidak dihantar itu wujud{/b}, berikan nilai lalai untuk semuanya.
+{code}$params{/code} mengandungi parameter rentetan mentah yang digabung ({code}$_GET{/code} + {code}$_POST{/code}); huraikan dan hadkan sendiri {code}limit{/code}, {code}offset{/code} dan lain-lain. {b}Jangan andaikan kunci yang tidak dihantar wujud{/b} — beri nilai lalai untuk semua. Hanya callback {code}prop{/code} menerima tatasusunan {code}titles{/code} yang dipecahkan (pada {code}|{/code}).
 
 {code}limit{/code} hadkan sendiri had atasnya. Jangan biarkan satu permintaan menarik keluar seluruh jadual—API ini awam, akan diimbas.
 
@@ -150,7 +153,7 @@ Operasi tulis biasanya lebih jelas jika dibuka sebagai laluan biasa yang berasin
 
 Dalam «Tetapan» panel pentadbir ada {code}api.nomen_api{/code}, lalai dihidupkan. Setelah dimatikan, keseluruhan {code}/nomen-api{/code} mengembalikan 404, termasuk modul yang anda daftarkan.
 
-{code}action=help{/code} akan menyenaraikan semua modul yang sedang dipasang—{b}tulis teks keterangan (parameter keempat) dengan jelas{/b}, itulah satu-satunya cara orang lain menemui modul anda.
+{code}action=help{/code} menyenaraikan setiap modul yang dipasang dengan keterangan, akses dan dokumentasi parameter — {b}tulis keterangan (argumen keempat) dan dokumentasi parameter (argumen kelima) dalam bahasa Inggeris{/b}; keterangan dan mesej ralat tidak melalui {code}t(){/code}.
 
 :: Cuba
 

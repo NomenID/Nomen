@@ -89,7 +89,7 @@ grep -n "db_path\|--db-path" /etc/systemd/system/meilisearch.service
 ใช้ API ของเว็บไซต์ก็ได้:
 
 ```
-GET /nomen-api?action=query&list=search&srsearch=<คำค้น>
+GET /nomen-api?action=query&list=search&q=<คำค้น>
 ```
 
 ผลลัพธ์ที่ได้จะมีฟิลด์ `engine` ทำให้เห็นว่าครั้งนี้เอนจินไหนตอบ มีประโยชน์ตอนแก้ปัญหา

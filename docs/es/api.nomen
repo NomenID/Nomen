@@ -2,17 +2,18 @@
 
 {code}/nomen-api{/code} es una interfaz de solo lectura para que los programas lean datos; los parámetros siguen la convención de MediaWiki: {code}action=query{/code} junto con {code}meta{/code} / {code}list{/code} / {code}titles{/code}.
 La respuesta es siempre JSON con una forma fija {code}{...}{/code}; no se negocia con las cabeceras de la solicitud.
+Todas las descripciones de la ayuda, las descripciones de módulos y los mensajes de error están siempre en inglés, sea cual sea el idioma del sitio.
 
 :: Uso básico
 
 ::code bash
-curl -s 'https://你的站点/nomen-api?action=help'
+curl -s 'https://your-site.example/nomen-api?action=help'
 
-curl -s 'https://你的站点/nomen-api?action=query&meta=siteinfo'
+curl -s 'https://your-site.example/nomen-api?action=query&meta=siteinfo'
 
-curl -s 'https://你的站点/nomen-api?action=query&list=allpages&limit=20'
+curl -s 'https://your-site.example/nomen-api?action=query&list=allpages&limit=20'
 
-curl -s 'https://你的站点/nomen-api?action=query&titles=start&prop=content'
+curl -s 'https://your-site.example/nomen-api?action=query&titles=start&prop=content'
 ::end
 
 ::table
@@ -32,19 +33,24 @@ curl -s 'https://你的站点/nomen-api?action=query&titles=start&prop=content'
 ::table
 | Módulo | Forma | Contenido |
 | --- | --- | --- |
-| {code}meta=siteinfo{/code} | query | Nombre del sitio, dirección, idioma, versión, skin, lista de plugins |
-| {code}meta=version{/code} | query | Versión del programa, versión de PHP, tipo de base de datos |
+| {code}meta=siteinfo{/code} | query | nombre del sitio, dirección, idioma, versión, logotipo |
+| {code}meta=version{/code} | query | versión del programa ({code}product{/code} / {code}version{/code} / {code}url{/code}) |
 | {code}list=allpages{/code} | query | Páginas Pages publicadas (requiere el plugin Pages) |
+| {code}list=search{/code} | query | buscar páginas publicadas (requiere el plugin Search) |
 | {code}prop=info{/code} | titles | Metainformación de la página |
-| {code}prop=content{/code} | titles | Contenido de la página (Markdown) |
+| {code}prop=content{/code} | titles | cuerpo de la página con {code}contentmodel{/code} ({code}markdown{/code} o {code}nomencode{/code}) |
+| {code}prop=revisions{/code} | titles | historial de la página (requiere el plugin Pages) |
 ::end
 
-{code}allpages{/code} / {code}info{/code} / {code}content{/code} los registra el plugin Pages; sin Pages no existen estos tres.
+{code}allpages{/code} / {code}info{/code} / {code}content{/code} / {code}revisions{/code} los registra el plugin Pages, {code}search{/code} el plugin Search; sin el plugin, sus módulos no existen.
+{code}meta=siteinfo{/code} acepta en {code}siprop{/code}: {code}general{/code} / {code}extensions{/code} / {code}skins{/code} / {code}rights{/code}; {code}rights{/code} también devuelve {code}groups{/code}.
+
+Las entradas de {code}allpages{/code} e {code}info{/code} contienen {code}slug{/code}, {code}title{/code}, {code}summary{/code}, {code}url{/code}, {code}status{/code}, {code}sort_order{/code}, {code}created_at{/code} y {code}updated_at{/code}. {code}prop=revisions{/code} devuelve las revisiones de la más reciente a la más antigua; {code}content=1{/code} añade cuerpo y formato de cada revisión. La visibilidad del historial sigue el ajuste {code}history{/code} de Pages.
 
 :: Límites de frecuencia y permisos
 
 ::* {b}120 solicitudes por minuto por IP en todo el sitio{/b}; al superarlo, 429 + {code}Retry-After{/code}.
-::* Los módulos tienen dos niveles de permiso: {code}public{/code} (anónimo) y {code}admin{/code} (sesión de administrador, o token Bearer OAuth de un administrador).
+::* El acceso puede ser {code}public{/code} (todos), {code}admin{/code} (sesión de administrador o token OAuth Bearer de administrador) o el nombre de una capacidad como {code}users.manage{/code} (la cuenta de la sesión o del token OAuth debe tenerla).
 ::* Un módulo de plugin con un nombre de permiso mal escrito devuelve {b}directamente 500{/b}; no se deja pasar por defecto.
 
 :: Interruptor general
@@ -62,11 +68,15 @@ Si el sitio usa programas externos para conectarse a esta interfaz, confírmalo 
 ::table
 | code | Significado |
 | --- | --- |
-| {code}badvalue{/code} | Parámetro no válido (por ejemplo, {code}format=xml{/code}) |
-| {code}nosuchaction{/code} | No existe esa action |
-| {code}ratelimited{/code} | Se ha alcanzado el límite de frecuencia |
-| {code}api-disabled{/code} | El interruptor general está apagado |
-| {code}permissiondenied{/code} | Se requiere un administrador |
+| {code}badvalue{/code} | parámetro no válido (por ejemplo {code}format=xml{/code}) |
+| {code}missingparam{/code} | falta un parámetro obligatorio |
+| {code}nosuchaction{/code} | no existe esa action |
+| {code}unknownmodule{/code} | no existe ese módulo meta / list / prop |
+| {code}toomanyvalues{/code} | demasiados títulos en una solicitud |
+| {code}ratelimited{/code} | se alcanzó el límite de peticiones |
+| {code}api-disabled{/code} | interruptor maestro apagado |
+| {code}permissiondenied{/code} | permisos insuficientes |
+| {code}internalerror{/code} | un plugin escribió un nombre de permiso o un nivel de acceso incorrecto |
 ::end
 
 :: Añadir módulos propios
@@ -98,17 +108,30 @@ La fuente de lanzamientos devuelve:
 
 ::code json
 {
-  "product": "Nomen",
-  "version": "1.7.1",
-  "priority": "normal",
-  "released_at": "2026-11-20T00:00:00Z",
-  "download": "https://dl.caellab.com/file/nomen/nomen-1.7.1.zip",
-  "sha256": "<64 位>",
-  "min_php": "8.1",
-  "min_supported": "1.7.0",
-  "notes": "https://nomenid.org/w/changelog"
+  "releases": [
+    {
+      "version": "1.20.3",
+      "branch": "1.20",
+      "priority": "security",
+      "released_at": "2026-12-19T23:35:32Z",
+      "download": "https://dl.caellab.com/file/nomen/nomen-1.20.3.zip",
+      "sha256": "<64 hex>",
+      "min_php": "8.1",
+      "notes": "https://nomenid.org/w/version/1.20.3",
+      "min_supported": "1.11.0"
+    }
+  ],
+  "support": {
+    "1.20": {
+      "status": "active",
+      "active_until": "2027-01-14",
+      "security_until": "2027-06-14"
+    }
+  }
 }
 ::end
+
+{code}releases{/code} está ordenado de más reciente a más antiguo; {code}support{/code} por versión menor.
 
 {code}priority{/code} es {code}security{/code} / {code}critical{/code} / {code}normal{/code} / {code}feature{/code}. Las reglas de la actualización automática están en
 {link:ops/auto-update.nomen|Actualización automática}.

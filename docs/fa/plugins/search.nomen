@@ -32,8 +32,8 @@
 ::table
 | آدرس | کاربرد |
 | --- | --- |
-| {code}GET /search?q=<词>&page=<页>{/code} | صفحه جستجو |
-| {code}GET /nomen-api?action=query&list=search&srsearch=<词>{/code} | بهصورت API |
+| {code}GET /search?q=<keyword>&page=<page>{/code} | صفحه جستجو |
+| {code}GET /nomen-api?action=query&list=search&q=<keyword>{/code} | بهصورت API |
 ::end
 
 نقطه اتصال پیشفرض {code}/search{/code} است؛ از پنل مدیریت در «نقاط دسترسی» میتوان آن را تغییر داد.
@@ -52,7 +52,7 @@ php bin/nomen plugins search:reindex --fresh
 ::table
 | موتور | رفتار |
 | --- | --- |
-| {code}db{/code} | با {code}LIKE '%词%'{/code} در عنوان و متن {code}pages{/code} جستجو میکند، همراه با فهرست و صفحهبندی |
+| {code}db{/code} | با {code}LIKE '%keyword%'{/code} در عنوان و متن {code}pages{/code} جستجو میکند، همراه با فهرست و صفحهبندی |
 | {code}meilisearch{/code} | اسناد را میفرستد و بر اساس مرتبط بودن در Meilisearch مرتب میکند |
 | {code}opensearch{/code} / {code}elasticsearch{/code} | مانند بالا، از طریق API HTTP هرکدام |
 ::end
@@ -78,6 +78,6 @@ php bin/nomen plugins search:reindex --fresh
 
 ::* [ ] به {code}enabled{/code} اضافه شده
 ::* [ ] افزونه Pages هم فعال است
-::* [ ] {code}/search?q=测试{/code} نتیجه دارد
+::* [ ] {code}/search?q=test{/code} نتیجه دارد
 ::* [ ] موتور خارجی {code}search:reindex{/code} را اجرا کرده و تعدادها مطابقت دارند
 ::* [ ] در ناوبری مدخلی وجود دارد (اگر میخواهید)

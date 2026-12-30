@@ -1,17 +1,17 @@
 <h1>API сайту</h1>
 
-`/nomen-api` — це інтерфейс лише для читання, через який програми отримують дані; параметри — за традицією MediaWiki: `action=query` плюс `meta` / `list` / `titles`. Відповідь завжди JSON, форма фіксована — `{...}`, із заголовками запиту не узгоджується.
+`/nomen-api` — це інтерфейс лише для читання, через який програми отримують дані; параметри — за традицією MediaWiki: `action=query` плюс `meta` / `list` / `titles`. Відповідь завжди JSON, форма фіксована — `{...}`, із заголовками запиту не узгоджується. Усі описи в довідці, описи модулів і повідомлення про помилки завжди англійською, незалежно від мови сайту.
 
 ## Базове використання
 
 ```bash
-curl -s 'https://你的站点/nomen-api?action=help'
+curl -s 'https://your-site.example/nomen-api?action=help'
 
-curl -s 'https://你的站点/nomen-api?action=query&meta=siteinfo'
+curl -s 'https://your-site.example/nomen-api?action=query&meta=siteinfo'
 
-curl -s 'https://你的站点/nomen-api?action=query&list=allpages&limit=20'
+curl -s 'https://your-site.example/nomen-api?action=query&list=allpages&limit=20'
 
-curl -s 'https://你的站点/nomen-api?action=query&titles=start&prop=content'
+curl -s 'https://your-site.example/nomen-api?action=query&titles=start&prop=content'
 ```
 
 | Параметр | Опис |
@@ -28,18 +28,22 @@ curl -s 'https://你的站点/nomen-api?action=query&titles=start&prop=content'
 
 | Модуль | Форма | Вміст |
 | --- | --- | --- |
-| `meta=siteinfo` | query | назва сайту, адреса, мова, версія, скін, список плагінів |
-| `meta=version` | query | версія програми, версія PHP, тип бази даних |
+| `meta=siteinfo` | query | назва сайту, адреса, мова, версія, логотип |
+| `meta=version` | query | версія програми (`product` / `version` / `url`) |
 | `list=allpages` | query | опубліковані сторінки Pages (потрібен плагін Pages) |
+| `list=search` | query | пошук опублікованих сторінок (потрібен плагін Search) |
 | `prop=info` | titles | метаінформація сторінки |
-| `prop=content` | titles | вміст сторінки (Markdown) |
+| `prop=content` | titles | текст сторінки з `contentmodel` (`markdown` або `nomencode`) |
+| `prop=revisions` | titles | історія сторінки (потрібен плагін Pages) |
 
-`allpages` / `info` / `content` реєструються плагіном Pages; без установленого Pages цих трьох немає.
+`allpages` / `info` / `content` / `revisions` реєструє плагін Pages, `search` — плагін Search; без плагіна його модулів немає. `meta=siteinfo` приймає в `siprop`: `general` / `extensions` / `skins` / `rights`; `rights` також повертає `groups`.
+
+Записи сторінок із `allpages` і `info` містять `slug`, `title`, `summary`, `url`, `status`, `sort_order`, `created_at` і `updated_at`. `prop=revisions` повертає версії від нових до старих; `content=1` додає текст і формат кожної версії. Публічність історії залежить від налаштування `history` у Pages.
 
 ## Обмеження та права
 
 - **120 разів / хвилину / IP для всього сайту**; при перевищенні — 429 + `Retry-After`.
-- Модулі мають два рівні прав: `public` (анонімно) і `admin` (сеанс адміністратора або OAuth Bearer-токен адміністратора).
+- Доступ може бути `public` (усім), `admin` (сесія адміністратора або OAuth Bearer-токен адміністратора) або назвою можливості, наприклад `users.manage` (обліковий запис сесії чи OAuth-токена має нею володіти).
 - Модуль плагіна з неправильно написаною назвою права**одразу повертає 500** — за замовчуванням він не пропускається.
 
 ## Головний перемикач
@@ -56,11 +60,15 @@ curl -s 'https://你的站点/nomen-api?action=query&titles=start&prop=content'
 
 | code | Значення |
 | --- | --- |
-| `badvalue` | недопустимий параметр (наприклад, `format=xml`) |
-| `nosuchaction` | немає такого action |
-| `ratelimited` | спрацювало обмеження частоти |
+| `badvalue` | недійсний параметр (наприклад `format=xml`) |
+| `missingparam` | бракує обов'язкового параметра |
+| `nosuchaction` | такого action немає |
+| `unknownmodule` | такого модуля meta / list / prop немає |
+| `toomanyvalues` | занадто багато заголовків в одному запиті |
+| `ratelimited` | перевищено ліміт запитів |
 | `api-disabled` | головний перемикач вимкнено |
-| `permissiondenied` | потрібен адміністратор |
+| `permissiondenied` | недостатньо прав |
+| `internalerror` | плагін вказав неправильне ім'я права або рівень доступу |
 
 ## Додавання власних модулів
 
@@ -89,17 +97,30 @@ curl -s 'https://你的站点/nomen-api?action=query&titles=start&prop=content'
 
 ```json
 {
-  "product": "Nomen",
-  "version": "1.7.1",
-  "priority": "normal",
-  "released_at": "2026-11-20T00:00:00Z",
-  "download": "https://dl.caellab.com/file/nomen/nomen-1.7.1.zip",
-  "sha256": "<64 位>",
-  "min_php": "8.1",
-  "min_supported": "1.7.0",
-  "notes": "https://nomenid.org/w/changelog"
+  "releases": [
+    {
+      "version": "1.20.3",
+      "branch": "1.20",
+      "priority": "security",
+      "released_at": "2026-12-19T23:35:32Z",
+      "download": "https://dl.caellab.com/file/nomen/nomen-1.20.3.zip",
+      "sha256": "<64 hex>",
+      "min_php": "8.1",
+      "notes": "https://nomenid.org/w/version/1.20.3",
+      "min_supported": "1.11.0"
+    }
+  ],
+  "support": {
+    "1.20": {
+      "status": "active",
+      "active_until": "2027-01-14",
+      "security_until": "2027-06-14"
+    }
+  }
 }
 ```
+
+`releases` відсортовано від нових до старих; `support` — за мінорними версіями.
 
 `priority` — це `security` / `critical` / `normal` / `feature`. Правила автоматичного оновлення див. у [Автоматичне оновлення](ops/auto-update.nomen).
 

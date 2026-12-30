@@ -89,7 +89,7 @@ grep -n "db_path\|--db-path" /etc/systemd/system/meilisearch.service
 يمكنك أيضًا استخدام واجهة برمجة تطبيقات الموقع:
 
 ```
-GET /nomen-api?action=query&list=search&srsearch=<كلمة-مفتاحية>
+GET /nomen-api?action=query&list=search&q=<كلمة-مفتاحية>
 ```
 
 تحمل النتائج حقل `engine` يظهر أي محرك أجاب هذه المرة — مفيد عند حل المشكلات.

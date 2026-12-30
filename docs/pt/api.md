@@ -1,17 +1,17 @@
 <h1>API do site</h1>
 
-`/nomen-api` é uma interface somente leitura para programas lerem dados; os parâmetros seguem a convenção do MediaWiki: `action=query` mais `meta` / `list` / `titles`. O retorno é sempre JSON, com forma fixa `{...}`, sem negociação com o cabeçalho da requisição.
+`/nomen-api` é uma interface somente leitura para programas lerem dados; os parâmetros seguem a convenção do MediaWiki: `action=query` mais `meta` / `list` / `titles`. O retorno é sempre JSON, com forma fixa `{...}`, sem negociação com o cabeçalho da requisição. Todas as descrições na ajuda, descrições dos módulos e mensagens de erro são sempre em inglês, independentemente do idioma do site.
 
 ## Uso básico
 
 ```bash
-curl -s 'https://你的站点/nomen-api?action=help'
+curl -s 'https://your-site.example/nomen-api?action=help'
 
-curl -s 'https://你的站点/nomen-api?action=query&meta=siteinfo'
+curl -s 'https://your-site.example/nomen-api?action=query&meta=siteinfo'
 
-curl -s 'https://你的站点/nomen-api?action=query&list=allpages&limit=20'
+curl -s 'https://your-site.example/nomen-api?action=query&list=allpages&limit=20'
 
-curl -s 'https://你的站点/nomen-api?action=query&titles=start&prop=content'
+curl -s 'https://your-site.example/nomen-api?action=query&titles=start&prop=content'
 ```
 
 | Parâmetro | Descrição |
@@ -28,18 +28,22 @@ curl -s 'https://你的站点/nomen-api?action=query&titles=start&prop=content'
 
 | Módulo | Forma | Conteúdo |
 | --- | --- | --- |
-| `meta=siteinfo` | query | nome do site, endereço, idioma, versão, pele, lista de plugins |
-| `meta=version` | query | versão do programa, versão do PHP, tipo de banco de dados |
+| `meta=siteinfo` | query | nome do site, endereço, idioma, versão, logo |
+| `meta=version` | query | versão do programa (`product` / `version` / `url`) |
 | `list=allpages` | query | páginas Pages publicadas (requer o plugin Pages) |
+| `list=search` | query | pesquisar páginas publicadas (requer o plugin Search) |
 | `prop=info` | titles | metadados da página |
-| `prop=content` | titles | conteúdo da página (Markdown) |
+| `prop=content` | titles | corpo da página com `contentmodel` (`markdown` ou `nomencode`) |
+| `prop=revisions` | titles | histórico da página (requer o plugin Pages) |
 
-`allpages` / `info` / `content` são registrados pelo plugin Pages; sem o Pages instalado, esses três não existem.
+`allpages` / `info` / `content` / `revisions` são registrados pelo plugin Pages, `search` pelo plugin Search; sem o plugin, seus módulos não existem. `meta=siteinfo` aceita em `siprop`: `general` / `extensions` / `skins` / `rights`; `rights` também retorna `groups`.
+
+As entradas de `allpages` e `info` contêm `slug`, `title`, `summary`, `url`, `status`, `sort_order`, `created_at` e `updated_at`. `prop=revisions` retorna as revisões da mais recente para a mais antiga; `content=1` adiciona corpo e formato de cada revisão. A visibilidade do histórico segue a configuração `history` do Pages.
 
 ## Limite de taxa e permissões
 
 - **120 vezes / minuto / IP para todo o site**; acima disso, 429 + `Retry-After`.
-- Os módulos têm dois níveis de permissão: `public` (anônimo) e `admin` (sessão de administrador ou token OAuth Bearer de um administrador).
+- O acesso pode ser `public` (todos), `admin` (sessão de administrador ou token OAuth Bearer de administrador) ou o nome de uma habilidade como `users.manage` (a conta da sessão ou do token OAuth precisa tê-la).
 - Um módulo de plugin com nome de permissão escrito errado**retorna 500 diretamente**; não é liberado por padrão.
 
 ## Interruptor geral
@@ -56,11 +60,15 @@ Se o site usa programas externos para integrar esta interface, confirme antes de
 
 | code | Significado |
 | --- | --- |
-| `badvalue` | parâmetro inválido (por exemplo, `format=xml`) |
-| `nosuchaction` | ação inexistente |
+| `badvalue` | parâmetro inválido (por exemplo `format=xml`) |
+| `missingparam` | falta um parâmetro obrigatório |
+| `nosuchaction` | essa action não existe |
+| `unknownmodule` | esse módulo meta / list / prop não existe |
+| `toomanyvalues` | títulos demais em uma solicitação |
 | `ratelimited` | limite de taxa atingido |
-| `api-disabled` | interruptor geral desativado |
-| `permissiondenied` | requer administrador |
+| `api-disabled` | chave mestra desligada |
+| `permissiondenied` | permissão insuficiente |
+| `internalerror` | um plugin escreveu um nome de permissão ou nível de acesso errado |
 
 ## Adicionar seus próprios módulos
 
@@ -89,17 +97,30 @@ A fonte de lançamento retorna:
 
 ```json
 {
-  "product": "Nomen",
-  "version": "1.7.1",
-  "priority": "normal",
-  "released_at": "2026-11-20T00:00:00Z",
-  "download": "https://dl.caellab.com/file/nomen/nomen-1.7.1.zip",
-  "sha256": "<64 位>",
-  "min_php": "8.1",
-  "min_supported": "1.7.0",
-  "notes": "https://nomenid.org/w/changelog"
+  "releases": [
+    {
+      "version": "1.20.3",
+      "branch": "1.20",
+      "priority": "security",
+      "released_at": "2026-12-19T23:35:32Z",
+      "download": "https://dl.caellab.com/file/nomen/nomen-1.20.3.zip",
+      "sha256": "<64 hex>",
+      "min_php": "8.1",
+      "notes": "https://nomenid.org/w/version/1.20.3",
+      "min_supported": "1.11.0"
+    }
+  ],
+  "support": {
+    "1.20": {
+      "status": "active",
+      "active_until": "2027-01-14",
+      "security_until": "2027-06-14"
+    }
+  }
 }
 ```
+
+`releases` está da mais recente para a mais antiga; `support` por versão menor.
 
 `priority` é `security` / `critical` / `normal` / `feature`. As regras de atualização automática, veja [Atualização automática](ops/auto-update.nomen).
 

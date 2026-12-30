@@ -100,7 +100,7 @@ Het mountpunt is standaard {code}/search{/code}; je kunt het wijzigen in het beh
 Je kunt ook de site-API gebruiken:
 
 ::code
-GET /nomen-api?action=query&list=search&srsearch=<zoekwoord>
+GET /nomen-api?action=query&list=search&q=<zoekwoord>
 ::end
 
 Het resultaat bevat een {code}engine{/code}-veld, waaraan je kunt zien welke engine deze keer heeft geantwoord, handig bij het oplossen van problemen.

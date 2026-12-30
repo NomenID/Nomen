@@ -89,7 +89,7 @@ Het mountpunt is standaard `/search`; je kunt het wijzigen in het beheerpaneel o
 Je kunt ook de site-API gebruiken:
 
 ```
-GET /nomen-api?action=query&list=search&srsearch=<zoekwoord>
+GET /nomen-api?action=query&list=search&q=<zoekwoord>
 ```
 
 Het resultaat bevat een `engine`-veld, waaraan je kunt zien welke engine deze keer heeft geantwoord, handig bij het oplossen van problemen.

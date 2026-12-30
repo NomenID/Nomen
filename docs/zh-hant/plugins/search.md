@@ -32,7 +32,7 @@
 | 位址 | 用途 |
 | --- | --- |
 | `GET /search?q=<詞>&page=<頁>` | 搜尋頁 |
-| `GET /nomen-api?action=query&list=search&srsearch=<詞>` | API 形式 |
+| `GET /nomen-api?action=query&list=search&q=<詞>` | API 形式 |
 
 掛載點預設 `/search`，後台「接入點」能改。
 

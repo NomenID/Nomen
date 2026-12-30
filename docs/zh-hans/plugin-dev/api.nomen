@@ -1,7 +1,7 @@
 <h1>站点 API</h1>
 
 {code}/nomen-api{/code} 是给外部程序拉数据的只读接口，参数照 MediaWiki 的习惯：{code}action=query{/code} 加 {code}meta{/code} / {code}list{/code} / {code}titles{/code}。
-核心只提供站点信息，页面相关的模块由 Pages 插件自己注册——别的插件同样可以在 {code}boot{/code} 里挂自己的模块。
+核心自带站点信息和版本两个模块，页面相关的模块由 Pages 插件自己注册——别的插件同样可以在 {code}boot{/code} 里挂自己的模块。
 
 :: 注册
 
@@ -10,14 +10,20 @@ use Nomen\Src\Api;
 
 public static function boot(): void
 {
-    Api::list('bookmarks', [Modules::class, 'bookmarks'], 'public', 'List bookmarks (limit / offset)');
+    Api::list('bookmarks', [Modules::class, 'bookmarks'], 'public', 'List bookmarks (limit / offset)', [
+        'limit' => 'Maximum results per page (1-50, default 20)',
+        'offset' => 'Number of results to skip',
+    ]);
     Api::prop('bookmark', [Modules::class, 'fields'], 'public', 'Bookmark fields (titles)');
     Api::meta('bookmarks', [Modules::class, 'summary'], 'public', 'Bookmark count for siteinfo');
     Api::action('bookmark-count', [Modules::class, 'count'], 'public', 'Total bookmarks');
 }
 ::end
 
-四个注册方法签名一样：{code}(名字, 回调, 权限, 说明){/code}。权限有三个值：
+四个注册方法签名一样：{code}(name, callback, access, description, parameters){/code}。{code}parameters{/code} 是「参数名 => 英文说明」的数组，会原样出现在 {code}action=help{/code} 里。
+说明和参数说明都用英文写——API 的输出固定英文，不跟着站点语言翻译。
+
+权限有三个值：
 
 ::table
 | 值 | 谁能读 |
@@ -118,8 +124,8 @@ GET /nomen-api?action=query&meta=bookmarks
 
 :: 参数
 
-{code}$params{/code} 是解析过的查询参数：除了 {code}action{/code} / {code}format{/code}，{code}limit{/code}、{code}offset{/code}、{code}titles{/code} 这些都会被拆好传进来，
-{code}titles{/code} 是数组（用 {code}|{/code} 分隔的）。{b}没传的键不要假设存在{/b}，都给默认值。
+{code}$params{/code} 是合并后的原始字符串参数（{code}$_GET{/code} + {code}$_POST{/code}），值都是字符串；{code}limit{/code}、{code}offset{/code} 这些要自己解析、自己夹范围。
+{b}没传的键不要假设存在{/b}，都给默认值。{code}prop{/code} 回调的第一个参数才是拆好的 {code}titles{/code} 数组（用 {code}|{/code} 分隔）。
 
 {code}limit{/code} 自己夹上限。别让一次请求把整张表拉出来——API 是公开的，会被扫。
 
@@ -135,7 +141,7 @@ Api::error(400, 'badvalue', 'limit must be between 1 and 50');
 {"error":{"code":"badvalue","info":"limit must be between 1 and 50"}}
 ::end
 
-{code}error(){/code} 会直接 {code}exit{/code}，所以不用再 {code}return{/code}。
+{code}info{/code} 用英文写，不要包 {code}t(){/code}。{code}error(){/code} 会直接 {code}exit{/code}，所以不用再 {code}return{/code}。
 
 :: 写操作
 
@@ -151,7 +157,7 @@ Api::error(400, 'badvalue', 'limit must be between 1 and 50');
 
 后台「设置」里有 {code}api.nomen_api{/code}，默认开。关掉后整个 {code}/nomen-api{/code} 回 404，包括你注册的模块。
 
-{code}action=help{/code} 会列出当前装着的全部模块——{b}说明文字（第四个参数）写清楚点{/b}，那是别人发现你模块的唯一途径。
+{code}action=help{/code} 会列出当前装着的全部模块的说明、权限和参数说明——{b}说明（第四个参数）和参数说明（第五个参数）都用英文写清楚{/b}，那是别人发现你模块的途径。
 
 :: 试试
 
@@ -164,7 +170,8 @@ curl -s 'https://example.com/nomen-api?action=query&list=bookmarks&limit=5'
 
 :: 检查清单
 
-::* [ ] 每个模块都写了说明，{code}action=help{/code} 里看得懂
+::* [ ] 每个模块都写了说明和参数说明（英文），{code}action=help{/code} 里看得懂
+::* [ ] 说明和错误信息没有走 {code}t(){/code}，固定英文
 ::* [ ] {code}limit{/code} 有上限
 ::* [ ] {code}titles{/code} 一次给 200 个时不会崩（分批查）
 ::* [ ] 公开模块里没有用户隐私（邮箱、IP、内部 id 都别露）

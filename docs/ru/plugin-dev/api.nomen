@@ -1,7 +1,7 @@
 <h1>API сайта</h1>
 
 {code}/nomen-api{/code} — это интерфейс только для чтения, через который внешние программы получают данные; параметры следуют соглашению MediaWiki: {code}action=query{/code} плюс {code}meta{/code} / {code}list{/code} / {code}titles{/code}.
-Ядро предоставляет только информацию о сайте; модули, связанные со страницами, регистрирует сам плагин Pages — другие плагины тоже могут подключить свои модули в {code}boot{/code}.
+Ядро предоставляет модули информации о сайте и версии; модули страниц регистрирует сам плагин Pages — другие плагины так же могут подключать свои модули в {code}boot{/code}.
 
 :: Регистрация
 
@@ -10,14 +10,17 @@ use Nomen\Src\Api;
 
 public static function boot(): void
 {
-    Api::list('bookmarks', [Modules::class, 'bookmarks'], 'public', 'List bookmarks (limit / offset)');
+    Api::list('bookmarks', [Modules::class, 'bookmarks'], 'public', 'List bookmarks (limit / offset)', [
+        'limit' => 'Maximum results per page (1-50, default 20)',
+        'offset' => 'Number of results to skip',
+    ]);
     Api::prop('bookmark', [Modules::class, 'fields'], 'public', 'Bookmark fields (titles)');
     Api::meta('bookmarks', [Modules::class, 'summary'], 'public', 'Bookmark count for siteinfo');
     Api::action('bookmark-count', [Modules::class, 'count'], 'public', 'Total bookmarks');
 }
 ::end
 
-У всех четырёх методов регистрации одинаковая сигнатура: {code}(имя, callback, разрешение, описание){/code}. Разрешение имеет три значения:
+У четырёх методов регистрации одинаковая сигнатура: {code}(name, callback, access, description, parameters){/code}. {code}parameters{/code} сопоставляет имя параметра с английским описанием и показывается в {code}action=help{/code} как есть; описания и сообщения об ошибках пишите по-английски — вывод API не переводится. Доступ имеет три значения:
 
 ::table
 | Значение | Кто может читать |
@@ -118,7 +121,7 @@ GET /nomen-api?action=query&meta=bookmarks
 
 :: Параметры
 
-{code}$params{/code} — это уже разобранные параметры запроса: помимо {code}action{/code} / {code}format{/code}, {code}limit{/code}, {code}offset{/code}, {code}titles{/code} и другие приходят уже разложенными; {code}titles{/code} — массив (разделяется {code}|{/code}). {b}Не предполагайте, что не переданные ключи существуют{/b} — задайте всему значения по умолчанию.
+{code}$params{/code} содержит объединённые сырые строковые параметры ({code}$_GET{/code} + {code}$_POST{/code}); разбирайте и ограничивайте {code}limit{/code}, {code}offset{/code} и остальные сами. {b}Не рассчитывайте, что непереданные ключи существуют{/b} — задайте всем значения по умолчанию. Только callback {code}prop{/code} получает разбитый массив {code}titles{/code} (по {code}|{/code}).
 
 Для {code}limit{/code} сами поставьте верхнюю границу. Не позволяйте одному запросу вытягивать всю таблицу — API публичный, его будут сканировать.
 
@@ -150,7 +153,7 @@ Api::error(400, 'badvalue', 'limit must be between 1 and 50');
 
 В «Настройках» админ-панели есть {code}api.nomen_api{/code}, по умолчанию включён. После выключения весь {code}/nomen-api{/code} возвращает 404, включая зарегистрированные вами модули.
 
-{code}action=help{/code} перечисляет все установленные модули — {b}пишите описание (четвёртый параметр) понятно{/b}, это единственный путь, по которому другие найдут ваш модуль.
+{code}action=help{/code} перечисляет все установленные модули с описанием, доступом и документацией параметров — {b}пишите описание (четвёртый аргумент) и документацию параметров (пятый аргумент) по-английски{/b}; описания и сообщения об ошибках не проходят через {code}t(){/code}.
 
 :: Попробуйте
 

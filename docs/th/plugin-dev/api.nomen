@@ -1,7 +1,7 @@
 <h1>API ของเว็บไซต์</h1>
 
 {code}/nomen-api{/code} เป็นอินเทอร์เฟซแบบอ่านอย่างเดียวสำหรับให้โปรแกรมภายนอกดึงข้อมูล พารามิเตอร์เป็นไปตามธรรมเนียมของ MediaWiki: {code}action=query{/code} บวกกับ {code}meta{/code} / {code}list{/code} / {code}titles{/code}
-แกนกลางให้ข้อมูลของไซต์เท่านั้น โมดูลที่เกี่ยวกับหน้าเพจถูกจดทะเบียนโดยปลั๊กอิน Pages เอง — ปลั๊กอินอื่นก็สามารถผูกโมดูลของตัวเองใน {code}boot{/code} ได้เช่นกัน
+แกนมีโมดูลข้อมูลไซต์และเวอร์ชัน ส่วนโมดูลเกี่ยวกับหน้าจะลงทะเบียน توسطปลั๊กอิน Pages เอง — ปลั๊กอินอื่นก็สามารถแนบโมดูลของตัวเองใน {code}boot{/code} ได้แบบเดียวกัน
 
 :: การลงทะเบียน
 
@@ -10,14 +10,17 @@ use Nomen\Src\Api;
 
 public static function boot(): void
 {
-    Api::list('bookmarks', [Modules::class, 'bookmarks'], 'public', 'List bookmarks (limit / offset)');
+    Api::list('bookmarks', [Modules::class, 'bookmarks'], 'public', 'List bookmarks (limit / offset)', [
+        'limit' => 'Maximum results per page (1-50, default 20)',
+        'offset' => 'Number of results to skip',
+    ]);
     Api::prop('bookmark', [Modules::class, 'fields'], 'public', 'Bookmark fields (titles)');
     Api::meta('bookmarks', [Modules::class, 'summary'], 'public', 'Bookmark count for siteinfo');
     Api::action('bookmark-count', [Modules::class, 'count'], 'public', 'Total bookmarks');
 }
 ::end
 
-วิธีลงทะเบียนทั้งสี่มีลายเซ็นเหมือนกัน: {code}(ชื่อ, คอลแบ็ก, สิทธิ์, คำอธิบาย){/code} สิทธิ์มีสามค่า:
+เมธอดลงทะเบียนทั้งสี่มีลายเซ็นเดียวกัน: {code}(name, callback, access, description, parameters){/code} {code}parameters{/code} จับคู่ชื่อพารามิเตอร์กับคำอธิบายภาษาอังกฤษและแสดงตามนั้นใน {code}action=help{/code}; เขียนคำอธิบายและข้อความข้อผิดพลาดเป็นภาษาอังกฤษ — ผลลัพธ์ของ API ไม่ถูกแปล สิทธิ์การเข้าถึงมีสามค่า:
 
 ::table
 | ค่า | ใครอ่านได้ |
@@ -118,7 +121,7 @@ GET /nomen-api?action=query&meta=bookmarks
 
 :: พารามิเตอร์
 
-{code}$params{/code} คือพารามิเตอร์ค้นหาที่ถูกแยกวิเคราะห์แล้ว: นอกเหนือจาก {code}action{/code} / {code}format{/code} แล้ว {code}limit{/code}, {code}offset{/code}, {code}titles{/code} ก็จะถูกแยกและส่งเข้ามาให้
+{code}$params{/code} เก็บพารามิเตอร์สตริงดิบที่รวมแล้ว ({code}$_GET{/code} + {code}$_POST{/code}); {code}limit{/code}, {code}offset{/code} ฯลฯ ต้องแยกวิเคราะห์และจำกัดขอบเขตเอง {b}อย่าสมมติว่าคีย์ที่ไม่ได้ส่งมามีอยู่{/b} — กำหนดค่าเริ่มต้นให้ทุกตัว เฉพาะ callback ของ {code}prop{/code} ที่ได้รับอาร์เรย์ {code}titles{/code} ที่แยกแล้ว (ด้วย {code}|{/code})
 {code}titles{/code} เป็นอาร์เรย์ (คั่นด้วย {code}|{/code}) {b}อย่าผูกขาดว่าคีย์ที่ไม่ได้ส่งมาจะมีอยู่{/b} ให้ค่าเริ่มต้นไว้ทั้งหมด
 
 {code}limit{/code} กำหนดขีดสูงสุดเอง อย่าให้คำขอครั้งเดียวดึงทั้งตารางออกมา — API เป็นแบบสาธารณะ จะถูกสแกน
@@ -151,7 +154,7 @@ Api::error(400, 'badvalue', 'limit must be between 1 and 50');
 
 ใน «การตั้งค่า» ของแผงผู้ดูแลระบบมี {code}api.nomen_api{/code} เปิดอยู่ตามค่าเริ่มต้น เมื่อปิดแล้วทั้ง {code}/nomen-api{/code} จะคืนค่า 404 รวมถึงโมดูลที่คุณจดทะเบียนไว้
 
-{code}action=help{/code} จะแสดงรายการโมดูลทั้งหมดที่ติดตั้งอยู่ — {b}เขียนข้อความอธิบาย (พารามิเตอร์ตัวที่สี่) ให้ชัดเจน{/b} นั่นคือหนทางเดียวที่คนอื่นจะค้นพบโมดูลของคุณ
+{code}action=help{/code} แสดงโมดูลที่ติดตั้งทั้งหมดพร้อมคำอธิบาย สิทธิ์ และคำอธิบายพารามิเตอร์ — {b}เขียนคำอธิบาย (อาร์กิวเมนต์ที่สี่) และคำอธิบายพารามิเตอร์ (อาร์กิวเมนต์ที่ห้า) เป็นภาษาอังกฤษ{/b}; คำอธิบายและข้อความข้อผิดพลาดไม่ผ่าน {code}t(){/code}
 
 :: ลองใช้
 

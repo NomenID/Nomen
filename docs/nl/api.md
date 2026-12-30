@@ -1,17 +1,17 @@
 <h1>Site-API</h1>
 
-`/nomen-api` is een interface voor alleen-lezen waarmee programma's gegevens lezen; de parameters volgen de MediaWiki-conventie: `action=query` met `meta` / `list` / `titles`. De terugkeerwaarde is altijd JSON, de vorm is vast `{...}` en wordt niet onderhandeld met de requestheaders.
+`/nomen-api` is een interface voor alleen-lezen waarmee programma's gegevens lezen; de parameters volgen de MediaWiki-conventie: `action=query` met `meta` / `list` / `titles`. De terugkeerwaarde is altijd JSON, de vorm is vast `{...}` en wordt niet onderhandeld met de requestheaders. Alle beschrijvingen in de hulp, modulebeschrijvingen en foutmeldingen zijn altijd in het Engels, ongeacht de sitetaal.
 
 ## Basisgebruik
 
 ```bash
-curl -s 'https://你的站点/nomen-api?action=help'
+curl -s 'https://your-site.example/nomen-api?action=help'
 
-curl -s 'https://你的站点/nomen-api?action=query&meta=siteinfo'
+curl -s 'https://your-site.example/nomen-api?action=query&meta=siteinfo'
 
-curl -s 'https://你的站点/nomen-api?action=query&list=allpages&limit=20'
+curl -s 'https://your-site.example/nomen-api?action=query&list=allpages&limit=20'
 
-curl -s 'https://你的站点/nomen-api?action=query&titles=start&prop=content'
+curl -s 'https://your-site.example/nomen-api?action=query&titles=start&prop=content'
 ```
 
 | Parameter | Beschrijving |
@@ -28,18 +28,22 @@ curl -s 'https://你的站点/nomen-api?action=query&titles=start&prop=content'
 
 | Module | Vorm | Inhoud |
 | --- | --- | --- |
-| `meta=siteinfo` | query | sitenaam, adres, taal, versie, skin, plug-inlijst |
-| `meta=version` | query | programmaversie, PHP-versie, databasetype |
+| `meta=siteinfo` | query | sitenaam, adres, taal, versie, logo |
+| `meta=version` | query | programmaversie (`product` / `version` / `url`) |
 | `list=allpages` | query | gepubliceerde Pages-pagina's (vereist de Pages-plug-in) |
+| `list=search` | query | gepubliceerde pagina's doorzoeken (vereist de Search-plugin) |
 | `prop=info` | titles | paginametadata |
-| `prop=content` | titles | paginainhoud (Markdown) |
+| `prop=content` | titles | paginabody met `contentmodel` (`markdown` of `nomencode`) |
+| `prop=revisions` | titles | paginageschiedenis (vereist de Pages-plugin) |
 
-`allpages` / `info` / `content` worden door de Pages-plug-in geregistreerd; zonder Pages zijn deze drie er niet.
+`allpages` / `info` / `content` / `revisions` worden geregistreerd door de Pages-plugin, `search` door de Search-plugin; zonder de plugin bestaan de modules niet. `meta=siteinfo` accepteert in `siprop`: `general` / `extensions` / `skins` / `rights`; `rights` geeft ook `groups`.
+
+Pagina-items uit `allpages` en `info` bevatten `slug`, `title`, `summary`, `url`, `status`, `sort_order`, `created_at` en `updated_at`. `prop=revisions` geeft versies met de nieuwste eerst; `content=1` voegt de inhoud en het formaat van elke versie toe. Of de geschiedenis openbaar is, volgt de Pages-instelling `history`.
 
 ## Limieten en machtigingen
 
 - **120 keer per minuut per IP voor de hele site**; daarboven 429 + `Retry-After`.
-- Modules hebben twee niveaus van machtiging: `public` (anoniem) en `admin` (beheerderssessie of een OAuth Bearer-token van een beheerder).
+- Toegang kan `public` zijn (iedereen), `admin` (beheerderssessie of OAuth-Bearer-token van een beheerder), of een vermogensnaam zoals `users.manage` (het account van de sessie of het OAuth-token moet dat vermogen hebben).
 - Plug-inmodules met een fout geschreven machtigingsnaam geven**meteen 500**; ze worden niet standaard doorgelaten.
 
 ## Hoofdschakelaar
@@ -57,10 +61,14 @@ Als de site met externe programma's op deze interface aansluit, overleg dan eers
 | code | Betekenis |
 | --- | --- |
 | `badvalue` | ongeldige parameter (bijvoorbeeld `format=xml`) |
-| `nosuchaction` | deze actie bestaat niet |
-| `ratelimited` | limiet overschreden |
-| `api-disabled` | hoofdschakelaar staat uit |
-| `permissiondenied` | vereist een beheerder |
+| `missingparam` | een verplichte parameter ontbreekt |
+| `nosuchaction` | deze action bestaat niet |
+| `unknownmodule` | dit meta-/list-/prop-module bestaat niet |
+| `toomanyvalues` | te veel titels in één aanvraag |
+| `ratelimited` | limiet bereikt |
+| `api-disabled` | hoofdschakelaar uit |
+| `permissiondenied` | onvoldoende rechten |
+| `internalerror` | een plugin schreef een verkeerde rechtennaam of toegangsniveau |
 
 ## Zelf modules toevoegen
 
@@ -89,17 +97,30 @@ De releasebron retourneert:
 
 ```json
 {
-  "product": "Nomen",
-  "version": "1.7.1",
-  "priority": "normal",
-  "released_at": "2026-11-20T00:00:00Z",
-  "download": "https://dl.caellab.com/file/nomen/nomen-1.7.1.zip",
-  "sha256": "<64 位>",
-  "min_php": "8.1",
-  "min_supported": "1.7.0",
-  "notes": "https://nomenid.org/w/changelog"
+  "releases": [
+    {
+      "version": "1.20.3",
+      "branch": "1.20",
+      "priority": "security",
+      "released_at": "2026-12-19T23:35:32Z",
+      "download": "https://dl.caellab.com/file/nomen/nomen-1.20.3.zip",
+      "sha256": "<64 hex>",
+      "min_php": "8.1",
+      "notes": "https://nomenid.org/w/version/1.20.3",
+      "min_supported": "1.11.0"
+    }
+  ],
+  "support": {
+    "1.20": {
+      "status": "active",
+      "active_until": "2027-01-14",
+      "security_until": "2027-06-14"
+    }
+  }
 }
 ```
+
+`releases` staat met de nieuwste vooraan; `support` is gesorteerd per minorversie.
 
 `priority` is `security` / `critical` / `normal` / `feature`. De regels voor automatische updates vind je in [Automatische updates](ops/auto-update.nomen).
 

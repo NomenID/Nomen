@@ -1,17 +1,17 @@
 <h1>API situs</h1>
 
-`/nomen-api` adalah antarmuka hanya-baca untuk program membaca data; parameternya mengikuti kebiasaan MediaWiki: `action=query` bersama `meta` / `list` / `titles`. Respons selalu berupa JSON dengan bentuk tetap `{...}`; tidak ada negosiasi dengan header permintaan.
+`/nomen-api` adalah antarmuka hanya-baca untuk program membaca data; parameternya mengikuti kebiasaan MediaWiki: `action=query` bersama `meta` / `list` / `titles`. Respons selalu berupa JSON dengan bentuk tetap `{...}`; tidak ada negosiasi dengan header permintaan. Semua deskripsi di bantuan, deskripsi modul, dan pesan galat selalu berbahasa Inggris, apa pun bahasa situsnya.
 
 ## Penggunaan dasar
 
 ```bash
-curl -s 'https://你的站点/nomen-api?action=help'
+curl -s 'https://your-site.example/nomen-api?action=help'
 
-curl -s 'https://你的站点/nomen-api?action=query&meta=siteinfo'
+curl -s 'https://your-site.example/nomen-api?action=query&meta=siteinfo'
 
-curl -s 'https://你的站点/nomen-api?action=query&list=allpages&limit=20'
+curl -s 'https://your-site.example/nomen-api?action=query&list=allpages&limit=20'
 
-curl -s 'https://你的站点/nomen-api?action=query&titles=start&prop=content'
+curl -s 'https://your-site.example/nomen-api?action=query&titles=start&prop=content'
 ```
 
 | Parameter | Keterangan |
@@ -28,18 +28,22 @@ curl -s 'https://你的站点/nomen-api?action=query&titles=start&prop=content'
 
 | Modul | Bentuk | Isi |
 | --- | --- | --- |
-| `meta=siteinfo` | query | Nama situs, alamat, bahasa, versi, skin, daftar plugin |
-| `meta=version` | query | Versi program, versi PHP, jenis basis data |
+| `meta=siteinfo` | query | nama situs, alamat, bahasa, versi, logo |
+| `meta=version` | query | versi program (`product` / `version` / `url`) |
 | `list=allpages` | query | Halaman Pages yang sudah diterbitkan (memerlukan plugin Pages) |
+| `list=search` | query | cari halaman yang sudah diterbitkan (perlu plugin Search) |
 | `prop=info` | titles | Metadata halaman |
-| `prop=content` | titles | Isi halaman (Markdown) |
+| `prop=content` | titles | isi halaman dengan `contentmodel` (`markdown` atau `nomencode`) |
+| `prop=revisions` | titles | riwayat halaman (perlu plugin Pages) |
 
-`allpages` / `info` / `content` didaftarkan oleh plugin Pages; tanpa Pages ketiganya tidak ada.
+`allpages` / `info` / `content` / `revisions` didaftarkan oleh plugin Pages, `search` oleh plugin Search; tanpa plugin tersebut, modulnya tidak ada. `meta=siteinfo` menerima `siprop`: `general` / `extensions` / `skins` / `rights`; `rights` juga mengembalikan `groups`.
+
+Entri halaman dari `allpages` dan `info` memuat `slug`, `title`, `summary`, `url`, `status`, `sort_order`, `created_at`, dan `updated_at`. `prop=revisions` mengembalikan revisi dari terbaru ke terlama; `content=1` menambahkan isi dan format tiap revisi. Apakah riwayat publik mengikuti setelan `history` di Pages.
 
 ## Batas laju dan izin
 
 - **120 permintaan per menit per IP di seluruh situs**; lebih dari itu, 429 + `Retry-After`.
-- Modul memiliki dua tingkat izin: `public` (anonim) dan `admin` (sesi admin, atau token OAuth Bearer dari admin).
+- Akses bisa `public` (siapa saja), `admin` (sesi admin atau token OAuth Bearer admin), atau nama kemampuan seperti `users.manage` (akun sesi atau token OAuth harus memiliki kemampuan itu).
 - Modul plugin dengan nama izin yang salah ketik akan **langsung 500**; tidak otomatis diizinkan.
 
 ## Saklar utama
@@ -56,11 +60,15 @@ Jika situs memakai program eksternal untuk terhubung ke antarmuka ini, konfirmas
 
 | code | Arti |
 | --- | --- |
-| `badvalue` | Parameter tidak valid (misalnya `format=xml`) |
-| `nosuchaction` | Tidak ada action tersebut |
-| `ratelimited` | Batas laju terlampaui |
-| `api-disabled` | Saklar utama dimatikan |
-| `permissiondenied` | Perlu admin |
+| `badvalue` | parameter tidak valid (misalnya `format=xml`) |
+| `missingparam` | parameter wajib tidak ada |
+| `nosuchaction` | tidak ada action tersebut |
+| `unknownmodule` | tidak ada modul meta / list / prop tersebut |
+| `toomanyvalues` | terlalu banyak judul dalam satu permintaan |
+| `ratelimited` | batas laju tercapai |
+| `api-disabled` | sakelar utama mati |
+| `permissiondenied` | izin tidak cukup |
+| `internalerror` | plugin menulis nama izin atau tingkat akses yang salah |
 
 ## Menambahkan modul sendiri
 
@@ -89,17 +97,30 @@ Feed rilis mengembalikan:
 
 ```json
 {
-  "product": "Nomen",
-  "version": "1.7.1",
-  "priority": "normal",
-  "released_at": "2026-11-20T00:00:00Z",
-  "download": "https://dl.caellab.com/file/nomen/nomen-1.7.1.zip",
-  "sha256": "<64 位>",
-  "min_php": "8.1",
-  "min_supported": "1.7.0",
-  "notes": "https://nomenid.org/w/changelog"
+  "releases": [
+    {
+      "version": "1.20.3",
+      "branch": "1.20",
+      "priority": "security",
+      "released_at": "2026-12-19T23:35:32Z",
+      "download": "https://dl.caellab.com/file/nomen/nomen-1.20.3.zip",
+      "sha256": "<64 hex>",
+      "min_php": "8.1",
+      "notes": "https://nomenid.org/w/version/1.20.3",
+      "min_supported": "1.11.0"
+    }
+  ],
+  "support": {
+    "1.20": {
+      "status": "active",
+      "active_until": "2027-01-14",
+      "security_until": "2027-06-14"
+    }
+  }
 }
 ```
+
+`releases` diurutkan dari terbaru; `support` dikelompokkan per versi minor.
 
 `priority` adalah `security` / `critical` / `normal` / `feature`. Aturan pembaruan otomatis ada di [Pembaruan otomatis](ops/auto-update.nomen).
 

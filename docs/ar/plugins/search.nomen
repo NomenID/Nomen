@@ -32,8 +32,8 @@
 ::table
 | العنوان | الوظيفة |
 | --- | --- |
-| {code}GET /search?q=<词>&page=<页>{/code} | صفحة البحث |
-| {code}GET /nomen-api?action=query&list=search&srsearch=<词>{/code} | بصيغة API |
+| {code}GET /search?q=<keyword>&page=<page>{/code} | صفحة البحث |
+| {code}GET /nomen-api?action=query&list=search&q=<keyword>{/code} | بصيغة API |
 ::end
 
 نقطة التركيب افتراضياً هي {code}/search{/code}، ويمكن تغييرها من لوحة التحكم عبر «نقاط الوصول».
@@ -52,7 +52,7 @@ php bin/nomen plugins search:reindex --fresh
 ::table
 | المحرك | السلوك |
 | --- | --- |
-| {code}db{/code} | يبحث في عناوين ونصوص {code}pages{/code} عبر {code}LIKE '%词%'{/code}، مع فهارس وترقيم صفحات |
+| {code}db{/code} | يبحث في عناوين ونصوص {code}pages{/code} عبر {code}LIKE '%keyword%'{/code}، مع فهارس وترقيم صفحات |
 | {code}meilisearch{/code} | يدفع المستندات إلى الداخل ويرتب حسب ملاءمة Meilisearch |
 | {code}opensearch{/code} / {code}elasticsearch{/code} | مثل السابق، عبر واجهات HTTP API الخاصة بكل منها |
 ::end
@@ -78,6 +78,6 @@ php bin/nomen plugins search:reindex --fresh
 
 ::* [ ] أُضيفت إلى {code}enabled{/code}
 ::* [ ] إضافة Pages مفعّلة أيضاً
-::* [ ] {code}/search?q=测试{/code} يعطي نتائج
+::* [ ] {code}/search?q=test{/code} يعطي نتائج
 ::* [ ] المحرك الخارجي شغّل {code}search:reindex{/code} والأعداد متطابقة
 ::* [ ] يوجد مدخل في التنقل (إذا رغبت بذلك)

@@ -89,7 +89,7 @@ grep -n "db_path\|--db-path" /etc/systemd/system/meilisearch.service
 Μπορείτε επίσης να χρησιμοποιήσετε το API του site:
 
 ```
-GET /nomen-api?action=query&list=search&srsearch=<λέξη-κλειδί>
+GET /nomen-api?action=query&list=search&q=<λέξη-κλειδί>
 ```
 
 Τα αποτελέσματα φέρουν ένα πεδίο `engine` που δείχνει ποιο backend απάντησε αυτή τη φορά — χρήσιμο στην αντιμετώπιση προβλημάτων.

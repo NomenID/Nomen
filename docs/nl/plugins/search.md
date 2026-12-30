@@ -31,8 +31,8 @@ De volledige configuratie voor het overstappen op een externe engine staat in [z
 
 | Route | Functie |
 | --- | --- |
-| `GET /search?q=<词>&page=<页>` | Zoekpagina |
-| `GET /nomen-api?action=query&list=search&srsearch=<词>` | API-vorm |
+| `GET /search?q=<keyword>&page=<page>` | Zoekpagina |
+| `GET /nomen-api?action=query&list=search&q=<keyword>` | API-vorm |
 
 Het mount-punt is standaard `/search`; het beheer kan het wijzigen via « Toegangspunten ».
 
@@ -49,7 +49,7 @@ Bij de `db`-engine doet dit commando niks (de database heeft geen index nodig).
 
 | Engine | Gedrag |
 | --- | --- |
-| `db` | Zoekt in titels en inhoud van `pages` met `LIKE '%词%'`, met indexen en paginering |
+| `db` | Zoekt in titels en inhoud van `pages` met `LIKE '%keyword%'`, met indexen en paginering |
 | `meilisearch` | Duwt documenten erin en sorteert op relevantie van Meilisearch |
 | `opensearch` / `elasticsearch` | Idem, via hun eigen HTTP-API's |
 
@@ -70,6 +70,6 @@ Resultaten worden voor `cache_ttl` seconden gecached op basis van « engine + tr
 
 - [ ] Toegevoegd aan `enabled`
 - [ ] De Pages-plugin is ook ingeschakeld
-- [ ] `/search?q=测试` geeft resultaten
+- [ ] `/search?q=test` geeft resultaten
 - [ ] De externe engine heeft `search:reindex` gedraaid en het aantal komt overeen
 - [ ] De navigatie bevat een vermelding (indien gewenst)

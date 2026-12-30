@@ -100,7 +100,7 @@ grep -n "db_path\|--db-path" /etc/systemd/system/meilisearch.service
 也可以走站点 API：
 
 ::code
-GET /nomen-api?action=query&list=search&srsearch=<关键词>
+GET /nomen-api?action=query&list=search&q=<关键词>
 ::end
 
 返回结果里带 {code}engine{/code} 字段，能看出这次是哪个引擎回答的——排查时有用。

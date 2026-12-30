@@ -89,7 +89,7 @@ Punkt montowania domyślnie `/search`; można go zmienić w panelu administracyj
 Można też skorzystać z API witryny:
 
 ```
-GET /nomen-api?action=query&list=search&srsearch=<słowo-kluczowe>
+GET /nomen-api?action=query&list=search&q=<słowo-kluczowe>
 ```
 
 Wynik zawiera pole `engine`, z którego widać, który silnik odpowiedział tym razem, przydatne przy diagnozowaniu.

@@ -2,17 +2,18 @@
 
 {code}/nomen-api{/code} là giao diện chỉ đọc để chương trình đọc dữ liệu; tham số theo thói quen của MediaWiki: {code}action=query{/code} cộng với {code}meta{/code} / {code}list{/code} / {code}titles{/code}.
 Kết quả trả về luôn là JSON, hình dạng cố định là {code}{...}{/code}, không thương lượng với header yêu cầu.
+Mọi mô tả trong trợ giúp, mô tả mô-đun và thông báo lỗi luôn bằng tiếng Anh, bất kể ngôn ngữ của trang.
 
 :: Cách dùng cơ bản
 
 ::code bash
-curl -s 'https://你的站点/nomen-api?action=help'
+curl -s 'https://your-site.example/nomen-api?action=help'
 
-curl -s 'https://你的站点/nomen-api?action=query&meta=siteinfo'
+curl -s 'https://your-site.example/nomen-api?action=query&meta=siteinfo'
 
-curl -s 'https://你的站点/nomen-api?action=query&list=allpages&limit=20'
+curl -s 'https://your-site.example/nomen-api?action=query&list=allpages&limit=20'
 
-curl -s 'https://你的站点/nomen-api?action=query&titles=start&prop=content'
+curl -s 'https://your-site.example/nomen-api?action=query&titles=start&prop=content'
 ::end
 
 ::table
@@ -32,19 +33,24 @@ curl -s 'https://你的站点/nomen-api?action=query&titles=start&prop=content'
 ::table
 | Mô-đun | Hình dạng | Nội dung |
 | --- | --- | --- |
-| {code}meta=siteinfo{/code} | query | tên trang web, địa chỉ, ngôn ngữ, phiên bản, giao diện, danh sách plugin |
-| {code}meta=version{/code} | query | phiên bản chương trình, phiên bản PHP, loại cơ sở dữ liệu |
+| {code}meta=siteinfo{/code} | query | tên trang, địa chỉ, ngôn ngữ, phiên bản, logo |
+| {code}meta=version{/code} | query | phiên bản chương trình ({code}product{/code} / {code}version{/code} / {code}url{/code}) |
 | {code}list=allpages{/code} | query | các trang Pages đã xuất bản (cần plugin Pages) |
+| {code}list=search{/code} | query | tìm trang đã xuất bản (cần plugin Search) |
 | {code}prop=info{/code} | titles | thông tin meta của trang |
-| {code}prop=content{/code} | titles | nội dung trang (Markdown) |
+| {code}prop=content{/code} | titles | nội dung trang cùng {code}contentmodel{/code} ({code}markdown{/code} hoặc {code}nomencode{/code}) |
+| {code}prop=revisions{/code} | titles | lịch sử trang (cần plugin Pages) |
 ::end
 
-{code}allpages{/code} / {code}info{/code} / {code}content{/code} do plugin Pages đăng ký; nếu chưa cài Pages thì không có ba thứ này.
+{code}allpages{/code} / {code}info{/code} / {code}content{/code} / {code}revisions{/code} do plugin Pages đăng ký, {code}search{/code} do plugin Search đăng ký; không có plugin thì không có các mô-đun đó.
+{code}meta=siteinfo{/code} nhận {code}siprop{/code} là {code}general{/code} / {code}extensions{/code} / {code}skins{/code} / {code}rights{/code}; {code}rights{/code} cũng trả về {code}groups{/code}.
+
+Mục trang từ {code}allpages{/code} và {code}info{/code} gồm {code}slug{/code}, {code}title{/code}, {code}summary{/code}, {code}url{/code}, {code}status{/code}, {code}sort_order{/code}, {code}created_at{/code} và {code}updated_at{/code}. {code}prop=revisions{/code} trả về các phiên bản từ mới đến cũ; {code}content=1{/code} thêm nội dung và định dạng từng phiên bản. Việc lịch sử có công khai hay không theo cài đặt {code}history{/code} của Pages.
 
 :: Giới hạn tần suất và quyền
 
 ::* {b}120 lần / phút / IP cho toàn trang web{/b}; vượt quá sẽ trả về 429 + {code}Retry-After{/code}.
-::* Mô-đun có hai cấp quyền: {code}public{/code} (ẩn danh) và {code}admin{/code} (phiên quản trị viên hoặc token OAuth Bearer của quản trị viên).
+::* Quyền truy cập có thể là {code}public{/code} (mọi người), {code}admin{/code} (phiên quản trị viên hoặc token OAuth Bearer của quản trị viên), hoặc tên năng lực như {code}users.manage{/code} (tài khoản của phiên hoặc token OAuth phải có năng lực đó).
 ::* Mô-đun plugin viết sai tên quyền sẽ{b}trả về 500 ngay lập tức{/b}, không được cho qua theo mặc định.
 
 :: Công tắc tổng
@@ -63,10 +69,14 @@ Nếu trang web đang dùng chương trình bên ngoài để tích hợp giao d
 | code | Ý nghĩa |
 | --- | --- |
 | {code}badvalue{/code} | tham số không hợp lệ (ví dụ {code}format=xml{/code}) |
-| {code}nosuchaction{/code} | không có action này |
-| {code}ratelimited{/code} | đã vượt giới hạn tần suất |
-| {code}api-disabled{/code} | công tắc tổng đang tắt |
-| {code}permissiondenied{/code} | cần quản trị viên |
+| {code}missingparam{/code} | thiếu tham số bắt buộc |
+| {code}nosuchaction{/code} | không có action đó |
+| {code}unknownmodule{/code} | không có mô-đun meta / list / prop đó |
+| {code}toomanyvalues{/code} | quá nhiều tiêu đề trong một yêu cầu |
+| {code}ratelimited{/code} | đã chạm giới hạn tốc độ |
+| {code}api-disabled{/code} | công tắc chính đang tắt |
+| {code}permissiondenied{/code} | không đủ quyền |
+| {code}internalerror{/code} | plugin đã ghi sai tên quyền hoặc cấp truy cập |
 ::end
 
 :: Tự thêm mô-đun
@@ -98,17 +108,30 @@ Nguồn phát hành trả về:
 
 ::code json
 {
-  "product": "Nomen",
-  "version": "1.7.1",
-  "priority": "normal",
-  "released_at": "2026-11-20T00:00:00Z",
-  "download": "https://dl.caellab.com/file/nomen/nomen-1.7.1.zip",
-  "sha256": "<64 位>",
-  "min_php": "8.1",
-  "min_supported": "1.7.0",
-  "notes": "https://nomenid.org/w/changelog"
+  "releases": [
+    {
+      "version": "1.20.3",
+      "branch": "1.20",
+      "priority": "security",
+      "released_at": "2026-12-19T23:35:32Z",
+      "download": "https://dl.caellab.com/file/nomen/nomen-1.20.3.zip",
+      "sha256": "<64 hex>",
+      "min_php": "8.1",
+      "notes": "https://nomenid.org/w/version/1.20.3",
+      "min_supported": "1.11.0"
+    }
+  ],
+  "support": {
+    "1.20": {
+      "status": "active",
+      "active_until": "2027-01-14",
+      "security_until": "2027-06-14"
+    }
+  }
 }
 ::end
+
+{code}releases{/code} xếp từ mới đến cũ; {code}support{/code} theo phiên bản nhỏ.
 
 {code}priority{/code} là {code}security{/code} / {code}critical{/code} / {code}normal{/code} / {code}feature{/code}. Quy tắc cập nhật tự động xem tại
 {link:ops/auto-update.nomen|Cập nhật tự động}.

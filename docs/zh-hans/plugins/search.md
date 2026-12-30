@@ -32,7 +32,7 @@
 | 地址 | 干什么 |
 | --- | --- |
 | `GET /search?q=<词>&page=<页>` | 搜索页 |
-| `GET /nomen-api?action=query&list=search&srsearch=<词>` | 接口形式 |
+| `GET /nomen-api?action=query&list=search&q=<词>` | 接口形式 |
 
 挂载点默认 `/search`，后台「接入点」能改。
 

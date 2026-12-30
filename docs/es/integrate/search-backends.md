@@ -89,7 +89,7 @@ El punto de montaje es `/search` por defecto y se puede cambiar en "Puntos de co
 También puedes usar la API del sitio:
 
 ```
-GET /nomen-api?action=query&list=search&srsearch=<palabra-clave>
+GET /nomen-api?action=query&list=search&q=<palabra-clave>
 ```
 
 Los resultados llevan un campo `engine` que muestra qué backend respondió esta vez — útil al solucionar problemas.

@@ -96,7 +96,7 @@ Der Einstiegspunkt ist standardmäßig {code}/search{/code} und kann im Admin-Be
 Man kann auch die Site-API verwenden:
 
 ::code
-GET /nomen-api?action=query&list=search&srsearch=<Suchbegriff>
+GET /nomen-api?action=query&list=search&q=<Suchbegriff>
 ::end
 
 Die Ergebnisse tragen ein {code}engine{/code}-Feld, das zeigt, welches Backend diesmal geantwortet hat — nützlich bei der Fehlersuche.

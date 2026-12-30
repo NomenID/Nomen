@@ -33,7 +33,7 @@
 | 地址 | 干什么 |
 | --- | --- |
 | {code}GET /search?q=<词>&page=<页>{/code} | 搜索页 |
-| {code}GET /nomen-api?action=query&list=search&srsearch=<词>{/code} | 接口形式 |
+| {code}GET /nomen-api?action=query&list=search&q=<词>{/code} | 接口形式 |
 ::end
 
 挂载点默认 {code}/search{/code}，后台「接入点」能改。

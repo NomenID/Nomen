@@ -2,17 +2,18 @@
 
 {code}/nomen-api{/code} הוא ממשק לקריאה בלבד שדרכו תוכניות קוראות נתונים; הפרמטרים עוקבים אחרי המוסכמה של MediaWiki: {code}action=query{/code} יחד עם {code}meta{/code} / {code}list{/code} / {code}titles{/code}.
 התשובה היא תמיד JSON בצורה קבועה {code}{...}{/code}; לא מתנהל משא ומתן עם כותרות הבקשה.
+כל התיאורים בעזרה, תיאורי המודולים והודעות השגיאה תמיד באנגלית, ללא תלות בשפת האתר.
 
 :: שימוש בסיסי
 
 ::code bash
-curl -s 'https://你的站点/nomen-api?action=help'
+curl -s 'https://your-site.example/nomen-api?action=help'
 
-curl -s 'https://你的站点/nomen-api?action=query&meta=siteinfo'
+curl -s 'https://your-site.example/nomen-api?action=query&meta=siteinfo'
 
-curl -s 'https://你的站点/nomen-api?action=query&list=allpages&limit=20'
+curl -s 'https://your-site.example/nomen-api?action=query&list=allpages&limit=20'
 
-curl -s 'https://你的站点/nomen-api?action=query&titles=start&prop=content'
+curl -s 'https://your-site.example/nomen-api?action=query&titles=start&prop=content'
 ::end
 
 ::table
@@ -32,19 +33,24 @@ curl -s 'https://你的站点/nomen-api?action=query&titles=start&prop=content'
 ::table
 | מודול | צורה | תוכן |
 | --- | --- | --- |
-| {code}meta=siteinfo{/code} | query | שם האתר, כתובת, שפה, גרסה, ערכת נושא, רשימת תוספים |
-| {code}meta=version{/code} | query | גרסת התוכנה, גרסת PHP, סוג מסד הנתונים |
+| {code}meta=siteinfo{/code} | query | שם האתר, כתובת, שפה, גרסה, לוגו |
+| {code}meta=version{/code} | query | גרסת התוכנה ({code}product{/code} / {code}version{/code} / {code}url{/code}) |
 | {code}list=allpages{/code} | query | דפי Pages שפורסמו (דורש את תוסף Pages) |
+| {code}list=search{/code} | query | חיפוש בדפים שפורסמו (דורש את התוסף Search) |
 | {code}prop=info{/code} | titles | מטא־מידע של הדף |
-| {code}prop=content{/code} | titles | תוכן הדף (Markdown) |
+| {code}prop=content{/code} | titles | גוף הדף עם {code}contentmodel{/code} ({code}markdown{/code} או {code}nomencode{/code}) |
+| {code}prop=revisions{/code} | titles | היסטוריית הדף (דורש את התוסף Pages) |
 ::end
 
-{code}allpages{/code} / {code}info{/code} / {code}content{/code} נרשמים על ידי תוסף Pages; בלי Pages שלושת אלה לא קיימים.
+{code}allpages{/code} / {code}info{/code} / {code}content{/code} / {code}revisions{/code} נרשמים על ידי התוסף Pages, ו-{code}search{/code} על ידי התוסף Search; בלי התוסף אין את המודולים שלו.
+{code}meta=siteinfo{/code} מקבל ב-{code}siprop{/code}: {code}general{/code} / {code}extensions{/code} / {code}skins{/code} / {code}rights{/code}; {code}rights{/code} מחזיר גם {code}groups{/code}.
+
+רשומות הדפים מ-{code}allpages{/code} ו-{code}info{/code} כוללות {code}slug{/code}, {code}title{/code}, {code}summary{/code}, {code}url{/code}, {code}status{/code}, {code}sort_order{/code}, {code}created_at{/code} ו-{code}updated_at{/code}. {code}prop=revisions{/code} מחזיר גרסאות מהחדשה לישנה; {code}content=1{/code} מוסיף את גוף ופורמט כל גרסה. אם ההיסטוריה ציבורית תלוי בהגדרת {code}history{/code} של Pages.
 
 :: מגבלות קצב והרשאות
 
 ::* {b}120 בקשות לדקה לכל כתובת IP בכל האתר{/b}; מעבר לכך, 429 + {code}Retry-After{/code}.
-::* למודולים יש שתי רמות הרשאה: {code}public{/code} (אנונימי) ו־{code}admin{/code} (הפעלת מנהל, או אסימון OAuth Bearer של מנהל).
+::* הגישה יכולה להיות {code}public{/code} (כולם), {code}admin{/code} (סשן מנהל או אסימון OAuth Bearer של מנהל), או שם יכולת כגון {code}users.manage{/code} (החשבון של הסשן או האסימון חייב להחזיק את היכולת הזאת).
 ::* מודול תוסף עם שם הרשאה שגוי מחזיר {b}500 ישירות{/b}; לא נותנים לו לעבור כברירת מחדל.
 
 :: מתג ראשי
@@ -62,11 +68,15 @@ curl -s 'https://你的站点/nomen-api?action=query&titles=start&prop=content'
 ::table
 | code | משמעות |
 | --- | --- |
-| {code}badvalue{/code} | פרמטר לא תקין (לדוגמה {code}format=xml{/code}) |
-| {code}nosuchaction{/code} | אין פעולה כזו |
-| {code}ratelimited{/code} | מגבלת הקצב הופעלה |
+| {code}badvalue{/code} | פרמטר לא תקין (למשל {code}format=xml{/code}) |
+| {code}missingparam{/code} | חסר פרמטר חובה |
+| {code}nosuchaction{/code} | אין פעולה כזאת |
+| {code}unknownmodule{/code} | אין מודול meta / list / prop כזה |
+| {code}toomanyvalues{/code} | יותר מדי כותרות בבקשה אחת |
+| {code}ratelimited{/code} | הגעת למגבלת הקצב |
 | {code}api-disabled{/code} | המתג הראשי כבוי |
-| {code}permissiondenied{/code} | נדרש מנהל |
+| {code}permissiondenied{/code} | אין מספיק הרשאה |
+| {code}internalerror{/code} | תוסף כתב שם הרשאה או רמת גישה שגויים |
 ::end
 
 :: הוספת מודולים משלכם
@@ -98,17 +108,30 @@ curl -s 'https://你的站点/nomen-api?action=query&titles=start&prop=content'
 
 ::code json
 {
-  "product": "Nomen",
-  "version": "1.7.1",
-  "priority": "normal",
-  "released_at": "2026-11-20T00:00:00Z",
-  "download": "https://dl.caellab.com/file/nomen/nomen-1.7.1.zip",
-  "sha256": "<64 位>",
-  "min_php": "8.1",
-  "min_supported": "1.7.0",
-  "notes": "https://nomenid.org/w/changelog"
+  "releases": [
+    {
+      "version": "1.20.3",
+      "branch": "1.20",
+      "priority": "security",
+      "released_at": "2026-12-19T23:35:32Z",
+      "download": "https://dl.caellab.com/file/nomen/nomen-1.20.3.zip",
+      "sha256": "<64 hex>",
+      "min_php": "8.1",
+      "notes": "https://nomenid.org/w/version/1.20.3",
+      "min_supported": "1.11.0"
+    }
+  ],
+  "support": {
+    "1.20": {
+      "status": "active",
+      "active_until": "2027-01-14",
+      "security_until": "2027-06-14"
+    }
+  }
 }
 ::end
+
+{code}releases{/code} מסודרות מהחדשה לישנה; {code}support{/code} לפי גרסת משנה.
 
 {code}priority{/code} הוא {code}security{/code} / {code}critical{/code} / {code}normal{/code} / {code}feature{/code}. כללי העדכון האוטומטי נמצאים ב־
 {link:ops/auto-update.nomen|עדכון אוטומטי}.

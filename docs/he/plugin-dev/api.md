@@ -1,6 +1,6 @@
 <h1>API של האתר</h1>
 
-`/nomen-api` הוא ממשק קריאה־בלבד לשליפת נתונים על ידי תוכנות חיצוניות; הפרמטרים עוקבים אחרי המוסכמה של MediaWiki: `action=query` עם `meta` / `list` / `titles`. הליבה מספקת רק מידע על האתר; המודולים הקשורים לדפים נרשמים על ידי תוסף Pages עצמו — תוספים אחרים יכולים גם הם לתלות את המודולים שלהם בתוך `boot`.
+`/nomen-api` הוא ממשק קריאה־בלבד לשליפת נתונים על ידי תוכנות חיצוניות; הפרמטרים עוקבים אחרי המוסכמה של MediaWiki: `action=query` עם `meta` / `list` / `titles`. הליבה מספקת את מודולי מידע האתר והגרסה; מודולים הקשורים לדפים נרשמים על ידי התוסף Pages עצמו — תוספים אחרים יכולים לצרף מודולים משלהם ב-`boot` באותה הדרך.
 
 ## רישום
 
@@ -9,14 +9,17 @@ use Nomen\Src\Api;
 
 public static function boot(): void
 {
-    Api::list('bookmarks', [Modules::class, 'bookmarks'], 'public', 'List bookmarks (limit / offset)');
+    Api::list('bookmarks', [Modules::class, 'bookmarks'], 'public', 'List bookmarks (limit / offset)', [
+        'limit' => 'Maximum results per page (1-50, default 20)',
+        'offset' => 'Number of results to skip',
+    ]);
     Api::prop('bookmark', [Modules::class, 'fields'], 'public', 'Bookmark fields (titles)');
     Api::meta('bookmarks', [Modules::class, 'summary'], 'public', 'Bookmark count for siteinfo');
     Api::action('bookmark-count', [Modules::class, 'count'], 'public', 'Total bookmarks');
 }
 ```
 
-לארבעת מתודות הרישום יש אותה חתימה: `(שם, קולבק, הרשאה, תיאור)`. להרשאה יש שלושה ערכים:
+לארבע שיטות הרישום אותה חתימה: `(name, callback, access, description, parameters)`. `parameters` ממפה שם פרמטר לתיאור באנגלית ומופיע כפי שהוא ב-`action=help`; כתוב תיאורים והודעות שגיאה באנגלית — פלט ה-API אינו מתורגם. לגישה שלושה ערכים:
 
 | ערך | מי יכול לקרוא |
 | --- | --- |
@@ -115,7 +118,7 @@ GET /nomen-api?action=query&meta=bookmarks
 
 ## פרמטרים
 
-`$params` הם פרמטרי השאילתה אחרי פיענוח: מלבד `action` / `format`, גם `limit` ו־`offset` ו־`titles` וכדומה מועברים כבר מפוצלים; `titles` הוא מערך (מופרד ב־`|`). **אל תניח שמפתחות שלא הועברו קיימים** — תן לכולם ערך ברירת מחדל.
+`$params` מכיל את פרמטרי המחרוזת הגולמיים הממוזגים (`$_GET` + `$_POST`); עליך לפרסר ולהגביל בעצמך את `limit`, `offset` וכו'. **אל תניח שמפתחות שלא נשלחו קיימים** — תן לכולם ברירת מחדל. רק callback של `prop` מקבל את מערך `titles` המפוצל (לפי `|`).
 
 תחום את `limit` בעצמך. אל תיתן לבקשה אחת לשלוף את כל הטבלה — ה־API ציבורי ויסרקו אותו.
 
@@ -146,7 +149,7 @@ Api::error(400, 'badvalue', 'limit must be between 1 and 50');
 
 ב«הגדרות» בלוח הניהול יש `api.nomen_api`, דולק כברירת מחדל. אחרי כיבויו, כל `/nomen-api` מחזיר 404, כולל המודולים שרשמת.
 
-`action=help` מפרט את כל המודולים המותקנים כרגע — **כתוב את טקסט התיאור (הפרמטר הרביעי) בצורה ברורה**; זו הדרך היחידה שבה אחרים מגלים את המודול שלך.
+`action=help` מציג כל מודול מותקן עם תיאור, גישה ותיעוד פרמטרים — **כתוב את התיאור (הארגומנט הרביעי) ותיעוד הפרמטרים (הארגומנט החמישי) באנגלית**; תיאורים והודעות שגיאה לא עוברים דרך `t()`.
 
 ## נסה
 

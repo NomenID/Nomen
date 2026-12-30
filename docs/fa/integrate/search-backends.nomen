@@ -96,7 +96,7 @@ grep -n "db_path\|--db-path" /etc/systemd/system/meilisearch.service
 همچنین می‌توانید از API سایت استفاده کنید:
 
 ::code
-GET /nomen-api?action=query&list=search&srsearch=<کلمه-کلیدی>
+GET /nomen-api?action=query&list=search&q=<کلمه-کلیدی>
 ::end
 
 نتایج یک فیلد {code}engine{/code} دارند که نشان می‌دهد این بار کدام بک‌اند پاسخ داده — برای عیب‌یابی مفید است.

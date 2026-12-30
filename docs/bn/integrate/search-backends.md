@@ -89,7 +89,7 @@ grep -n "db_path\|--db-path" /etc/systemd/system/meilisearch.service
 সাইটের API-ও ব্যবহার করতে পারেন:
 
 ```
-GET /nomen-api?action=query&list=search&srsearch=<কীওয়ার্ড>
+GET /nomen-api?action=query&list=search&q=<কীওয়ার্ড>
 ```
 
 ফলাফলে `engine` ফিল্ড থাকে যা দেখায় এবার কোন ব্যাকএন্ড উত্তর দিয়েছে — সমস্যা সমাধানে কাজে লাগে।

@@ -32,8 +32,8 @@ La configuration complète pour passer à un moteur externe se trouve dans {link
 ::table
 | Route | Rôle |
 | --- | --- |
-| {code}GET /search?q=<词>&page=<页>{/code} | Page de recherche |
-| {code}GET /nomen-api?action=query&list=search&srsearch=<词>{/code} | Forme API |
+| {code}GET /search?q=<keyword>&page=<page>{/code} | Page de recherche |
+| {code}GET /nomen-api?action=query&list=search&q=<keyword>{/code} | Forme API |
 ::end
 
 Le point de montage est {code}/search{/code} par défaut ; il peut être modifié dans le panneau via « Points d'accès ».
@@ -52,7 +52,7 @@ Avec le moteur {code}db{/code}, cette commande ne fait rien (la base de données
 ::table
 | Moteur | Comportement |
 | --- | --- |
-| {code}db{/code} | Recherche dans les titres et le contenu de {code}pages{/code} avec {code}LIKE '%词%'{/code}, avec index et pagination |
+| {code}db{/code} | Recherche dans les titres et le contenu de {code}pages{/code} avec {code}LIKE '%keyword%'{/code}, avec index et pagination |
 | {code}meilisearch{/code} | Pousse les documents et classe selon la pertinence de Meilisearch |
 | {code}opensearch{/code} / {code}elasticsearch{/code} | Idem, via leurs propres API HTTP |
 ::end
@@ -78,6 +78,6 @@ le reflète au maximum 5 minutes plus tard. Régler {code}0{/code} désactive le
 
 ::* [ ] Ajouté dans {code}enabled{/code}
 ::* [ ] Le plugin Pages est aussi activé
-::* [ ] {code}/search?q=测试{/code} renvoie des résultats
+::* [ ] {code}/search?q=test{/code} renvoie des résultats
 ::* [ ] Le moteur externe a exécuté {code}search:reindex{/code} et le nombre correspond
 ::* [ ] La navigation contient une entrée (si souhaité)

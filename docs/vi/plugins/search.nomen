@@ -32,8 +32,8 @@ Cấu hình đầy đủ để chuyển sang engine ngoài xem tại {link:../in
 ::table
 | Địa chỉ | Dùng để làm gì |
 | --- | --- |
-| {code}GET /search?q=<词>&page=<页>{/code} | Trang tìm kiếm |
-| {code}GET /nomen-api?action=query&list=search&srsearch=<词>{/code} | Dạng API |
+| {code}GET /search?q=<keyword>&page=<page>{/code} | Trang tìm kiếm |
+| {code}GET /nomen-api?action=query&list=search&q=<keyword>{/code} | Dạng API |
 ::end
 
 Điểm gắn kết mặc định là {code}/search{/code}, có thể đổi trong mục «Điểm kết nối» ở bảng điều khiển.
@@ -52,7 +52,7 @@ Khi engine là {code}db{/code}, lệnh này không làm gì cả (cơ sở dữ 
 ::table
 | Engine | Hành vi |
 | --- | --- |
-| {code}db{/code} | dùng {code}LIKE '%词%'{/code} tìm trong tiêu đề và nội dung của {code}pages{/code}, có chỉ mục và phân trang |
+| {code}db{/code} | dùng {code}LIKE '%keyword%'{/code} tìm trong tiêu đề và nội dung của {code}pages{/code}, có chỉ mục và phân trang |
 | {code}meilisearch{/code} | đẩy tài liệu vào, sắp xếp theo mức độ liên quan của Meilisearch |
 | {code}opensearch{/code} / {code}elasticsearch{/code} | tương tự, qua HTTP API của từng loại |
 ::end
@@ -78,6 +78,6 @@ không thì hiệu quả còn tệ hơn.
 
 ::* [ ] đã thêm vào {code}enabled{/code}
 ::* [ ] plugin Pages cũng đang bật
-::* [ ] {code}/search?q=测试{/code} có kết quả
+::* [ ] {code}/search?q=test{/code} có kết quả
 ::* [ ] engine ngoài đã chạy {code}search:reindex{/code} và số lượng khớp
 ::* [ ] có lối vào trong điều hướng (nếu muốn)

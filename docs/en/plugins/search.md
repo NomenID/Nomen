@@ -31,8 +31,8 @@ The full configuration for switching to an external engine is in [search backend
 
 | Route | What it does |
 | --- | --- |
-| `GET /search?q=<词>&page=<页>` | The search page |
-| `GET /nomen-api?action=query&list=search&srsearch=<词>` | API form |
+| `GET /search?q=<keyword>&page=<page>` | The search page |
+| `GET /nomen-api?action=query&list=search&q=<keyword>` | API form |
 
 The mount point defaults to `/search`; the Mount points page in the backend can change it.
 
@@ -49,7 +49,7 @@ With the `db` engine this command does nothing (the database needs no index).
 
 | Engine | Behavior |
 | --- | --- |
-| `db` | `LIKE '%词%'` over the `pages` titles and bodies, with indexes and pagination |
+| `db` | `LIKE '%keyword%'` over the `pages` titles and bodies, with indexes and pagination |
 | `meilisearch` | Pushes documents in and ranks by Meilisearch's relevance |
 | `opensearch` / `elasticsearch` | Same, through their own HTTP APIs |
 
@@ -70,6 +70,6 @@ Results are cached for `cache_ttl` seconds keyed by "engine + keyword + page num
 
 - [ ] Added to `enabled`
 - [ ] The Pages plugin is enabled too
-- [ ] `/search?q=测试` returns results
+- [ ] `/search?q=test` returns results
 - [ ] The external engine ran `search:reindex` and the counts match
 - [ ] The navigation has an entry (if you want one)

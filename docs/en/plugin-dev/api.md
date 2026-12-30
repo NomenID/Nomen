@@ -1,6 +1,6 @@
 <h1>Site API</h1>
 
-`/nomen-api` is a read-only interface for external programs to pull data, following MediaWiki conventions: `action=query` plus `meta` / `list` / `titles`. The core only provides site information; page-related modules are registered by the Pages plugin itself — other plugins can attach their own modules in `boot` the same way.
+`/nomen-api` is a read-only interface for external programs to pull data, following MediaWiki conventions: `action=query` plus `meta` / `list` / `titles`. The core ships the site information and version modules; page-related modules are registered by the Pages plugin itself — other plugins can attach their own modules in `boot` the same way.
 
 ## Registering
 
@@ -9,14 +9,19 @@ use Nomen\Src\Api;
 
 public static function boot(): void
 {
-    Api::list('bookmarks', [Modules::class, 'bookmarks'], 'public', 'List bookmarks (limit / offset)');
+    Api::list('bookmarks', [Modules::class, 'bookmarks'], 'public', 'List bookmarks (limit / offset)', [
+        'limit' => 'Maximum results per page (1-50, default 20)',
+        'offset' => 'Number of results to skip',
+    ]);
     Api::prop('bookmark', [Modules::class, 'fields'], 'public', 'Bookmark fields (titles)');
     Api::meta('bookmarks', [Modules::class, 'summary'], 'public', 'Bookmark count for siteinfo');
     Api::action('bookmark-count', [Modules::class, 'count'], 'public', 'Total bookmarks');
 }
 ```
 
-All four registration methods share the same signature: `(name, callback, access, description)`. Access has three values:
+All four registration methods share the same signature: `(name, callback, access, description, parameters)`. `parameters` maps a parameter name to a short English description and is shown as-is in `action=help`. Write both the description and the parameter docs in English — API output is always English and is not translated with the site language.
+
+Access has three values:
 
 | Value | Who can read |
 | --- | --- |
@@ -115,7 +120,7 @@ Merged into the same level of `query`, good for small site-level statistics.
 
 ## Parameters
 
-`$params` holds the parsed query parameters: besides `action` / `format`, `limit`, `offset` and `titles` are split and passed in for you — `titles` arrives as an array (split on `|`). **Don't assume omitted keys exist**; always supply defaults.
+`$params` holds the merged raw string parameters (`$_GET` + `$_POST`); every value is a string. Parse and clamp `limit`, `offset` and the rest yourself. **Don't assume omitted keys exist**; always supply defaults. Only a `prop` callback receives the split `titles` array as its first argument (split on `|`).
 
 Clamp `limit` yourself. Don't let one request dump the whole table — the API is public and gets crawled.
 
@@ -131,7 +136,7 @@ Errors are output uniformly:
 {"error":{"code":"badvalue","info":"limit must be between 1 and 50"}}
 ```
 
-`error()` calls `exit` directly, so you don't need to `return` afterwards.
+Write `info` in English; don't pass it through `t()`. `error()` calls `exit` directly, so you don't need to `return` afterwards.
 
 ## Write operations
 
@@ -146,7 +151,7 @@ Think twice before putting write endpoints on `/nomen-api`: its master switch is
 
 The admin "Settings" area has `api.nomen_api`, on by default. When it's off, the whole `/nomen-api` returns 404, including your registered modules.
 
-`action=help` lists every module currently installed — **write the description (the fourth argument) clearly**; it's the only way people discover your module.
+`action=help` lists every installed module with its description, access, and parameter docs — **write the description (fourth argument) and parameter docs (fifth argument) in English**; they are the only way people discover your module.
 
 ## Try it
 
@@ -159,7 +164,8 @@ Without pretty URLs locally, the path is `/index.php?page=nomen-api&action=...` 
 
 ## Checklist
 
-- [ ] Every module has a description readable in `action=help`
+- [ ] Every module has an English description and parameter docs readable in `action=help`
+- [ ] Descriptions and error messages stay English and don't go through `t()`
 - [ ] `limit` has an upper bound
 - [ ] Passing `titles` 200 at a time doesn't blow up (query in batches)
 - [ ] Public modules expose no user privacy (no email, IP or internal ids)

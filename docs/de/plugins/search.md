@@ -32,7 +32,7 @@ Die vollständige Konfiguration für den Umstieg auf einen externen Suchdienst f
 | Adresse | Zweck |
 | --- | --- |
 | `GET /search?q=<Suchbegriff>&page=<Seite>` | Suchseite |
-| `GET /nomen-api?action=query&list=search&srsearch=<Suchbegriff>` | API-Form |
+| `GET /nomen-api?action=query&list=search&q=<Suchbegriff>` | API-Form |
 
 Der Mount-Punkt ist standardmäßig `/search`; im Backend lässt er sich unter „Zugangspunkte“ ändern.
 

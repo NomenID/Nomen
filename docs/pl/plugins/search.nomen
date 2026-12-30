@@ -32,8 +32,8 @@ Pełna konfiguracja przejścia na zewnętrzny silnik jest w {link:../integrate/s
 ::table
 | Trasa | Co robi |
 | --- | --- |
-| {code}GET /search?q=<词>&page=<页>{/code} | Strona wyszukiwania |
-| {code}GET /nomen-api?action=query&list=search&srsearch=<词>{/code} | Forma API |
+| {code}GET /search?q=<keyword>&page=<page>{/code} | Strona wyszukiwania |
+| {code}GET /nomen-api?action=query&list=search&q=<keyword>{/code} | Forma API |
 ::end
 
 Punkt montażu domyślnie to {code}/search{/code}; w panelu można go zmienić w « Punkty dostępu ».
@@ -52,7 +52,7 @@ Przy silniku {code}db{/code} to polecenie nic nie robi (baza danych nie potrzebu
 ::table
 | Silnik | Zachowanie |
 | --- | --- |
-| {code}db{/code} | Szuka w tytułach i treści {code}pages{/code} przez {code}LIKE '%词%'{/code}, z indeksami i paginacją |
+| {code}db{/code} | Szuka w tytułach i treści {code}pages{/code} przez {code}LIKE '%keyword%'{/code}, z indeksami i paginacją |
 | {code}meilisearch{/code} | Wrzuca dokumenty i sortuje wg trafności Meilisearch |
 | {code}opensearch{/code} / {code}elasticsearch{/code} | Tak samo, przez własne API HTTP |
 ::end
@@ -78,6 +78,6 @@ odzwierciedli ją maksymalnie po 5 minutach. Ustawienie {code}0{/code} wyłącza
 
 ::* [ ] Dodane do {code}enabled{/code}
 ::* [ ] Wtyczka Pages też jest włączona
-::* [ ] {code}/search?q=测试{/code} daje wyniki
+::* [ ] {code}/search?q=test{/code} daje wyniki
 ::* [ ] Zewnętrzny silnik uruchomił {code}search:reindex{/code} i liczba się zgadza
 ::* [ ] W nawigacji jest wpis (jeśli chcesz)

@@ -89,7 +89,7 @@ grep -n "db_path\|--db-path" /etc/systemd/system/meilisearch.service
 Можно также использовать API сайта:
 
 ```
-GET /nomen-api?action=query&list=search&srsearch=<ключевое-слово>
+GET /nomen-api?action=query&list=search&q=<ключевое-слово>
 ```
 
 В возвращаемом результате есть поле `engine`, по которому видно, какой движок отвечал на этот раз, — полезно при диагностике.

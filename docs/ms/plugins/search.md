@@ -31,8 +31,8 @@ Konfigurasi penuh untuk bertukar ke enjin luaran ada dalam [backend carian](../i
 
 | Alamat | Kegunaan |
 | --- | --- |
-| `GET /search?q=<词>&page=<页>` | Halaman carian |
-| `GET /nomen-api?action=query&list=search&srsearch=<词>` | Bentuk API |
+| `GET /search?q=<keyword>&page=<page>` | Halaman carian |
+| `GET /nomen-api?action=query&list=search&q=<keyword>` | Bentuk API |
 
 Titik pelekap lalai ialah `/search`; ia boleh diubah dalam panel melalui « Titik Akses ».
 
@@ -49,7 +49,7 @@ Dengan enjin `db`, perintah ini tidak melakukan apa-apa (pangkalan data tidak me
 
 | Enjin | Perilaku |
 | --- | --- |
-| `db` | Mencari tajuk dan isi `pages` dengan `LIKE '%词%'`, lengkap dengan indeks dan penomboran halaman |
+| `db` | Mencari tajuk dan isi `pages` dengan `LIKE '%keyword%'`, lengkap dengan indeks dan penomboran halaman |
 | `meilisearch` | Mendorong dokumen masuk dan menyusun mengikut kerelevanan Meilisearch |
 | `opensearch` / `elasticsearch` | Sama, melalui API HTTP masing-masing |
 
@@ -70,6 +70,6 @@ Hasil dicache selama `cache_ttl` saat berdasarkan « enjin + kata kunci + nombor
 
 - [ ] Ditambah ke `enabled`
 - [ ] Plugin Pages juga dalam keadaan diaktifkan
-- [ ] `/search?q=测试` ada hasil
+- [ ] `/search?q=test` ada hasil
 - [ ] Enjin luaran telah menjalankan `search:reindex` dan bilangannya sepadan
 - [ ] Navigasi ada entri (jika diingini)

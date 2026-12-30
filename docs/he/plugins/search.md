@@ -31,8 +31,8 @@
 
 | כתובת | תפקיד |
 | --- | --- |
-| `GET /search?q=<词>&page=<页>` | דף החיפוש |
-| `GET /nomen-api?action=query&list=search&srsearch=<词>` | בצורת API |
+| `GET /search?q=<keyword>&page=<page>` | דף החיפוש |
+| `GET /nomen-api?action=query&list=search&q=<keyword>` | בצורת API |
 
 נקודת החיבור כברירת מחדל היא `/search`; אפשר לשנות אותה בלוח הבקרה תחת «נקודות גישה».
 
@@ -49,7 +49,7 @@ php bin/nomen plugins search:reindex --fresh
 
 | מנוע | התנהגות |
 | --- | --- |
-| `db` | מחפש בכותרות ובגוף של `pages` באמצעות `LIKE '%词%'`, עם אינדקסים ומיון עמודים |
+| `db` | מחפש בכותרות ובגוף של `pages` באמצעות `LIKE '%keyword%'`, עם אינדקסים ומיון עמודים |
 | `meilisearch` | דוחף מסמכים פנימה וממיין לפי רלוונטיות של Meilisearch |
 | `opensearch` / `elasticsearch` | כמו למעלה, דרך ה-API ה-HTTP של כל אחד |
 
@@ -70,6 +70,6 @@ php bin/nomen plugins search:reindex --fresh
 
 - [ ] נוסף ל`enabled`
 - [ ] תוסף Pages מופעל גם כן
-- [ ] `/search?q=测试` מחזיר תוצאות
+- [ ] `/search?q=test` מחזיר תוצאות
 - [ ] המנוע החיצוני הריץ `search:reindex` והמספרים תואמים
 - [ ] יש פריט בניווט (אם רוצים)

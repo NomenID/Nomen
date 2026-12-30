@@ -100,7 +100,7 @@ Punkt montowania domyślnie {code}/search{/code}; można go zmienić w panelu ad
 Można też skorzystać z API witryny:
 
 ::code
-GET /nomen-api?action=query&list=search&srsearch=<słowo-kluczowe>
+GET /nomen-api?action=query&list=search&q=<słowo-kluczowe>
 ::end
 
 Wynik zawiera pole {code}engine{/code}, z którego widać, który silnik odpowiedział tym razem, przydatne przy diagnozowaniu.

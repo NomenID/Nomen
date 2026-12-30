@@ -32,8 +32,8 @@
 ::table
 | Маршрут | Назначение |
 | --- | --- |
-| {code}GET /search?q=<词>&page=<页>{/code} | Страница поиска |
-| {code}GET /nomen-api?action=query&list=search&srsearch=<词>{/code} | В виде API |
+| {code}GET /search?q=<keyword>&page=<page>{/code} | Страница поиска |
+| {code}GET /nomen-api?action=query&list=search&q=<keyword>{/code} | В виде API |
 ::end
 
 Точка монтирования по умолчанию — {code}/search{/code}; её можно изменить в панели в разделе «Точки доступа».
@@ -52,7 +52,7 @@ php bin/nomen plugins search:reindex --fresh
 ::table
 | Движок | Поведение |
 | --- | --- |
-| {code}db{/code} | Ищет по заголовкам и тексту {code}pages{/code} через {code}LIKE '%词%'{/code}, с индексами и пагинацией |
+| {code}db{/code} | Ищет по заголовкам и тексту {code}pages{/code} через {code}LIKE '%keyword%'{/code}, с индексами и пагинацией |
 | {code}meilisearch{/code} | Загружает документы и сортирует по релевантности Meilisearch |
 | {code}opensearch{/code} / {code}elasticsearch{/code} | То же, через собственные HTTP API |
 ::end
@@ -78,6 +78,6 @@ php bin/nomen plugins search:reindex --fresh
 
 ::* [ ] Добавлено в {code}enabled{/code}
 ::* [ ] Плагин Pages тоже включён
-::* [ ] {code}/search?q=测试{/code} даёт результаты
+::* [ ] {code}/search?q=test{/code} даёт результаты
 ::* [ ] Внешний движок запускал {code}search:reindex{/code} и число совпадает
 ::* [ ] В навигации есть пункт (если он нужен)

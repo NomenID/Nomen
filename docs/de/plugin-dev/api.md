@@ -1,6 +1,6 @@
 <h1>Site-API</h1>
 
-`/nomen-api` ist eine schreibgeschützte Schnittstelle zum Abrufen von Daten für externe Programme; die Parameter folgen der MediaWiki-Konvention: `action=query` plus `meta` / `list` / `titles`. Der Kern stellt nur Site-Informationen bereit; die seitenbezogenen Module werden vom Pages-Plugin selbst registriert — andere Plugins können ihre eigenen Module ebenfalls in `boot` einhängen.
+`/nomen-api` ist eine schreibgeschützte Schnittstelle zum Abrufen von Daten für externe Programme; die Parameter folgen der MediaWiki-Konvention: `action=query` plus `meta` / `list` / `titles`. Der Kern bringt die Module Site-Informationen und Version mit; seitenbezogene Module registriert das Pages-Plugin selbst — andere Plugins können ihre eigenen Module genauso in `boot` einhängen.
 
 ## Registrierung
 
@@ -9,14 +9,17 @@ use Nomen\Src\Api;
 
 public static function boot(): void
 {
-    Api::list('bookmarks', [Modules::class, 'bookmarks'], 'public', 'List bookmarks (limit / offset)');
+    Api::list('bookmarks', [Modules::class, 'bookmarks'], 'public', 'List bookmarks (limit / offset)', [
+        'limit' => 'Maximum results per page (1-50, default 20)',
+        'offset' => 'Number of results to skip',
+    ]);
     Api::prop('bookmark', [Modules::class, 'fields'], 'public', 'Bookmark fields (titles)');
     Api::meta('bookmarks', [Modules::class, 'summary'], 'public', 'Bookmark count for siteinfo');
     Api::action('bookmark-count', [Modules::class, 'count'], 'public', 'Total bookmarks');
 }
 ```
 
-Die vier Registrierungsmethoden haben dieselbe Signatur: `(Name, Callback, Berechtigung, Beschreibung)`. Die Berechtigung hat drei Werte:
+Alle vier Registrierungsmethoden haben dieselbe Signatur: `(name, callback, access, description, parameters)`. `parameters` ordnet einen Parameternamen einer englischen Beschreibung zu und wird in `action=help` angezeigt; Beschreibungen und Fehlermeldungen immer auf Englisch schreiben — die API-Ausgabe wird nicht übersetzt. Die Berechtigung hat drei Werte:
 
 | Wert | Wer lesen kann |
 | --- | --- |
@@ -115,7 +118,7 @@ Wird auf derselben Ebene in `query` zusammengeführt; geeignet für „kleine St
 
 ## Parameter
 
-`$params` sind die geparsten Query-Parameter: Neben `action` / `format` werden `limit`, `offset`, `titles` usw. bereits aufgeteilt übergeben; `titles` ist ein Array (durch `|` getrennt). **Nimm nicht an, dass nicht übergebene Schlüssel existieren** — gib allen einen Standardwert.
+`$params` enthält die zusammengeführten rohen String-Parameter (`$_GET` + `$_POST`); `limit`, `offset` usw. musst du selbst parsen und begrenzen. **Nimm nicht an, dass nicht übergebene Schlüssel existieren** — gib allen einen Standardwert. Nur ein `prop`-Callback erhält das aufgeteilte `titles`-Array (durch `|` getrennt).
 
 Begrenze `limit` selbst nach oben. Lass nicht einen einzigen Request die ganze Tabelle ziehen — die API ist öffentlich und wird abgescannt.
 
@@ -146,7 +149,7 @@ Schreibschnittstellen unter `/nomen-api` solltest du mit Bedacht platzieren: Der
 
 In den „Einstellungen" des Admin-Bereichs gibt es `api.nomen_api`, standardmäßig aktiviert. Ist er deaktiviert, antwortet das gesamte `/nomen-api` mit 404, einschließlich deiner registrierten Module.
 
-`action=help` listet alle aktuell installierten Module — **schreibe die Beschreibung (viertes Argument) klar genug**, sie ist der einzige Weg, über den andere dein Modul entdecken.
+`action=help` listet jedes installierte Modul mit Beschreibung, Berechtigung und Parameterdoku — **schreibe Beschreibung (viertes Argument) und Parameterdoku (fünftes Argument) auf Englisch**; Beschreibungen und Fehlermeldungen laufen nicht durch `t()`.
 
 ## Ausprobieren
 

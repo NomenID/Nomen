@@ -2,17 +2,18 @@
 
 Το {code}/nomen-api{/code} είναι μια διεπαφή μόνο για ανάγνωση, με την οποία τα προγράμματα διαβάζουν δεδομένα. Οι παράμετροι ακολουθούν τη σύμβαση του MediaWiki: {code}action=query{/code} μαζί με {code}meta{/code} / {code}list{/code} / {code}titles{/code}.
 Η απάντηση είναι πάντα JSON, με σταθερή μορφή {code}{...}{/code}· δεν γίνεται διαπραγμάτευση με τις κεφαλίδες του αιτήματος.
+Όλες οι περιγραφές στη βοήθεια, στις μονάδες και στα μηνύματα σφάλματος είναι πάντα στα αγγλικά, ανεξάρτητα από τη γλώσσα του ιστότοπου.
 
 :: Βασική χρήση
 
 ::code bash
-curl -s 'https://你的站点/nomen-api?action=help'
+curl -s 'https://your-site.example/nomen-api?action=help'
 
-curl -s 'https://你的站点/nomen-api?action=query&meta=siteinfo'
+curl -s 'https://your-site.example/nomen-api?action=query&meta=siteinfo'
 
-curl -s 'https://你的站点/nomen-api?action=query&list=allpages&limit=20'
+curl -s 'https://your-site.example/nomen-api?action=query&list=allpages&limit=20'
 
-curl -s 'https://你的站点/nomen-api?action=query&titles=start&prop=content'
+curl -s 'https://your-site.example/nomen-api?action=query&titles=start&prop=content'
 ::end
 
 ::table
@@ -32,19 +33,24 @@ curl -s 'https://你的站点/nomen-api?action=query&titles=start&prop=content'
 ::table
 | Module | Μορφή | Περιεχόμενο |
 | --- | --- | --- |
-| {code}meta=siteinfo{/code} | query | Όνομα ιστότοπου, διεύθυνση, γλώσσα, έκδοση, skin, λίστα plugins |
-| {code}meta=version{/code} | query | Έκδοση προγράμματος, έκδοση PHP, τύπος βάσης δεδομένων |
+| {code}meta=siteinfo{/code} | query | όνομα ιστότοπου, διεύθυνση, γλώσσα, έκδοση, λογότυπο |
+| {code}meta=version{/code} | query | έκδοση προγράμματος ({code}product{/code} / {code}version{/code} / {code}url{/code}) |
 | {code}list=allpages{/code} | query | Δημοσιευμένες σελίδες Pages (απαιτείται το plugin Pages) |
+| {code}list=search{/code} | query | αναζήτηση σε δημοσιευμένες σελίδες (απαιτεί το πρόσθετο Search) |
 | {code}prop=info{/code} | titles | Μεταπληροφορίες σελίδας |
-| {code}prop=content{/code} | titles | Περιεχόμενο σελίδας (Markdown) |
+| {code}prop=content{/code} | titles | σώμα σελίδας με {code}contentmodel{/code} ({code}markdown{/code} ή {code}nomencode{/code}) |
+| {code}prop=revisions{/code} | titles | ιστορικό σελίδας (απαιτεί το πρόσθετο Pages) |
 ::end
 
-Τα {code}allpages{/code} / {code}info{/code} / {code}content{/code} τα καταγράφει το plugin Pages· χωρίς Pages δεν υπάρχουν αυτά τα τρία.
+Τα {code}allpages{/code} / {code}info{/code} / {code}content{/code} / {code}revisions{/code} τα καταχωρεί το πρόσθετο Pages, το {code}search{/code} το πρόσθετο Search· χωρίς το πρόσθετο δεν υπάρχουν οι μονάδες του.
+Το {code}meta=siteinfo{/code} δέχεται στο {code}siprop{/code}: {code}general{/code} / {code}extensions{/code} / {code}skins{/code} / {code}rights{/code}· το {code}rights{/code} επιστρέφει και {code}groups{/code}.
+
+Οι καταχωρήσεις από {code}allpages{/code} και {code}info{/code} περιέχουν {code}slug{/code}, {code}title{/code}, {code}summary{/code}, {code}url{/code}, {code}status{/code}, {code}sort_order{/code}, {code}created_at{/code} και {code}updated_at{/code}. Το {code}prop=revisions{/code} επιστρέφει εκδόσεις από τη νεότερη προς την παλαιότερη· το {code}content=1{/code} προσθέτει το σώμα και τη μορφή κάθε έκδοσης. Το αν το ιστορικό είναι δημόσιο ακολουθεί τη ρύθμιση {code}history{/code} του Pages.
 
 :: Όρια συχνότητας και δικαιώματα
 
 ::* {b}120 αιτήματα ανά λεπτό ανά IP σε όλο τον ιστότοπο{/b}· πέρα από αυτό, 429 + {code}Retry-After{/code}.
-::* Τα modules έχουν δύο επίπεδα δικαιωμάτων: {code}public{/code} (ανώνυμο) και {code}admin{/code} (συνεδρία διαχειριστή ή OAuth Bearer token διαχειριστή).
+::* Η πρόσβαση μπορεί να είναι {code}public{/code} (οποιοσδήποτε), {code}admin{/code} (συνεδρία διαχειριστή ή Bearer token διαχειριστή), ή όνομα δυνατότητας όπως {code}users.manage{/code} (ο λογαριασμός της συνεδρίας ή του OAuth token πρέπει να έχει αυτή τη δυνατότητα).
 ::* Ένα module plugin με λάθος γραμμένο όνομα δικαιώματος επιστρέφει {b}απευθείας 500{/b}· δεν επιτρέπεται από προεπιλογή.
 
 :: Κύριος διακόπτης
@@ -62,11 +68,15 @@ curl -s 'https://你的站点/nomen-api?action=query&titles=start&prop=content'
 ::table
 | code | Σημασία |
 | --- | --- |
-| {code}badvalue{/code} | Μη έγκυρη παράμετρος (π.χ. {code}format=xml{/code}) |
-| {code}nosuchaction{/code} | Δεν υπάρχει αυτό το action |
-| {code}ratelimited{/code} | Ενεργοποιήθηκε το όριο συχνότητας |
-| {code}api-disabled{/code} | Ο κύριος διακόπτης είναι κλειστός |
-| {code}permissiondenied{/code} | Απαιτείται διαχειριστής |
+| {code}badvalue{/code} | μη έγκυρη παράμετρος (για παράδειγμα {code}format=xml{/code}) |
+| {code}missingparam{/code} | λείπει υποχρεωτική παράμετρος |
+| {code}nosuchaction{/code} | δεν υπάρχει αυτή η action |
+| {code}unknownmodule{/code} | δεν υπάρχει αυτή η μονάδα meta / list / prop |
+| {code}toomanyvalues{/code} | πάρα πολλοί τίτλοι σε ένα αίτημα |
+| {code}ratelimited{/code} | έγινε υπέρβαση ορίου ρυθμού |
+| {code}api-disabled{/code} | ο κεντρικός διακόπτης είναι κλειστός |
+| {code}permissiondenied{/code} | δεν επαρκούν τα δικαιώματα |
+| {code}internalerror{/code} | ένα πρόσθετο έγραψε λάθος όνομα δικαιώματος ή επίπεδο πρόσβασης |
 ::end
 
 :: Προσθήκη δικών σας modules
@@ -98,17 +108,30 @@ curl -s 'https://你的站点/nomen-api?action=query&titles=start&prop=content'
 
 ::code json
 {
-  "product": "Nomen",
-  "version": "1.7.1",
-  "priority": "normal",
-  "released_at": "2026-11-20T00:00:00Z",
-  "download": "https://dl.caellab.com/file/nomen/nomen-1.7.1.zip",
-  "sha256": "<64 位>",
-  "min_php": "8.1",
-  "min_supported": "1.7.0",
-  "notes": "https://nomenid.org/w/changelog"
+  "releases": [
+    {
+      "version": "1.20.3",
+      "branch": "1.20",
+      "priority": "security",
+      "released_at": "2026-12-19T23:35:32Z",
+      "download": "https://dl.caellab.com/file/nomen/nomen-1.20.3.zip",
+      "sha256": "<64 hex>",
+      "min_php": "8.1",
+      "notes": "https://nomenid.org/w/version/1.20.3",
+      "min_supported": "1.11.0"
+    }
+  ],
+  "support": {
+    "1.20": {
+      "status": "active",
+      "active_until": "2027-01-14",
+      "security_until": "2027-06-14"
+    }
+  }
 }
 ::end
+
+Το {code}releases{/code} έχει πρώτα το νεότερο· το {code}support{/code} είναι ανά δευτερεύουσα έκδοση.
 
 Το {code}priority{/code} είναι {code}security{/code} / {code}critical{/code} / {code}normal{/code} / {code}feature{/code}. Οι κανόνες της αυτόματης ενημέρωσης αναφέρονται στο
 {link:ops/auto-update.nomen|Αυτόματη ενημέρωση}.

@@ -2,17 +2,18 @@
 
 {code}/nomen-api{/code} — это интерфейс только для чтения, через который программы получают данные; параметры — по традиции MediaWiki: {code}action=query{/code} плюс {code}meta{/code} / {code}list{/code} / {code}titles{/code}.
 Ответ всегда JSON, форма фиксированная — {code}{...}{/code}, с заголовками запроса не согласуется.
+Все описания в справке, описания модулей и сообщения об ошибках всегда на английском, независимо от языка сайта.
 
 :: Базовое использование
 
 ::code bash
-curl -s 'https://你的站点/nomen-api?action=help'
+curl -s 'https://your-site.example/nomen-api?action=help'
 
-curl -s 'https://你的站点/nomen-api?action=query&meta=siteinfo'
+curl -s 'https://your-site.example/nomen-api?action=query&meta=siteinfo'
 
-curl -s 'https://你的站点/nomen-api?action=query&list=allpages&limit=20'
+curl -s 'https://your-site.example/nomen-api?action=query&list=allpages&limit=20'
 
-curl -s 'https://你的站点/nomen-api?action=query&titles=start&prop=content'
+curl -s 'https://your-site.example/nomen-api?action=query&titles=start&prop=content'
 ::end
 
 ::table
@@ -32,19 +33,24 @@ curl -s 'https://你的站点/nomen-api?action=query&titles=start&prop=content'
 ::table
 | Модуль | Форма | Содержимое |
 | --- | --- | --- |
-| {code}meta=siteinfo{/code} | query | имя сайта, адрес, язык, версия, скин, список плагинов |
-| {code}meta=version{/code} | query | версия программы, версия PHP, тип базы данных |
+| {code}meta=siteinfo{/code} | query | название сайта, адрес, язык, версия, логотип |
+| {code}meta=version{/code} | query | версия программы ({code}product{/code} / {code}version{/code} / {code}url{/code}) |
 | {code}list=allpages{/code} | query | опубликованные страницы Pages (нужен плагин Pages) |
+| {code}list=search{/code} | query | поиск опубликованных страниц (нужен плагин Search) |
 | {code}prop=info{/code} | titles | метаинформация страницы |
-| {code}prop=content{/code} | titles | содержимое страницы (Markdown) |
+| {code}prop=content{/code} | titles | текст страницы с {code}contentmodel{/code} ({code}markdown{/code} или {code}nomencode{/code}) |
+| {code}prop=revisions{/code} | titles | история страницы (нужен плагин Pages) |
 ::end
 
-{code}allpages{/code} / {code}info{/code} / {code}content{/code} регистрируются плагином Pages; без установленного Pages этих трёх нет.
+{code}allpages{/code} / {code}info{/code} / {code}content{/code} / {code}revisions{/code} регистрирует плагин Pages, {code}search{/code} — плагин Search; без плагина его модулей нет.
+{code}meta=siteinfo{/code} принимает в {code}siprop{/code}: {code}general{/code} / {code}extensions{/code} / {code}skins{/code} / {code}rights{/code}; {code}rights{/code} также возвращает {code}groups{/code}.
+
+Записи страниц из {code}allpages{/code} и {code}info{/code} содержат {code}slug{/code}, {code}title{/code}, {code}summary{/code}, {code}url{/code}, {code}status{/code}, {code}sort_order{/code}, {code}created_at{/code} и {code}updated_at{/code}. {code}prop=revisions{/code} возвращает версии от новых к старым; {code}content=1{/code} добавляет текст и формат каждой версии. Публичность истории зависит от настройки {code}history{/code} в Pages.
 
 :: Ограничения и права
 
 ::* {b}120 раз / минуту / IP для всего сайта{/b}; при превышении — 429 + {code}Retry-After{/code}.
-::* У модулей два уровня прав: {code}public{/code} (анонимно) и {code}admin{/code} (сессия администратора или OAuth Bearer-токен администратора).
+::* Доступ может быть {code}public{/code} (всем), {code}admin{/code} (сессия администратора или OAuth Bearer-токен администратора) или именем возможности, например {code}users.manage{/code} (аккаунт сессии или OAuth-токена должен ею обладать).
 ::* Модуль плагина с неверно написанным именем права{b}сразу отдаёт 500{/b} — по умолчанию он не пропускается.
 
 :: Главный выключатель
@@ -62,11 +68,15 @@ curl -s 'https://你的站点/nomen-api?action=query&titles=start&prop=content'
 ::table
 | code | Значение |
 | --- | --- |
-| {code}badvalue{/code} | недопустимый параметр (например, {code}format=xml{/code}) |
-| {code}nosuchaction{/code} | нет такого действия |
-| {code}ratelimited{/code} | сработало ограничение частоты |
-| {code}api-disabled{/code} | главный выключатель выключен |
-| {code}permissiondenied{/code} | требуется администратор |
+| {code}badvalue{/code} | неверный параметр (например {code}format=xml{/code}) |
+| {code}missingparam{/code} | не хватает обязательного параметра |
+| {code}nosuchaction{/code} | такого action нет |
+| {code}unknownmodule{/code} | такого модуля meta / list / prop нет |
+| {code}toomanyvalues{/code} | слишком много заголовков в одном запросе |
+| {code}ratelimited{/code} | превышен лимит запросов |
+| {code}api-disabled{/code} | главный переключатель выключен |
+| {code}permissiondenied{/code} | недостаточно прав |
+| {code}internalerror{/code} | плагин указал неверное имя права или уровень доступа |
 ::end
 
 :: Добавление собственных модулей
@@ -98,17 +108,30 @@ curl -s 'https://你的站点/nomen-api?action=query&titles=start&prop=content'
 
 ::code json
 {
-  "product": "Nomen",
-  "version": "1.7.1",
-  "priority": "normal",
-  "released_at": "2026-11-20T00:00:00Z",
-  "download": "https://dl.caellab.com/file/nomen/nomen-1.7.1.zip",
-  "sha256": "<64 位>",
-  "min_php": "8.1",
-  "min_supported": "1.7.0",
-  "notes": "https://nomenid.org/w/changelog"
+  "releases": [
+    {
+      "version": "1.20.3",
+      "branch": "1.20",
+      "priority": "security",
+      "released_at": "2026-12-19T23:35:32Z",
+      "download": "https://dl.caellab.com/file/nomen/nomen-1.20.3.zip",
+      "sha256": "<64 hex>",
+      "min_php": "8.1",
+      "notes": "https://nomenid.org/w/version/1.20.3",
+      "min_supported": "1.11.0"
+    }
+  ],
+  "support": {
+    "1.20": {
+      "status": "active",
+      "active_until": "2027-01-14",
+      "security_until": "2027-06-14"
+    }
+  }
 }
 ::end
+
+{code}releases{/code} отсортирован от новых к старым; {code}support{/code} — по минорным версиям.
 
 {code}priority{/code} — это {code}security{/code} / {code}critical{/code} / {code}normal{/code} / {code}feature{/code}. Правила автоматического обновления см. в
 {link:ops/auto-update.nomen|Автоматическое обновление}.

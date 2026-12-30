@@ -2,17 +2,18 @@
 
 {code}/nomen-api{/code} یک رابط فقطخواندنی است که برنامهها برای خواندن دادهها از آن استفاده میکنند؛ پارامترها طبق قرارداد MediaWiki هستند: {code}action=query{/code} بههمراه {code}meta{/code} / {code}list{/code} / {code}titles{/code}.
 پاسخ همیشه JSON است با شکل ثابت {code}{...}{/code}؛ هیچ مذاکرهای با هدرهای درخواست انجام نمیشود.
+همهٔ توضیحات راهنما، توضیحات ماژول‌ها و پیام‌های خطا همیشه انگلیسی هستند، فارغ از زبان سایت.
 
 :: استفادهٔ پایه
 
 ::code bash
-curl -s 'https://你的站点/nomen-api?action=help'
+curl -s 'https://your-site.example/nomen-api?action=help'
 
-curl -s 'https://你的站点/nomen-api?action=query&meta=siteinfo'
+curl -s 'https://your-site.example/nomen-api?action=query&meta=siteinfo'
 
-curl -s 'https://你的站点/nomen-api?action=query&list=allpages&limit=20'
+curl -s 'https://your-site.example/nomen-api?action=query&list=allpages&limit=20'
 
-curl -s 'https://你的站点/nomen-api?action=query&titles=start&prop=content'
+curl -s 'https://your-site.example/nomen-api?action=query&titles=start&prop=content'
 ::end
 
 ::table
@@ -32,19 +33,24 @@ curl -s 'https://你的站点/nomen-api?action=query&titles=start&prop=content'
 ::table
 | ماژول | شکل | محتوا |
 | --- | --- | --- |
-| {code}meta=siteinfo{/code} | query | نام سایت، آدرس، زبان، نسخه، پوسته، فهرست افزونهها |
-| {code}meta=version{/code} | query | نسخهٔ برنامه، نسخهٔ PHP، نوع پایگاه داده |
+| {code}meta=siteinfo{/code} | query | نام سایت، نشانی، زبان، نسخه، نشان |
+| {code}meta=version{/code} | query | نسخهٔ برنامه ({code}product{/code} / {code}version{/code} / {code}url{/code}) |
 | {code}list=allpages{/code} | query | صفحات منتشرشدهٔ Pages (نیازمند افزونهٔ Pages) |
+| {code}list=search{/code} | query | جست‌وجوی صفحه‌های منتشرشده (افزونهٔ Search لازم است) |
 | {code}prop=info{/code} | titles | فرادادهٔ صفحه |
-| {code}prop=content{/code} | titles | متن صفحه (Markdown) |
+| {code}prop=content{/code} | titles | متن صفحه همراه با {code}contentmodel{/code} ({code}markdown{/code} یا {code}nomencode{/code}) |
+| {code}prop=revisions{/code} | titles | تاریخچهٔ صفحه (افزونهٔ Pages لازم است) |
 ::end
 
-{code}allpages{/code} / {code}info{/code} / {code}content{/code} توسط افزونهٔ Pages ثبت میشوند؛ بدون Pages این سه وجود ندارند.
+{code}allpages{/code} / {code}info{/code} / {code}content{/code} / {code}revisions{/code} را افزونهٔ Pages و {code}search{/code} را افزونهٔ Search ثبت می‌کند؛ بدون افزونه، ماژول‌هایش وجود ندارند.
+{code}meta=siteinfo{/code} در {code}siprop{/code} این‌ها را می‌پذیرد: {code}general{/code} / {code}extensions{/code} / {code}skins{/code} / {code}rights{/code}؛ {code}rights{/code} مقدار {code}groups{/code} را هم برمی‌گرداند.
+
+هر مدخل صفحه در {code}allpages{/code} و {code}info{/code} شامل {code}slug{/code}، {code}title{/code}، {code}summary{/code}، {code}url{/code}، {code}status{/code}، {code}sort_order{/code}، {code}created_at{/code} و {code}updated_at{/code} است. {code}prop=revisions{/code} نسخه‌ها را از تازه‌ترین برمی‌گرداند و {code}content=1{/code} متن و قالب هر نسخه را می‌افزاید. عمومی‌بودن تاریخچه از تنظیم {code}history{/code} در Pages پیروی می‌کند.
 
 :: محدودیت نرخ و مجوزها
 
 ::* {b}120 درخواست در دقیقه برای هر IP در کل سایت{/b}؛ پس از آن، 429 + {code}Retry-After{/code}.
-::* ماژولها دو سطح مجوز دارند: {code}public{/code} (ناشناس) و {code}admin{/code} (نشست مدیر، یا توکن OAuth Bearer مدیر).
+::* دسترسی می‌تواند {code}public{/code} (همه)، {code}admin{/code} (نشست مدیر یا توکن OAuth Bearer مدیر)، یا نام یک توانایی مانند {code}users.manage{/code} باشد (حساب نشست یا توکن OAuth باید آن توانایی را داشته باشد).
 ::* ماژول افزونهای که نام مجوز را اشتباه بنویسد {b}مستقیماً 500{/b} برمیگرداند و بهطور پیشفرض رد نمیشود.
 
 :: کلید اصلی
@@ -63,10 +69,14 @@ curl -s 'https://你的站点/nomen-api?action=query&titles=start&prop=content'
 | code | معنی |
 | --- | --- |
 | {code}badvalue{/code} | پارامتر نامعتبر (مثلاً {code}format=xml{/code}) |
-| {code}nosuchaction{/code} | چنین actionای وجود ندارد |
-| {code}ratelimited{/code} | محدودیت نرخ فعال شد |
+| {code}missingparam{/code} | پارامتر لازم وجود ندارد |
+| {code}nosuchaction{/code} | چنین action وجود ندارد |
+| {code}unknownmodule{/code} | چنین ماژول meta / list / prop وجود ندارد |
+| {code}toomanyvalues{/code} | عنوان‌های بیش از حد در یک درخواست |
+| {code}ratelimited{/code} | به محدودیت نرخ رسیده‌اید |
 | {code}api-disabled{/code} | کلید اصلی خاموش است |
-| {code}permissiondenied{/code} | مدیر لازم است |
+| {code}permissiondenied{/code} | مجوز کافی نیست |
+| {code}internalerror{/code} | افزونه نام مجوز یا سطح دسترسی را اشتباه نوشته است |
 ::end
 
 :: افزودن ماژولهای خودتان
@@ -98,17 +108,30 @@ curl -s 'https://你的站点/nomen-api?action=query&titles=start&prop=content'
 
 ::code json
 {
-  "product": "Nomen",
-  "version": "1.7.1",
-  "priority": "normal",
-  "released_at": "2026-11-20T00:00:00Z",
-  "download": "https://dl.caellab.com/file/nomen/nomen-1.7.1.zip",
-  "sha256": "<64 位>",
-  "min_php": "8.1",
-  "min_supported": "1.7.0",
-  "notes": "https://nomenid.org/w/changelog"
+  "releases": [
+    {
+      "version": "1.20.3",
+      "branch": "1.20",
+      "priority": "security",
+      "released_at": "2026-12-19T23:35:32Z",
+      "download": "https://dl.caellab.com/file/nomen/nomen-1.20.3.zip",
+      "sha256": "<64 hex>",
+      "min_php": "8.1",
+      "notes": "https://nomenid.org/w/version/1.20.3",
+      "min_supported": "1.11.0"
+    }
+  ],
+  "support": {
+    "1.20": {
+      "status": "active",
+      "active_until": "2027-01-14",
+      "security_until": "2027-06-14"
+    }
+  }
 }
 ::end
+
+{code}releases{/code} از تازه‌ترین مرتب است؛ {code}support{/code} بر اساس نسخهٔ فرعی است.
 
 {code}priority{/code} یکی از {code}security{/code} / {code}critical{/code} / {code}normal{/code} / {code}feature{/code} است. قواعد بهروزرسانی خودکار در
 {link:ops/auto-update.nomen|بهروزرسانی خودکار} آمده است.

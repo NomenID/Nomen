@@ -2,17 +2,18 @@
 
 {code}/nomen-api{/code} is een interface voor alleen-lezen waarmee programma's gegevens lezen; de parameters volgen de MediaWiki-conventie: {code}action=query{/code} met {code}meta{/code} / {code}list{/code} / {code}titles{/code}.
 De terugkeerwaarde is altijd JSON, de vorm is vast {code}{...}{/code} en wordt niet onderhandeld met de requestheaders.
+Alle beschrijvingen in de hulp, modulebeschrijvingen en foutmeldingen zijn altijd in het Engels, ongeacht de sitetaal.
 
 :: Basisgebruik
 
 ::code bash
-curl -s 'https://你的站点/nomen-api?action=help'
+curl -s 'https://your-site.example/nomen-api?action=help'
 
-curl -s 'https://你的站点/nomen-api?action=query&meta=siteinfo'
+curl -s 'https://your-site.example/nomen-api?action=query&meta=siteinfo'
 
-curl -s 'https://你的站点/nomen-api?action=query&list=allpages&limit=20'
+curl -s 'https://your-site.example/nomen-api?action=query&list=allpages&limit=20'
 
-curl -s 'https://你的站点/nomen-api?action=query&titles=start&prop=content'
+curl -s 'https://your-site.example/nomen-api?action=query&titles=start&prop=content'
 ::end
 
 ::table
@@ -32,19 +33,24 @@ curl -s 'https://你的站点/nomen-api?action=query&titles=start&prop=content'
 ::table
 | Module | Vorm | Inhoud |
 | --- | --- | --- |
-| {code}meta=siteinfo{/code} | query | sitenaam, adres, taal, versie, skin, plug-inlijst |
-| {code}meta=version{/code} | query | programmaversie, PHP-versie, databasetype |
+| {code}meta=siteinfo{/code} | query | sitenaam, adres, taal, versie, logo |
+| {code}meta=version{/code} | query | programmaversie ({code}product{/code} / {code}version{/code} / {code}url{/code}) |
 | {code}list=allpages{/code} | query | gepubliceerde Pages-pagina's (vereist de Pages-plug-in) |
+| {code}list=search{/code} | query | gepubliceerde pagina's doorzoeken (vereist de Search-plugin) |
 | {code}prop=info{/code} | titles | paginametadata |
-| {code}prop=content{/code} | titles | paginainhoud (Markdown) |
+| {code}prop=content{/code} | titles | paginabody met {code}contentmodel{/code} ({code}markdown{/code} of {code}nomencode{/code}) |
+| {code}prop=revisions{/code} | titles | paginageschiedenis (vereist de Pages-plugin) |
 ::end
 
-{code}allpages{/code} / {code}info{/code} / {code}content{/code} worden door de Pages-plug-in geregistreerd; zonder Pages zijn deze drie er niet.
+{code}allpages{/code} / {code}info{/code} / {code}content{/code} / {code}revisions{/code} worden geregistreerd door de Pages-plugin, {code}search{/code} door de Search-plugin; zonder de plugin bestaan de modules niet.
+{code}meta=siteinfo{/code} accepteert in {code}siprop{/code}: {code}general{/code} / {code}extensions{/code} / {code}skins{/code} / {code}rights{/code}; {code}rights{/code} geeft ook {code}groups{/code}.
+
+Pagina-items uit {code}allpages{/code} en {code}info{/code} bevatten {code}slug{/code}, {code}title{/code}, {code}summary{/code}, {code}url{/code}, {code}status{/code}, {code}sort_order{/code}, {code}created_at{/code} en {code}updated_at{/code}. {code}prop=revisions{/code} geeft versies met de nieuwste eerst; {code}content=1{/code} voegt de inhoud en het formaat van elke versie toe. Of de geschiedenis openbaar is, volgt de Pages-instelling {code}history{/code}.
 
 :: Limieten en machtigingen
 
 ::* {b}120 keer per minuut per IP voor de hele site{/b}; daarboven 429 + {code}Retry-After{/code}.
-::* Modules hebben twee niveaus van machtiging: {code}public{/code} (anoniem) en {code}admin{/code} (beheerderssessie of een OAuth Bearer-token van een beheerder).
+::* Toegang kan {code}public{/code} zijn (iedereen), {code}admin{/code} (beheerderssessie of OAuth-Bearer-token van een beheerder), of een vermogensnaam zoals {code}users.manage{/code} (het account van de sessie of het OAuth-token moet dat vermogen hebben).
 ::* Plug-inmodules met een fout geschreven machtigingsnaam geven{b}meteen 500{/b}; ze worden niet standaard doorgelaten.
 
 :: Hoofdschakelaar
@@ -63,10 +69,14 @@ Als de site met externe programma's op deze interface aansluit, overleg dan eers
 | code | Betekenis |
 | --- | --- |
 | {code}badvalue{/code} | ongeldige parameter (bijvoorbeeld {code}format=xml{/code}) |
-| {code}nosuchaction{/code} | deze actie bestaat niet |
-| {code}ratelimited{/code} | limiet overschreden |
-| {code}api-disabled{/code} | hoofdschakelaar staat uit |
-| {code}permissiondenied{/code} | vereist een beheerder |
+| {code}missingparam{/code} | een verplichte parameter ontbreekt |
+| {code}nosuchaction{/code} | deze action bestaat niet |
+| {code}unknownmodule{/code} | dit meta-/list-/prop-module bestaat niet |
+| {code}toomanyvalues{/code} | te veel titels in één aanvraag |
+| {code}ratelimited{/code} | limiet bereikt |
+| {code}api-disabled{/code} | hoofdschakelaar uit |
+| {code}permissiondenied{/code} | onvoldoende rechten |
+| {code}internalerror{/code} | een plugin schreef een verkeerde rechtennaam of toegangsniveau |
 ::end
 
 :: Zelf modules toevoegen
@@ -98,17 +108,30 @@ De releasebron retourneert:
 
 ::code json
 {
-  "product": "Nomen",
-  "version": "1.7.1",
-  "priority": "normal",
-  "released_at": "2026-11-20T00:00:00Z",
-  "download": "https://dl.caellab.com/file/nomen/nomen-1.7.1.zip",
-  "sha256": "<64 位>",
-  "min_php": "8.1",
-  "min_supported": "1.7.0",
-  "notes": "https://nomenid.org/w/changelog"
+  "releases": [
+    {
+      "version": "1.20.3",
+      "branch": "1.20",
+      "priority": "security",
+      "released_at": "2026-12-19T23:35:32Z",
+      "download": "https://dl.caellab.com/file/nomen/nomen-1.20.3.zip",
+      "sha256": "<64 hex>",
+      "min_php": "8.1",
+      "notes": "https://nomenid.org/w/version/1.20.3",
+      "min_supported": "1.11.0"
+    }
+  ],
+  "support": {
+    "1.20": {
+      "status": "active",
+      "active_until": "2027-01-14",
+      "security_until": "2027-06-14"
+    }
+  }
 }
 ::end
+
+{code}releases{/code} staat met de nieuwste vooraan; {code}support{/code} is gesorteerd per minorversie.
 
 {code}priority{/code} is {code}security{/code} / {code}critical{/code} / {code}normal{/code} / {code}feature{/code}. De regels voor automatische updates vind je in
 {link:ops/auto-update.nomen|Automatische updates}.

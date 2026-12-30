@@ -1,17 +1,17 @@
 <h1>API witryny</h1>
 
-`/nomen-api` to interfejs tylko do odczytu, przez który programy pobierają dane; parametry zgodnie z konwencją MediaWiki: `action=query` plus `meta` / `list` / `titles`. Zwracane jest zawsze JSON o stałym kształcie `{...}`; nie podlega negocjacji z nagłówkami żądania.
+`/nomen-api` to interfejs tylko do odczytu, przez który programy pobierają dane; parametry zgodnie z konwencją MediaWiki: `action=query` plus `meta` / `list` / `titles`. Zwracane jest zawsze JSON o stałym kształcie `{...}`; nie podlega negocjacji z nagłówkami żądania. Wszystkie opisy w pomocy, opisy modułów i komunikaty błędów są zawsze po angielsku, niezależnie od języka witryny.
 
 ## Podstawowe użycie
 
 ```bash
-curl -s 'https://你的站点/nomen-api?action=help'
+curl -s 'https://your-site.example/nomen-api?action=help'
 
-curl -s 'https://你的站点/nomen-api?action=query&meta=siteinfo'
+curl -s 'https://your-site.example/nomen-api?action=query&meta=siteinfo'
 
-curl -s 'https://你的站点/nomen-api?action=query&list=allpages&limit=20'
+curl -s 'https://your-site.example/nomen-api?action=query&list=allpages&limit=20'
 
-curl -s 'https://你的站点/nomen-api?action=query&titles=start&prop=content'
+curl -s 'https://your-site.example/nomen-api?action=query&titles=start&prop=content'
 ```
 
 | Parametr | Opis |
@@ -28,18 +28,22 @@ curl -s 'https://你的站点/nomen-api?action=query&titles=start&prop=content'
 
 | Moduł | Kształt | Zawartość |
 | --- | --- | --- |
-| `meta=siteinfo` | query | nazwa witryny, adres, język, wersja, skórka, lista wtyczek |
-| `meta=version` | query | wersja programu, wersja PHP, typ bazy danych |
+| `meta=siteinfo` | query | nazwa witryny, adres, język, wersja, logo |
+| `meta=version` | query | wersja programu (`product` / `version` / `url`) |
 | `list=allpages` | query | opublikowane strony Pages (wymaga wtyczki Pages) |
+| `list=search` | query | wyszukiwanie opublikowanych stron (wymaga wtyczki Search) |
 | `prop=info` | titles | metadane strony |
-| `prop=content` | titles | treść strony (Markdown) |
+| `prop=content` | titles | treść strony z `contentmodel` (`markdown` lub `nomencode`) |
+| `prop=revisions` | titles | historia strony (wymaga wtyczki Pages) |
 
-`allpages` / `info` / `content` są rejestrowane przez wtyczkę Pages; bez Pages tych trzech nie ma.
+`allpages` / `info` / `content` / `revisions` rejestruje wtyczka Pages, `search` — wtyczka Search; bez wtyczki jej moduły nie istnieją. `meta=siteinfo` przyjmuje w `siprop`: `general` / `extensions` / `skins` / `rights`; `rights` zwraca też `groups`.
+
+Wpisy stron z `allpages` i `info` zawierają `slug`, `title`, `summary`, `url`, `status`, `sort_order`, `created_at` i `updated_at`. `prop=revisions` zwraca wersje od najnowszej; `content=1` dodaje treść i format każdej wersji. Publiczność historii zależy od ustawienia `history` w Pages.
 
 ## Ograniczenia i uprawnienia
 
 - **120 razy / minutę / IP dla całej witryny**; powyżej — 429 + `Retry-After`.
-- Moduły mają dwa poziomy uprawnień: `public` (anonimowy) i `admin` (sesja administratora lub token OAuth Bearer administratora).
+- Dostęp może być `public` (wszyscy), `admin` (sesja administratora lub token OAuth Bearer administratora) lub nazwą uprawnienia, np. `users.manage` (konto sesji lub tokenu OAuth musi je mieć).
 - Moduł wtyczki z błędnie wpisaną nazwą uprawnienia**zwróci 500** i nie zostanie domyślnie przepuszczony.
 
 ## Główny przełącznik
@@ -57,10 +61,14 @@ Jeśli witryna łączy się z tym interfejsem za pomocą programów zewnętrznyc
 | code | Znaczenie |
 | --- | --- |
 | `badvalue` | nieprawidłowy parametr (np. `format=xml`) |
-| `nosuchaction` | brak takiej akcji |
-| `ratelimited` | przekroczono limit |
+| `missingparam` | brak wymaganego parametru |
+| `nosuchaction` | nie ma takiej akcji |
+| `unknownmodule` | nie ma takiego modułu meta / list / prop |
+| `toomanyvalues` | za dużo tytułów w jednym zapytaniu |
+| `ratelimited` | przekroczono limit zapytań |
 | `api-disabled` | główny przełącznik wyłączony |
-| `permissiondenied` | wymaga administratora |
+| `permissiondenied` | brak wystarczających uprawnień |
+| `internalerror` | wtyczka wpisała złą nazwę uprawnienia lub poziom dostępu |
 
 ## Dodawanie własnych modułów
 
@@ -89,17 +97,30 @@ Te dwa to małe interfejsy niezależne od `/nomen-api`:
 
 ```json
 {
-  "product": "Nomen",
-  "version": "1.7.1",
-  "priority": "normal",
-  "released_at": "2026-11-20T00:00:00Z",
-  "download": "https://dl.caellab.com/file/nomen/nomen-1.7.1.zip",
-  "sha256": "<64 位>",
-  "min_php": "8.1",
-  "min_supported": "1.7.0",
-  "notes": "https://nomenid.org/w/changelog"
+  "releases": [
+    {
+      "version": "1.20.3",
+      "branch": "1.20",
+      "priority": "security",
+      "released_at": "2026-12-19T23:35:32Z",
+      "download": "https://dl.caellab.com/file/nomen/nomen-1.20.3.zip",
+      "sha256": "<64 hex>",
+      "min_php": "8.1",
+      "notes": "https://nomenid.org/w/version/1.20.3",
+      "min_supported": "1.11.0"
+    }
+  ],
+  "support": {
+    "1.20": {
+      "status": "active",
+      "active_until": "2027-01-14",
+      "security_until": "2027-06-14"
+    }
+  }
 }
 ```
+
+`releases` jest od najnowszej; `support` według wersji podrzędnej.
 
 `priority` ma wartość `security` / `critical` / `normal` / `feature`. Zasady automatycznej aktualizacji znajdziesz w [Automatyczna aktualizacja](ops/auto-update.nomen).
 

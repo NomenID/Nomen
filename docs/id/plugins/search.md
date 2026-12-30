@@ -31,8 +31,8 @@ Konfigurasi lengkap untuk pindah ke mesin eksternal ada di [backend pencarian](.
 
 | Alamat | Fungsi |
 | --- | --- |
-| `GET /search?q=<词>&page=<页>` | Halaman pencarian |
-| `GET /nomen-api?action=query&list=search&srsearch=<词>` | Bentuk API |
+| `GET /search?q=<keyword>&page=<page>` | Halaman pencarian |
+| `GET /nomen-api?action=query&list=search&q=<keyword>` | Bentuk API |
 
 Titik pemasangan (mount point) default adalah `/search`; bisa diubah di panel melalui « Titik Akses ».
 
@@ -49,7 +49,7 @@ Dengan mesin `db`, perintah ini tidak melakukan apa-apa (database tidak perlu in
 
 | Mesin | Perilaku |
 | --- | --- |
-| `db` | Mencari judul dan isi `pages` dengan `LIKE '%词%'`, lengkap dengan indeks dan paginasi |
+| `db` | Mencari judul dan isi `pages` dengan `LIKE '%keyword%'`, lengkap dengan indeks dan paginasi |
 | `meilisearch` | Mendorong dokumen masuk dan mengurutkan berdasarkan relevansi Meilisearch |
 | `opensearch` / `elasticsearch` | Sama, lewat API HTTP masing-masing |
 
@@ -70,6 +70,6 @@ Hasil dicache selama `cache_ttl` detik berdasarkan « mesin + kata kunci + nomor
 
 - [ ] Ditambahkan ke `enabled`
 - [ ] Plugin Pages juga dalam keadaan aktif
-- [ ] `/search?q=测试` ada hasilnya
+- [ ] `/search?q=test` ada hasilnya
 - [ ] Mesin eksternal sudah menjalankan `search:reindex` dan jumlahnya cocok
 - [ ] Navigasi punya entri (jika diinginkan)

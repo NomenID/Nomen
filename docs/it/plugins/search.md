@@ -31,8 +31,8 @@ La configurazione completa per passare a un motore esterno è in [backend di ric
 
 | Rotta | Scopo |
 | --- | --- |
-| `GET /search?q=<词>&page=<页>` | Pagina di ricerca |
-| `GET /nomen-api?action=query&list=search&srsearch=<词>` | Forma API |
+| `GET /search?q=<keyword>&page=<page>` | Pagina di ricerca |
+| `GET /nomen-api?action=query&list=search&q=<keyword>` | Forma API |
 
 Il punto di montaggio predefinito è `/search`; può essere modificato nel pannello tramite « Punti di accesso ».
 
@@ -49,7 +49,7 @@ Con il motore `db` questo comando non fa nulla (il database non ha bisogno di in
 
 | Motore | Comportamento |
 | --- | --- |
-| `db` | Cerca in titoli e corpo di `pages` con `LIKE '%词%'`, con indici e paginazione |
+| `db` | Cerca in titoli e corpo di `pages` con `LIKE '%keyword%'`, con indici e paginazione |
 | `meilisearch` | Invia i documenti e ordina per rilevanza di Meilisearch |
 | `opensearch` / `elasticsearch` | Come sopra, tramite le rispettive API HTTP |
 
@@ -70,6 +70,6 @@ I risultati vengono memorizzati nella cache per `cache_ttl` secondi in base a «
 
 - [ ] Aggiunto in `enabled`
 - [ ] Anche il plugin Pages è attivato
-- [ ] `/search?q=测试` restituisce risultati
+- [ ] `/search?q=test` restituisce risultati
 - [ ] Il motore esterno ha eseguito `search:reindex` e il conteggio corrisponde
 - [ ] La navigazione contiene una voce (se desiderata)

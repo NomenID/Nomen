@@ -1,17 +1,17 @@
 <h1>API الموقع</h1>
 
-`/nomen-api` واجهة للقراءة فقط تسمح للبرامج بقراءة البيانات؛ وتتبع المعاملات اصطلاح MediaWiki: `action=query` مع `meta` / `list` / `titles`. الاستجابة دائمًا بصيغة JSON بشكل ثابت `{...}`، ولا تُتفاوض مع ترويسات الطلب.
+`/nomen-api` واجهة للقراءة فقط تسمح للبرامج بقراءة البيانات؛ وتتبع المعاملات اصطلاح MediaWiki: `action=query` مع `meta` / `list` / `titles`. الاستجابة دائمًا بصيغة JSON بشكل ثابت `{...}`، ولا تُتفاوض مع ترويسات الطلب. جميع الأوصاف في المساعدة وأوصاف الوحدات ورسائل الخطأ تكون دائمًا بالإنجليزية، بصرف النظر عن لغة الموقع.
 
 ## الاستخدام الأساسي
 
 ```bash
-curl -s 'https://你的站点/nomen-api?action=help'
+curl -s 'https://your-site.example/nomen-api?action=help'
 
-curl -s 'https://你的站点/nomen-api?action=query&meta=siteinfo'
+curl -s 'https://your-site.example/nomen-api?action=query&meta=siteinfo'
 
-curl -s 'https://你的站点/nomen-api?action=query&list=allpages&limit=20'
+curl -s 'https://your-site.example/nomen-api?action=query&list=allpages&limit=20'
 
-curl -s 'https://你的站点/nomen-api?action=query&titles=start&prop=content'
+curl -s 'https://your-site.example/nomen-api?action=query&titles=start&prop=content'
 ```
 
 | المعامل | الوصف |
@@ -28,18 +28,22 @@ curl -s 'https://你的站点/nomen-api?action=query&titles=start&prop=content'
 
 | الوحدة | الشكل | المحتوى |
 | --- | --- | --- |
-| `meta=siteinfo` | query | اسم الموقع والعنوان واللغة والإصدار والقالب وقائمة الإضافات |
-| `meta=version` | query | إصدار البرنامج وإصدار PHP ونوع قاعدة البيانات |
+| `meta=siteinfo` | query | اسم الموقع والعنوان واللغة والإصدار والشعار |
+| `meta=version` | query | إصدار البرنامج (`product` / `version` / `url`) |
 | `list=allpages` | query | صفحات Pages المنشورة (يتطلب إضافة Pages) |
+| `list=search` | query | البحث في الصفحات المنشورة (يتطلب إضافة Search) |
 | `prop=info` | titles | بيانات وصفية للصفحة |
-| `prop=content` | titles | محتوى الصفحة (Markdown) |
+| `prop=content` | titles | نص الصفحة مع `contentmodel` (`markdown` أو `nomencode`) |
+| `prop=revisions` | titles | سجل الصفحة (يتطلب إضافة Pages) |
 
-`allpages` / `info` / `content` تسجِّلها إضافة Pages؛ بدون Pages لا توجد هذه الثلاثة.
+`allpages` / `info` / `content` / `revisions` تسجّلها إضافة Pages، و`search` تسجّلها إضافة Search؛ بدون الإضافة لا توجد وحداتها. `meta=siteinfo` يقبل في `siprop`: `general` / `extensions` / `skins` / `rights`؛ و`rights` يعيد أيضًا `groups`.
+
+تتضمن مدخلات الصفحات من `allpages` و`info` الحقول `slug` و`title` و`summary` و`url` و`status` و`sort_order` و`created_at` و`updated_at`. يعيد `prop=revisions` الإصدارات من الأحدث إلى الأقدم، ويضيف `content=1` نص كل إصدار وصيغته. خضوع السجل للعامة يتبع إعداد `history` في Pages.
 
 ## حدود الطلبات والأذونات
 
 - **120 طلبًا في الدقيقة لكل IP على مستوى الموقع كله**؛ عند تجاوزها، 429 + `Retry-After`.
-- للوحدات مستويان من الأذونات: `public` (مجهول) و`admin` (جلسة مدير، أو رمز OAuth Bearer لمدير).
+- يمكن أن يكون الوصول `public` (للجميع)، أو `admin` (جلسة مسؤول أو رمز OAuth Bearer لمسؤول)، أو اسم صلاحية مثل `users.manage` (يجب أن يمتلكها الحساب المرتبط بالجلسة أو بالرمز).
 - وحدة إضافة باسم إذن مكتوب خطأً تُرجع **500 مباشرةً**، ولا يُسمح بمرورها افتراضيًا.
 
 ## المفتاح الرئيسي
@@ -57,10 +61,14 @@ curl -s 'https://你的站点/nomen-api?action=query&titles=start&prop=content'
 | code | المعنى |
 | --- | --- |
 | `badvalue` | معامل غير صالح (مثل `format=xml`) |
-| `nosuchaction` | لا يوجد هذا الـ action |
-| `ratelimited` | تم تفعيل حد الطلبات |
-| `api-disabled` | المفتاح الرئيسي مغلق |
-| `permissiondenied` | يتطلب مديرًا |
+| `missingparam` | معامل مطلوب مفقود |
+| `nosuchaction` | لا يوجد هذا الإجراء |
+| `unknownmodule` | لا توجد وحدة meta / list / prop بهذا الاسم |
+| `toomanyvalues` | عناوين كثيرة جدًا في طلب واحد |
+| `ratelimited` | تم بلوغ حد المعدل |
+| `api-disabled` | المفتاح الرئيسي مُطفأ |
+| `permissiondenied` | الصلاحية غير كافية |
+| `internalerror` | كتبت إضافة اسم صلاحية أو مستوى وصول خاطئًا |
 
 ## إضافة وحدات خاصة بك
 
@@ -89,17 +97,30 @@ curl -s 'https://你的站点/nomen-api?action=query&titles=start&prop=content'
 
 ```json
 {
-  "product": "Nomen",
-  "version": "1.7.1",
-  "priority": "normal",
-  "released_at": "2026-11-20T00:00:00Z",
-  "download": "https://dl.caellab.com/file/nomen/nomen-1.7.1.zip",
-  "sha256": "<64 位>",
-  "min_php": "8.1",
-  "min_supported": "1.7.0",
-  "notes": "https://nomenid.org/w/changelog"
+  "releases": [
+    {
+      "version": "1.20.3",
+      "branch": "1.20",
+      "priority": "security",
+      "released_at": "2026-12-19T23:35:32Z",
+      "download": "https://dl.caellab.com/file/nomen/nomen-1.20.3.zip",
+      "sha256": "<64 hex>",
+      "min_php": "8.1",
+      "notes": "https://nomenid.org/w/version/1.20.3",
+      "min_supported": "1.11.0"
+    }
+  ],
+  "support": {
+    "1.20": {
+      "status": "active",
+      "active_until": "2027-01-14",
+      "security_until": "2027-06-14"
+    }
+  }
 }
 ```
+
+`releases` مرتبة من الأحدث إلى الأقدم؛ و`support` مفهرسة حسب الفرع الثانوي.
 
 `priority` هو `security` / `critical` / `normal` / `feature`. قواعد التحديث التلقائي مذكورة في [التحديث التلقائي](ops/auto-update.nomen).
 

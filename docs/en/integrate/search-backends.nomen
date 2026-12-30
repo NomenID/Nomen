@@ -96,7 +96,7 @@ The mount point defaults to {code}/search{/code} and can be changed in the admin
 You can also use the site API:
 
 ::code
-GET /nomen-api?action=query&list=search&srsearch=<keyword>
+GET /nomen-api?action=query&list=search&q=<keyword>
 ::end
 
 The results carry an {code}engine{/code} field that shows which engine answered this time — useful when troubleshooting.

@@ -1,7 +1,7 @@
 <h1>API του ιστοτόπου</h1>
 
 Το {code}/nomen-api{/code} είναι μια διεπαφή μόνο ανάγνωσης για την άντληση δεδομένων από εξωτερικά προγράμματα· οι παράμετροι ακολουθούν τη σύμβαση του MediaWiki: {code}action=query{/code} συν {code}meta{/code} / {code}list{/code} / {code}titles{/code}.
-Ο πυρήνας παρέχει μόνο πληροφορίες για τον ιστότοπο· τα modules που σχετίζονται με σελίδες τα καταχωρίζει το ίδιο το plugin Pages — άλλα plugins μπορούν επίσης να «κρεμάσουν» τα δικά τους modules στο {code}boot{/code}.
+Ο πυρήνας παρέχει τις μονάδες πληροφοριών ιστότοπου και έκδοσης· οι μονάδες σελίδων καταχωρούνται από το ίδιο το πρόσθετο Pages — και άλλα πρόσθετα μπορούν να προσαρτήσουν τις δικές τους μονάδες στο {code}boot{/code} με τον ίδιο τρόπο.
 
 :: Καταχώριση
 
@@ -10,14 +10,17 @@ use Nomen\Src\Api;
 
 public static function boot(): void
 {
-    Api::list('bookmarks', [Modules::class, 'bookmarks'], 'public', 'List bookmarks (limit / offset)');
+    Api::list('bookmarks', [Modules::class, 'bookmarks'], 'public', 'List bookmarks (limit / offset)', [
+        'limit' => 'Maximum results per page (1-50, default 20)',
+        'offset' => 'Number of results to skip',
+    ]);
     Api::prop('bookmark', [Modules::class, 'fields'], 'public', 'Bookmark fields (titles)');
     Api::meta('bookmarks', [Modules::class, 'summary'], 'public', 'Bookmark count for siteinfo');
     Api::action('bookmark-count', [Modules::class, 'count'], 'public', 'Total bookmarks');
 }
 ::end
 
-Οι τέσσερις μέθοδοι καταχώρισης έχουν την ίδια υπογραφή: {code}(όνομα, callback, δικαίωμα, περιγραφή){/code}. Το δικαίωμα έχει τρεις τιμές:
+Οι τέσσερις μέθοδοι καταχώρισης έχουν την ίδια υπογραφή: {code}(name, callback, access, description, parameters){/code}. Το {code}parameters{/code} αντιστοιχίζει όνομα παραμέτρου σε αγγλική περιγραφή και εμφανίζεται όπως είναι στο {code}action=help{/code}· γράψε περιγραφές και μηνύματα σφάλματος στα αγγλικά — η έξοδος του API δεν μεταφράζεται. Η πρόσβαση έχει τρεις τιμές:
 
 ::table
 | Τιμή | Ποιος μπορεί να διαβάσει |
@@ -118,7 +121,7 @@ GET /nomen-api?action=query&meta=bookmarks
 
 :: Παράμετροι
 
-Το {code}$params{/code} είναι οι αναλυμένες παράμετροι ερωτήματος: εκτός από τα {code}action{/code} / {code}format{/code}, τα {code}limit{/code}, {code}offset{/code}, {code}titles{/code} κ.λπ. περνούν ήδη διαχωρισμένα· το {code}titles{/code} είναι πίνακας (χωρισμένος με {code}|{/code}). {b}Μην υποθέτεις ότι υπάρχουν κλειδιά που δεν δόθηκαν{/b} — δώστε σε όλα προεπιλεγμένη τιμή.
+Το {code}$params{/code} περιέχει τις συνενωμένες ωμές παραμέτρους συμβολοσειρών ({code}$_GET{/code} + {code}$_POST{/code})· ανάλυσε και περιόρισε μόνος σου τα {code}limit{/code}, {code}offset{/code} κ.λπ. {b}Μην υποθέτεις ότι υπάρχουν κλειδιά που δεν στάλθηκαν{/b} — δώσε σε όλα προεπιλογή. Μόνο ένα callback {code}prop{/code} λαμβάνει τον χωρισμένο πίνακα {code}titles{/code} (με {code}|{/code}).
 
 Βάλε μόνος σου ανώτατο όριο στο {code}limit{/code}. Μην αφήσεις ένα μόνο αίτημα να τραβήξει ολόκληρο τον πίνακα — το API είναι δημόσιο και θα σκαναριστεί.
 
@@ -150,7 +153,7 @@ Api::error(400, 'badvalue', 'limit must be between 1 and 50');
 
 Στις «Ρυθμίσεις» του πίνακα διαχείρισης υπάρχει το {code}api.nomen_api{/code}, ενεργό από προεπιλογή. Μόλις απενεργοποιηθεί, όλο το {code}/nomen-api{/code} επιστρέφει 404, συμπεριλαμβανομένων των modules που καταχώρισες.
 
-Το {code}action=help{/code} παραθέτει όλα τα εγκατεστημένα modules — {b}γράψε το κείμενο περιγραφής (τέταρτη παράμετρος) καθαρά{/b}· είναι ο μόνος τρόπος να ανακαλύψουν οι άλλοι το module σου.
+Το {code}action=help{/code} απαριθμεί κάθε εγκατεστημένη μονάδα με περιγραφή, πρόσβαση και τεκμηρίωση παραμέτρων — {b}γράψε την περιγραφή (τέταρτο όρισμα) και την τεκμηρίωση παραμέτρων (πέμπτο όρισμα) στα αγγλικά{/b}· περιγραφές και μηνύματα σφάλματος δεν περνούν από το {code}t(){/code}.
 
 :: Δοκιμή
 

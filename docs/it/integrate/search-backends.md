@@ -89,7 +89,7 @@ Il punto di montaggio predefinito è `/search`; puoi cambiarlo nel pannello di a
 Puoi anche usare l'API del sito:
 
 ```
-GET /nomen-api?action=query&list=search&srsearch=<parola-chiave>
+GET /nomen-api?action=query&list=search&q=<parola-chiave>
 ```
 
 Il risultato include il campo `engine`, che indica quale motore ha risposto questa volta, utile durante la risoluzione dei problemi.

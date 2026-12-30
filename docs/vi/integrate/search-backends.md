@@ -15,7 +15,7 @@ Plugin tìm kiếm (`search`) mặc định truy vấn thẳng cơ sở dữ li�
     "cache_ttl": 300,
     "meilisearch": {
         "host": "http://127.0.0.1:7700",
-        "api_key": "<搜索密钥>",
+        "api_key": "<search key>",
         "index": "nomen_pages"
     }
 }
@@ -88,7 +88,7 @@ Plugin đẩy lên **các trang Pages đã xuất bản**: tiêu đề, tóm t�
 Cũng có thể dùng API của trang:
 
 ```
-GET /nomen-api?action=query&list=search&srsearch=<关键词>
+GET /nomen-api?action=query&list=search&q=<keyword>
 ```
 
 Kết quả trả về có trường `engine`, cho biết lần này bộ máy nào trả lời — hữu ích khi gỡ lỗi.

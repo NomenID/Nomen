@@ -32,8 +32,8 @@ De volledige configuratie voor het overstappen op een externe engine staat in {l
 ::table
 | Route | Functie |
 | --- | --- |
-| {code}GET /search?q=<词>&page=<页>{/code} | Zoekpagina |
-| {code}GET /nomen-api?action=query&list=search&srsearch=<词>{/code} | API-vorm |
+| {code}GET /search?q=<keyword>&page=<page>{/code} | Zoekpagina |
+| {code}GET /nomen-api?action=query&list=search&q=<keyword>{/code} | API-vorm |
 ::end
 
 Het mount-punt is standaard {code}/search{/code}; het beheer kan het wijzigen via « Toegangspunten ».
@@ -52,7 +52,7 @@ Bij de {code}db{/code}-engine doet dit commando niks (de database heeft geen ind
 ::table
 | Engine | Gedrag |
 | --- | --- |
-| {code}db{/code} | Zoekt in titels en inhoud van {code}pages{/code} met {code}LIKE '%词%'{/code}, met indexen en paginering |
+| {code}db{/code} | Zoekt in titels en inhoud van {code}pages{/code} met {code}LIKE '%keyword%'{/code}, met indexen en paginering |
 | {code}meilisearch{/code} | Duwt documenten erin en sorteert op relevantie van Meilisearch |
 | {code}opensearch{/code} / {code}elasticsearch{/code} | Idem, via hun eigen HTTP-API's |
 ::end
@@ -78,6 +78,6 @@ dit reflecteert. {code}0{/code} zetten schakelt de cache uit.
 
 ::* [ ] Toegevoegd aan {code}enabled{/code}
 ::* [ ] De Pages-plugin is ook ingeschakeld
-::* [ ] {code}/search?q=测试{/code} geeft resultaten
+::* [ ] {code}/search?q=test{/code} geeft resultaten
 ::* [ ] De externe engine heeft {code}search:reindex{/code} gedraaid en het aantal komt overeen
 ::* [ ] De navigatie bevat een vermelding (indien gewenst)

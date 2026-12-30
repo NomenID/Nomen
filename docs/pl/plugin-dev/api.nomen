@@ -1,7 +1,7 @@
 <h1>API witryny</h1>
 
 {code}/nomen-api{/code} to interfejs tylko do odczytu, dzięki któremu programy zewnętrzne pobierają dane; parametry są zgodne z konwencją MediaWiki: {code}action=query{/code} plus {code}meta{/code} / {code}list{/code} / {code}titles{/code}.
-Rdzeń udostępnia tylko informacje o witrynie; moduły związane ze stronami rejestruje sam plugin Pages—inne pluginy również mogą zarejestrować własne moduły w {code}boot{/code}.
+Rdzeń dostarcza moduły informacji o witrynie i wersji; moduły stron rejestruje sama wtyczka Pages — inne wtyczki mogą w ten sam sposób podpiąć swoje moduły w {code}boot{/code}.
 
 :: Rejestracja
 
@@ -10,14 +10,17 @@ use Nomen\Src\Api;
 
 public static function boot(): void
 {
-    Api::list('bookmarks', [Modules::class, 'bookmarks'], 'public', 'List bookmarks (limit / offset)');
+    Api::list('bookmarks', [Modules::class, 'bookmarks'], 'public', 'List bookmarks (limit / offset)', [
+        'limit' => 'Maximum results per page (1-50, default 20)',
+        'offset' => 'Number of results to skip',
+    ]);
     Api::prop('bookmark', [Modules::class, 'fields'], 'public', 'Bookmark fields (titles)');
     Api::meta('bookmarks', [Modules::class, 'summary'], 'public', 'Bookmark count for siteinfo');
     Api::action('bookmark-count', [Modules::class, 'count'], 'public', 'Total bookmarks');
 }
 ::end
 
-Cztery metody rejestracji mają identyczną sygnaturę: {code}(nazwa, callback, uprawnienie, opis){/code}. Uprawnienie ma trzy wartości:
+Cztery metody rejestracji mają tę samą sygnaturę: {code}(name, callback, access, description, parameters){/code}. {code}parameters{/code} mapuje nazwę parametru na angielski opis i pojawia się w {code}action=help{/code}; opisuj i pisz błędy po angielsku — wynik API nie jest tłumaczony. Dostęp ma trzy wartości:
 
 ::table
 | Wartość | Kto może czytać |
@@ -118,7 +121,7 @@ Wchodzi do tej samej warstwy co {code}query{/code}; nadaje się do „niewielkic
 
 :: Parametry
 
-{code}$params{/code} to już sparsowane parametry zapytania: oprócz {code}action{/code} / {code}format{/code}, także {code}limit{/code}, {code}offset{/code}, {code}titles{/code} i inne są rozdzielane i przekazywane; {code}titles{/code} jest tablicą (oddzieloną {code}|{/code}). {b}Nie zakładaj, że klucze, których nie przekazano, istnieją{/b}—wszystkim nadaj wartości domyślne.
+{code}$params{/code} zawiera połączone surowe parametry tekstowe ({code}$_GET{/code} + {code}$_POST{/code}); sam parsuj i ograniczaj {code}limit{/code}, {code}offset{/code} itd. {b}Nie zakładaj, że nieprzesłane klucze istnieją{/b} — nadaj wszystkim domyślne wartości. Tylko callback {code}prop{/code} dostaje podzieloną tablicę {code}titles{/code} (po {code}|{/code}).
 
 {code}limit{/code} samemu obetnij górną granicą. Nie pozwól, by jedno zapytanie wyciągało całą tabelę—API jest publiczne, będzie skanowane.
 
@@ -150,7 +153,7 @@ Jeśli potrzebujesz operacji zapisu, zwykle jaśniej jest otworzyć osobną, zwy
 
 W «Ustawieniach» panelu administracyjnego jest {code}api.nomen_api{/code}, domyślnie włączony. Po wyłączeniu cały {code}/nomen-api{/code} zwraca 404, łącznie z modułami, które zarejestrowałeś.
 
-{code}action=help{/code} wypisuje wszystkie aktualnie zainstalowane moduły—{b}napisz opis (czwarty parametr) jasno{/b}, to jedyna droga, którą inni odkryją twój moduł.
+{code}action=help{/code} wymienia każdy zainstalowany moduł z opisem, dostępem i dokumentacją parametrów — {b}opis (czwarty argument) i dokumentację parametrów (piąty argument) pisz po angielsku{/b}; opisy i komunikaty błędów nie przechodzą przez {code}t(){/code}.
 
 :: Spróbuj
 

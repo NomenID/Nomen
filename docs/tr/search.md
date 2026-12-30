@@ -10,7 +10,7 @@ Arama, paketle birlikte gelen bir eklentidir (`plugins/search/`) ve **varsayıla
 ```
 
 ```json
-// config/plugins/search.json（不写也能用，全走默认值）
+// config/plugins/search.json(optional; defaults apply)
 {
     "base_path": "/search",
     "engine": "db",
@@ -44,7 +44,7 @@ php bin/nomen plugins search:reindex --fresh
 ## Arayüz
 
 ```
-GET /nomen-api?action=query&list=search&q=安装&page=1&limit=10
+GET /nomen-api?action=query&list=search&q=install&page=1&limit=10
 ```
 
 `query.search` içinden `total`, `engine`, `results` döndürür (`slug` / `title` / `summary` / `excerpt` / `url`).

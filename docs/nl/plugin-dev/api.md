@@ -1,6 +1,6 @@
 <h1>Site-API</h1>
 
-`/nomen-api` is een alleen-lezeninterface waarmee externe programma's gegevens kunnen opvragen; de parameters volgen de MediaWiki-conventie: `action=query` plus `meta` / `list` / `titles`. De core levert alleen site-informatie; de paginagerelateerde modules worden door de Pages-plugin zelf geregistreerd—andere plugins kunnen in `boot` ook hun eigen modules aanmelden.
+`/nomen-api` is een alleen-lezeninterface waarmee externe programma's gegevens kunnen opvragen; de parameters volgen de MediaWiki-conventie: `action=query` plus `meta` / `list` / `titles`. De kern levert de modules site-informatie en versie; paginagerelateerde modules registreert de Pages-plugin zelf — andere plugins koppelen hun eigen modules op dezelfde manier in `boot`.
 
 ## Registratie
 
@@ -9,14 +9,17 @@ use Nomen\Src\Api;
 
 public static function boot(): void
 {
-    Api::list('bookmarks', [Modules::class, 'bookmarks'], 'public', 'List bookmarks (limit / offset)');
+    Api::list('bookmarks', [Modules::class, 'bookmarks'], 'public', 'List bookmarks (limit / offset)', [
+        'limit' => 'Maximum results per page (1-50, default 20)',
+        'offset' => 'Number of results to skip',
+    ]);
     Api::prop('bookmark', [Modules::class, 'fields'], 'public', 'Bookmark fields (titles)');
     Api::meta('bookmarks', [Modules::class, 'summary'], 'public', 'Bookmark count for siteinfo');
     Api::action('bookmark-count', [Modules::class, 'count'], 'public', 'Total bookmarks');
 }
 ```
 
-De vier registratiemethoden hebben dezelfde handtekening: `(naam, callback, rechten, omschrijving)`. Het rechten-argument kent drie waarden:
+Alle vier registratiemethoden hebben dezelfde signatuur: `(name, callback, access, description, parameters)`. `parameters` koppelt een parameternaam aan een Engelse beschrijving en verschijnt zo in `action=help`; schrijf beschrijvingen en foutmeldingen in het Engels — API-uitvoer wordt niet vertaald. Toegang kent drie waarden:
 
 | Waarde | Wie kan lezen |
 | --- | --- |
@@ -115,7 +118,7 @@ Gaat in dezelfde laag als `query` zitten; geschikt voor «kleine statistieken op
 
 ## Parameters
 
-`$params` zijn de al verwerkte query-parameters: behalve `action` / `format` worden ook `limit`, `offset`, `titles` enz. al opgeknipt meegegeven; `titles` is een array (gescheiden door `|`). **Neem niet aan dat niet-meegegeven sleutels bestaan**; geef alles een standaardwaarde.
+`$params` bevat de samengevoegde ruwe stringparameters (`$_GET` + `$_POST`); `limit`, `offset` enzovoort moet je zelf parsen en begrenzen. **Neem niet aan dat niet-meegestuurde sleutels bestaan** — geef ze allemaal een standaardwaarde. Alleen een `prop`-callback krijgt de opgesplitste `titles`-array (gesplitst op `|`).
 
 Voor `limit` leg je zelf een maximum op. Laat één aanvraag niet de hele tabel wegslepen—de API is openbaar en wordt gescand.
 
@@ -146,7 +149,7 @@ Een schrijfinterface op `/nomen-api` zetten verdient overleg: de hoofdschakelaar
 
 In «Instellingen» van het beheerspaneel staat `api.nomen_api`, standaard aan. Als hij uit gaat, geeft de hele `/nomen-api` een 404, ook de modules die jij hebt aangemeld.
 
-`action=help` zet alle op dit moment geïnstalleerde modules op een rij—**schrijf de omschrijving (het vierde argument) duidelijk**, dat is de enige manier waarop anderen jouw module kunnen vinden.
+`action=help` toont elk geïnstalleerd module met beschrijving, toegang en parameterdocumentatie — **schrijf de beschrijving (vierde argument) en parameterdocumentatie (vijfde argument) in het Engels**; beschrijvingen en foutmeldingen lopen niet door `t()`.
 
 ## Probeer
 

@@ -89,7 +89,7 @@ Bağlama noktası varsayılan olarak `/search`; yönetim panelinde "Erişim nokt
 Site API'sini de kullanabilirsiniz:
 
 ```
-GET /nomen-api?action=query&list=search&srsearch=<anahtar-kelime>
+GET /nomen-api?action=query&list=search&q=<anahtar-kelime>
 ```
 
 Dönen sonuçta `engine` alanı bulunur; bu kez hangi motorun yanıt verdiğini gösterir, sorun giderirken işe yarar.

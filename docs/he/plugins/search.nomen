@@ -32,8 +32,8 @@
 ::table
 | כתובת | תפקיד |
 | --- | --- |
-| {code}GET /search?q=<词>&page=<页>{/code} | דף החיפוש |
-| {code}GET /nomen-api?action=query&list=search&srsearch=<词>{/code} | בצורת API |
+| {code}GET /search?q=<keyword>&page=<page>{/code} | דף החיפוש |
+| {code}GET /nomen-api?action=query&list=search&q=<keyword>{/code} | בצורת API |
 ::end
 
 נקודת החיבור כברירת מחדל היא {code}/search{/code}; אפשר לשנות אותה בלוח הבקרה תחת «נקודות גישה».
@@ -52,7 +52,7 @@ php bin/nomen plugins search:reindex --fresh
 ::table
 | מנוע | התנהגות |
 | --- | --- |
-| {code}db{/code} | מחפש בכותרות ובגוף של {code}pages{/code} באמצעות {code}LIKE '%词%'{/code}, עם אינדקסים ומיון עמודים |
+| {code}db{/code} | מחפש בכותרות ובגוף של {code}pages{/code} באמצעות {code}LIKE '%keyword%'{/code}, עם אינדקסים ומיון עמודים |
 | {code}meilisearch{/code} | דוחף מסמכים פנימה וממיין לפי רלוונטיות של Meilisearch |
 | {code}opensearch{/code} / {code}elasticsearch{/code} | כמו למעלה, דרך ה-API ה-HTTP של כל אחד |
 ::end
@@ -78,6 +78,6 @@ php bin/nomen plugins search:reindex --fresh
 
 ::* [ ] נוסף ל{code}enabled{/code}
 ::* [ ] תוסף Pages מופעל גם כן
-::* [ ] {code}/search?q=测试{/code} מחזיר תוצאות
+::* [ ] {code}/search?q=test{/code} מחזיר תוצאות
 ::* [ ] המנוע החיצוני הריץ {code}search:reindex{/code} והמספרים תואמים
 ::* [ ] יש פריט בניווט (אם רוצים)

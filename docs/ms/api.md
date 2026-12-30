@@ -1,17 +1,17 @@
 <h1>API Tapak</h1>
 
-`/nomen-api` ialah antara muka baca sahaja untuk program membaca data; parameter mengikut kebiasaan MediaWiki: `action=query` dengan `meta` / `list` / `titles`. Nilai pulangan sentiasa JSON, bentuknya tetap `{...}`, tidak berunding dengan header permintaan.
+`/nomen-api` ialah antara muka baca sahaja untuk program membaca data; parameter mengikut kebiasaan MediaWiki: `action=query` dengan `meta` / `list` / `titles`. Nilai pulangan sentiasa JSON, bentuknya tetap `{...}`, tidak berunding dengan header permintaan. Semua keterangan dalam bantuan, keterangan modul dan mesej ralat sentiasa dalam bahasa Inggeris, tanpa mengira bahasa laman.
 
 ## Penggunaan asas
 
 ```bash
-curl -s 'https://你的站点/nomen-api?action=help'
+curl -s 'https://your-site.example/nomen-api?action=help'
 
-curl -s 'https://你的站点/nomen-api?action=query&meta=siteinfo'
+curl -s 'https://your-site.example/nomen-api?action=query&meta=siteinfo'
 
-curl -s 'https://你的站点/nomen-api?action=query&list=allpages&limit=20'
+curl -s 'https://your-site.example/nomen-api?action=query&list=allpages&limit=20'
 
-curl -s 'https://你的站点/nomen-api?action=query&titles=start&prop=content'
+curl -s 'https://your-site.example/nomen-api?action=query&titles=start&prop=content'
 ```
 
 | Parameter | Keterangan |
@@ -28,18 +28,22 @@ curl -s 'https://你的站点/nomen-api?action=query&titles=start&prop=content'
 
 | Modul | Bentuk | Kandungan |
 | --- | --- | --- |
-| `meta=siteinfo` | query | nama tapak, alamat, bahasa, versi, kulit, senarai pemalam |
-| `meta=version` | query | versi program, versi PHP, jenis pangkalan data |
+| `meta=siteinfo` | query | nama laman, alamat, bahasa, versi, logo |
+| `meta=version` | query | versi program (`product` / `version` / `url`) |
 | `list=allpages` | query | halaman Pages yang diterbitkan (memerlukan pemalam Pages) |
+| `list=search` | query | cari halaman yang diterbitkan (perlukan plugin Search) |
 | `prop=info` | titles | maklumat meta halaman |
-| `prop=content` | titles | isi halaman (Markdown) |
+| `prop=content` | titles | isi halaman dengan `contentmodel` (`markdown` atau `nomencode`) |
+| `prop=revisions` | titles | sejarah halaman (perlukan plugin Pages) |
 
-`allpages` / `info` / `content` didaftarkan oleh pemalam Pages; tanpa Pages dipasang, ketiga-tiganya tiada.
+`allpages` / `info` / `content` / `revisions` didaftarkan oleh plugin Pages, `search` oleh plugin Search; tanpa plugin itu, modulnya tiada. `meta=siteinfo` menerima `siprop`: `general` / `extensions` / `skins` / `rights`; `rights` juga mengembalikan `groups`.
+
+Entri halaman daripada `allpages` dan `info` mengandungi `slug`, `title`, `summary`, `url`, `status`, `sort_order`, `created_at` dan `updated_at`. `prop=revisions` mengembalikan revisi dari terbaharu; `content=1` menambah isi dan format setiap revisi. Sama ada sejarah awam mengikut tetapan `history` Pages.
 
 ## Had kadar dan kebenaran
 
 - **120 kali / minit / IP untuk seluruh tapak**; jika melebihi, 429 + `Retry-After`.
-- Modul mempunyai dua tahap kebenaran: `public` (tanpa nama) dan `admin` (sesi pentadbir, atau token OAuth Bearer pentadbir).
+- Akses boleh jadi `public` (sesiapa), `admin` (sesi admin atau token OAuth Bearer admin), atau nama keupayaan seperti `users.manage` (akaun sesi atau token OAuth mesti memilikinya).
 - Modul pemalam yang tersilap menulis nama kebenaran akan**terus 500**, tidak diluluskan secara lalai.
 
 ## Suis utama
@@ -57,10 +61,14 @@ Jika tapak disambungkan dengan program luaran untuk antara muka ini, sahkan dahu
 | code | Maksud |
 | --- | --- |
 | `badvalue` | parameter tidak sah (contohnya `format=xml`) |
-| `nosuchaction` | tiada action sedemikian |
-| `ratelimited` | had kadar dicetuskan |
+| `missingparam` | parameter wajib tiada |
+| `nosuchaction` | tiada action itu |
+| `unknownmodule` | tiada modul meta / list / prop itu |
+| `toomanyvalues` | terlalu banyak tajuk dalam satu permintaan |
+| `ratelimited` | had kadar dicapai |
 | `api-disabled` | suis utama dimatikan |
-| `permissiondenied` | memerlukan pentadbir |
+| `permissiondenied` | kebenaran tidak cukup |
+| `internalerror` | plugin menulis nama kebenaran atau tahap akses yang salah |
 
 ## Tambah modul sendiri
 
@@ -89,17 +97,30 @@ Sumber keluaran mengembalikan:
 
 ```json
 {
-  "product": "Nomen",
-  "version": "1.7.1",
-  "priority": "normal",
-  "released_at": "2026-11-20T00:00:00Z",
-  "download": "https://dl.caellab.com/file/nomen/nomen-1.7.1.zip",
-  "sha256": "<64 位>",
-  "min_php": "8.1",
-  "min_supported": "1.7.0",
-  "notes": "https://nomenid.org/w/changelog"
+  "releases": [
+    {
+      "version": "1.20.3",
+      "branch": "1.20",
+      "priority": "security",
+      "released_at": "2026-12-19T23:35:32Z",
+      "download": "https://dl.caellab.com/file/nomen/nomen-1.20.3.zip",
+      "sha256": "<64 hex>",
+      "min_php": "8.1",
+      "notes": "https://nomenid.org/w/version/1.20.3",
+      "min_supported": "1.11.0"
+    }
+  ],
+  "support": {
+    "1.20": {
+      "status": "active",
+      "active_until": "2027-01-14",
+      "security_until": "2027-06-14"
+    }
+  }
 }
 ```
+
+`releases` disusun dari terbaharu; `support` mengikut versi minor.
 
 `priority` ialah `security` / `critical` / `normal` / `feature`. Peraturan kemas kini automatik lihat [Kemas kini automatik](ops/auto-update.nomen).
 

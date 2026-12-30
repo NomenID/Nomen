@@ -2,17 +2,18 @@
 
 {code}/nomen-api{/code}는 프로그램이 데이터를 읽기 위한 읽기 전용 인터페이스입니다. 매개변수는 MediaWiki 방식대로 사용합니다: {code}action=query{/code}에 {code}meta{/code} / {code}list{/code} / {code}titles{/code}를 더합니다.
 반환은 항상 JSON이며 형태는 {code}{...}{/code}로 고정되어 있고 요청 헤더와 협상하지 않습니다.
+도움말의 설명, 모듈 설명, 오류 메시지는 사이트 언어와 관계없이 항상 영어입니다.
 
 :: 기본 사용법
 
 ::code bash
-curl -s 'https://你的站点/nomen-api?action=help'
+curl -s 'https://your-site.example/nomen-api?action=help'
 
-curl -s 'https://你的站点/nomen-api?action=query&meta=siteinfo'
+curl -s 'https://your-site.example/nomen-api?action=query&meta=siteinfo'
 
-curl -s 'https://你的站点/nomen-api?action=query&list=allpages&limit=20'
+curl -s 'https://your-site.example/nomen-api?action=query&list=allpages&limit=20'
 
-curl -s 'https://你的站点/nomen-api?action=query&titles=start&prop=content'
+curl -s 'https://your-site.example/nomen-api?action=query&titles=start&prop=content'
 ::end
 
 ::table
@@ -32,19 +33,24 @@ curl -s 'https://你的站点/nomen-api?action=query&titles=start&prop=content'
 ::table
 | 모듈 | 형태 | 내용 |
 | --- | --- | --- |
-| {code}meta=siteinfo{/code} | query | 사이트 이름, 주소, 언어, 버전, 스킨, 플러그인 목록 |
-| {code}meta=version{/code} | query | 프로그램 버전, PHP 버전, 데이터베이스 유형 |
+| {code}meta=siteinfo{/code} | query | 사이트 이름, 주소, 언어, 버전, 로고 |
+| {code}meta=version{/code} | query | 프로그램 버전({code}product{/code} / {code}version{/code} / {code}url{/code}) |
 | {code}list=allpages{/code} | query | 게시된 Pages 페이지(Pages 플러그인 필요) |
+| {code}list=search{/code} | query | 게시된 페이지 검색(Search 플러그인 필요) |
 | {code}prop=info{/code} | titles | 페이지 메타 정보 |
-| {code}prop=content{/code} | titles | 페이지 본문(Markdown) |
+| {code}prop=content{/code} | titles | 페이지 본문과 {code}contentmodel{/code}({code}markdown{/code} 또는 {code}nomencode{/code}) |
+| {code}prop=revisions{/code} | titles | 페이지 기록(Pages 플러그인 필요) |
 ::end
 
-{code}allpages{/code} / {code}info{/code} / {code}content{/code}는 Pages 플러그인이 등록한 것입니다. Pages를 설치하지 않으면 이 세 가지가 없습니다.
+{code}allpages{/code} / {code}info{/code} / {code}content{/code} / {code}revisions{/code}는 Pages 플러그인이, {code}search{/code}는 Search 플러그인이 등록합니다. 플러그인이 없으면 해당 모듈도 없습니다.
+{code}meta=siteinfo{/code}의 {code}siprop{/code}은 {code}general{/code} / {code}extensions{/code} / {code}skins{/code} / {code}rights{/code}를 받습니다. {code}rights{/code}는 {code}groups{/code}도 함께 돌려줍니다.
+
+{code}allpages{/code}와 {code}info{/code}의 페이지 항목에는 {code}slug{/code}, {code}title{/code}, {code}summary{/code}, {code}url{/code}, {code}status{/code}, {code}sort_order{/code}, {code}created_at{/code}, {code}updated_at{/code}이 들어 있습니다. {code}prop=revisions{/code}는 최신 순으로 판을 돌려주고, {code}content=1{/code}이면 각 판의 본문과 형식을 붙입니다. 기록 공개 여부는 Pages의 {code}history{/code} 설정을 따릅니다.
 
 :: 속도 제한 및 권한
 
 ::* {b}사이트 전체 120회 / 분 / IP{/b}, 초과 시 429 + {code}Retry-After{/code}.
-::* 모듈에는 두 단계 권한이 있습니다: {code}public{/code}(익명) 및 {code}admin{/code}(관리자 세션 또는 관리자 OAuth Bearer 토큰).
+::* 권한은 {code}public{/code}(누구나), {code}admin{/code}(관리자 세션 또는 관리자 OAuth Bearer 토큰), 또는 {code}users.manage{/code} 같은 능력 이름(세션 또는 OAuth 토큰의 계정이 그 능력을 보유해야 함)입니다.
 ::* 권한 이름을 잘못 쓴 플러그인 모듈은{b}바로 500{/b}이 되며 기본적으로 통과되지 않습니다.
 
 :: 마스터 스위치
@@ -62,11 +68,15 @@ curl -s 'https://你的站点/nomen-api?action=query&titles=start&prop=content'
 ::table
 | code | 의미 |
 | --- | --- |
-| {code}badvalue{/code} | 매개변수가 잘못됨(예: {code}format=xml{/code}) |
-| {code}nosuchaction{/code} | 해당 action이 없음 |
-| {code}ratelimited{/code} | 속도 제한에 걸림 |
-| {code}api-disabled{/code} | 마스터 스위치가 꺼져 있음 |
-| {code}permissiondenied{/code} | 관리자가 필요함 |
+| {code}badvalue{/code} | 잘못된 매개변수(예: {code}format=xml{/code}) |
+| {code}missingparam{/code} | 필수 매개변수가 없습니다 |
+| {code}nosuchaction{/code} | 그런 action이 없습니다 |
+| {code}unknownmodule{/code} | 그런 meta / list / prop 모듈이 없습니다 |
+| {code}toomanyvalues{/code} | 한 요청에 제목이 너무 많습니다 |
+| {code}ratelimited{/code} | 속도 제한에 걸렸습니다 |
+| {code}api-disabled{/code} | 총 스위치가 꺼져 있습니다 |
+| {code}permissiondenied{/code} | 권한이 부족합니다 |
+| {code}internalerror{/code} | 플러그인이 권한 이름이나 접근 수준을 잘못 적었습니다 |
 ::end
 
 :: 직접 모듈 추가
@@ -98,17 +108,30 @@ curl -s 'https://你的站点/nomen-api?action=query&titles=start&prop=content'
 
 ::code json
 {
-  "product": "Nomen",
-  "version": "1.7.1",
-  "priority": "normal",
-  "released_at": "2026-11-20T00:00:00Z",
-  "download": "https://dl.caellab.com/file/nomen/nomen-1.7.1.zip",
-  "sha256": "<64 位>",
-  "min_php": "8.1",
-  "min_supported": "1.7.0",
-  "notes": "https://nomenid.org/w/changelog"
+  "releases": [
+    {
+      "version": "1.20.3",
+      "branch": "1.20",
+      "priority": "security",
+      "released_at": "2026-12-19T23:35:32Z",
+      "download": "https://dl.caellab.com/file/nomen/nomen-1.20.3.zip",
+      "sha256": "<64 hex>",
+      "min_php": "8.1",
+      "notes": "https://nomenid.org/w/version/1.20.3",
+      "min_supported": "1.11.0"
+    }
+  ],
+  "support": {
+    "1.20": {
+      "status": "active",
+      "active_until": "2027-01-14",
+      "security_until": "2027-06-14"
+    }
+  }
 }
 ::end
+
+{code}releases{/code}는 최신 순이고, {code}support{/code}는 부 버전별입니다.
 
 {code}priority{/code}는 {code}security{/code} / {code}critical{/code} / {code}normal{/code} / {code}feature{/code} 중 하나입니다. 자동 업데이트 규칙은
 {link:ops/auto-update.nomen|자동 업데이트}를 참조하세요.

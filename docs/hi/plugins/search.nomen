@@ -32,8 +32,8 @@ Pages प्लगइन न होने पर यह कुछ नहीं �
 ::table
 | पता | काम |
 | --- | --- |
-| {code}GET /search?q=<词>&page=<页>{/code} | सर्च पेज |
-| {code}GET /nomen-api?action=query&list=search&srsearch=<词>{/code} | API रूप में |
+| {code}GET /search?q=<keyword>&page=<page>{/code} | सर्च पेज |
+| {code}GET /nomen-api?action=query&list=search&q=<keyword>{/code} | API रूप में |
 ::end
 
 माउंट पॉइंट डिफ़ॉल्ट रूप से {code}/search{/code} है; एडमिन पैनल में «एक्सेस पॉइंट» से इसे बदला जा सकता है।
@@ -52,7 +52,7 @@ php bin/nomen plugins search:reindex --fresh
 ::table
 | इंजन | व्यवहार |
 | --- | --- |
-| {code}db{/code} | {code}LIKE '%词%'{/code} से {code}pages{/code} के शीर्षक और मुख्य पाठ में खोजता है, इंडेक्स और पेजिनेशन के साथ |
+| {code}db{/code} | {code}LIKE '%keyword%'{/code} से {code}pages{/code} के शीर्षक और मुख्य पाठ में खोजता है, इंडेक्स और पेजिनेशन के साथ |
 | {code}meilisearch{/code} | दस्तावेज़ भेजता है और Meilisearch की प्रासंगिकता के अनुसार क्रमबद्ध करता है |
 | {code}opensearch{/code} / {code}elasticsearch{/code} | वैसे ही, अपने-अपने HTTP API से |
 ::end
@@ -78,6 +78,6 @@ php bin/nomen plugins search:reindex --fresh
 
 ::* [ ] {code}enabled{/code} में जोड़ा
 ::* [ ] Pages प्लगइन भी सक्रिय है
-::* [ ] {code}/search?q=测试{/code} में परिणाम हैं
+::* [ ] {code}/search?q=test{/code} में परिणाम हैं
 ::* [ ] बाहरी इंजन ने {code}search:reindex{/code} चलाया और संख्याएँ मेल खाती हैं
 ::* [ ] नेविगेशन में प्रविष्टि है (चाहें तो)

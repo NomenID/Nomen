@@ -1,7 +1,7 @@
 <h1>साइट API</h1>
 
 {code}/nomen-api{/code} बाहरी प्रोग्रामों के लिए डेटा खींचने का केवल-पठनीय इंटरफ़ेस है; पैरामीटर MediaWiki की परंपरा का पालन करते हैं: {code}action=query{/code} के साथ {code}meta{/code} / {code}list{/code} / {code}titles{/code}।
-कोर केवल साइट की जानकारी देता है; पृष्ठों से जुड़े मॉड्यूल Pages प्लगइन खुद पंजीकृत करता है — अन्य प्लगइन भी अपने मॉड्यूल {code}boot{/code} में लगा सकते हैं।
+कोर में साइट जानकारी और संस्करण मॉड्यूल होते हैं; पेज से जुड़े मॉड्यूल Pages प्लगइन खुद रजिस्टर करता है — दूसरे प्लगइन भी इसी तरह {code}boot{/code} में अपने मॉड्यूल लगा सकते हैं।
 
 :: पंजीकरण
 
@@ -10,14 +10,17 @@ use Nomen\Src\Api;
 
 public static function boot(): void
 {
-    Api::list('bookmarks', [Modules::class, 'bookmarks'], 'public', 'List bookmarks (limit / offset)');
+    Api::list('bookmarks', [Modules::class, 'bookmarks'], 'public', 'List bookmarks (limit / offset)', [
+        'limit' => 'Maximum results per page (1-50, default 20)',
+        'offset' => 'Number of results to skip',
+    ]);
     Api::prop('bookmark', [Modules::class, 'fields'], 'public', 'Bookmark fields (titles)');
     Api::meta('bookmarks', [Modules::class, 'summary'], 'public', 'Bookmark count for siteinfo');
     Api::action('bookmark-count', [Modules::class, 'count'], 'public', 'Total bookmarks');
 }
 ::end
 
-चारों पंजीकरण विधियों का हस्ताक्षर एक जैसा है: {code}(नाम, कॉलबैक, अनुमति, विवरण){/code}। अनुमति के तीन मान हैं:
+चारों रजिस्टर विधियों का सिग्नेचर एक ही है: {code}(name, callback, access, description, parameters){/code}। {code}parameters{/code} पैरामीटर नाम को अंग्रेज़ी विवरण से जोड़ता है और {code}action=help{/code} में वैसा ही दिखता है; विवरण और त्रुटि संदेश अंग्रेज़ी में लिखें — API का आउटपुट अनुवादित नहीं होता। पहुँच के तीन मान हैं:
 
 ::table
 | मान | कौन पढ़ सकता है |
@@ -118,7 +121,7 @@ GET /nomen-api?action=query&meta=bookmarks
 
 :: पैरामीटर
 
-{code}$params{/code} पार्स किए गए क्वेरी पैरामीटर हैं: {code}action{/code} / {code}format{/code} के अलावा {code}limit{/code}, {code}offset{/code}, {code}titles{/code} आदि पहले से अलग करके भेजे जाते हैं; {code}titles{/code} एक ऐरे है ({code}|{/code} से अलग किया हुआ)। {b}न भेजी गई कुंजियों के होने का अनुमान मत लगाओ{/b} — सभी को डिफ़ॉल्ट मान दो।
+{code}$params{/code} में मिले हुए कच्चे स्ट्रिंग पैरामीटर ({code}$_GET{/code} + {code}$_POST{/code}) होते हैं; {code}limit{/code}, {code}offset{/code} आदि खुद पार्स कीजिए और सीमा लगाइए। {b}जिन keys को नहीं भेजा गया, उनका होना मत मानिए{/b} — सबको डिफ़ॉल्ट दीजिए। सिर्फ {code}prop{/code} कॉलबैक को ही बाँटा हुआ {code}titles{/code} ऐरे मिलता है ({code}|{/code} पर बँटा)।
 
 {code}limit{/code} की ऊपरी सीमा खुद लगाओ। एक अनुरोध को पूरी तालिका खींचने मत दो — API सार्वजनिक है और उसे स्कैन किया जाएगा।
 
@@ -150,7 +153,7 @@ Api::error(400, 'badvalue', 'limit must be between 1 and 50');
 
 एडमिन पैनल की «सेटिंग्स» में {code}api.nomen_api{/code} है, डिफ़ॉल्ट रूप से चालू। बंद करने पर पूरा {code}/nomen-api{/code} 404 लौटाता है, जिसमें तुम्हारे पंजीकृत मॉड्यूल भी शामिल हैं।
 
-{code}action=help{/code} अभी इंस्टॉल सभी मॉड्यूल सूचीबद्ध करता है — {b}विवरण टेक्स्ट (चौथा पैरामीटर) साफ़ लिखो{/b}; दूसरों को तुम्हारा मॉड्यूल मिलने का यही एकमात्र रास्ता है।
+{code}action=help{/code} हर इंस्टॉल किए गए मॉड्यूल को उसके विवरण, पहुँच और पैरामीटर विवरण के साथ दिखाता है — {b}विवरण (चौथा आर्ग्युमेंट) और पैरामीटर विवरण (पाँचवाँ आर्ग्युमेंट) अंग्रेज़ी में लिखें{/b}; विवरण और त्रुटि संदेश {code}t(){/code} से नहीं गुज़रते।
 
 :: आज़माओ
 

@@ -31,8 +31,8 @@
 
 | العنوان | الوظيفة |
 | --- | --- |
-| `GET /search?q=<词>&page=<页>` | صفحة البحث |
-| `GET /nomen-api?action=query&list=search&srsearch=<词>` | بصيغة API |
+| `GET /search?q=<keyword>&page=<page>` | صفحة البحث |
+| `GET /nomen-api?action=query&list=search&q=<keyword>` | بصيغة API |
 
 نقطة التركيب افتراضياً هي `/search`، ويمكن تغييرها من لوحة التحكم عبر «نقاط الوصول».
 
@@ -49,7 +49,7 @@ php bin/nomen plugins search:reindex --fresh
 
 | المحرك | السلوك |
 | --- | --- |
-| `db` | يبحث في عناوين ونصوص `pages` عبر `LIKE '%词%'`، مع فهارس وترقيم صفحات |
+| `db` | يبحث في عناوين ونصوص `pages` عبر `LIKE '%keyword%'`، مع فهارس وترقيم صفحات |
 | `meilisearch` | يدفع المستندات إلى الداخل ويرتب حسب ملاءمة Meilisearch |
 | `opensearch` / `elasticsearch` | مثل السابق، عبر واجهات HTTP API الخاصة بكل منها |
 
@@ -70,6 +70,6 @@ php bin/nomen plugins search:reindex --fresh
 
 - [ ] أُضيفت إلى `enabled`
 - [ ] إضافة Pages مفعّلة أيضاً
-- [ ] `/search?q=测试` يعطي نتائج
+- [ ] `/search?q=test` يعطي نتائج
 - [ ] المحرك الخارجي شغّل `search:reindex` والأعداد متطابقة
 - [ ] يوجد مدخل في التنقل (إذا رغبت بذلك)

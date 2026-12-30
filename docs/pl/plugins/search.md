@@ -31,8 +31,8 @@ Pełna konfiguracja przejścia na zewnętrzny silnik jest w [backends wyszukiwan
 
 | Trasa | Co robi |
 | --- | --- |
-| `GET /search?q=<词>&page=<页>` | Strona wyszukiwania |
-| `GET /nomen-api?action=query&list=search&srsearch=<词>` | Forma API |
+| `GET /search?q=<keyword>&page=<page>` | Strona wyszukiwania |
+| `GET /nomen-api?action=query&list=search&q=<keyword>` | Forma API |
 
 Punkt montażu domyślnie to `/search`; w panelu można go zmienić w « Punkty dostępu ».
 
@@ -49,7 +49,7 @@ Przy silniku `db` to polecenie nic nie robi (baza danych nie potrzebuje indeksu)
 
 | Silnik | Zachowanie |
 | --- | --- |
-| `db` | Szuka w tytułach i treści `pages` przez `LIKE '%词%'`, z indeksami i paginacją |
+| `db` | Szuka w tytułach i treści `pages` przez `LIKE '%keyword%'`, z indeksami i paginacją |
 | `meilisearch` | Wrzuca dokumenty i sortuje wg trafności Meilisearch |
 | `opensearch` / `elasticsearch` | Tak samo, przez własne API HTTP |
 
@@ -70,6 +70,6 @@ Wyniki są buforowane przez `cache_ttl` sekund według „silnik + słowo kluczo
 
 - [ ] Dodane do `enabled`
 - [ ] Wtyczka Pages też jest włączona
-- [ ] `/search?q=测试` daje wyniki
+- [ ] `/search?q=test` daje wyniki
 - [ ] Zewnętrzny silnik uruchomił `search:reindex` i liczba się zgadza
 - [ ] W nawigacji jest wpis (jeśli chcesz)

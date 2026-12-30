@@ -31,8 +31,8 @@ Harici bir motora geçmenin tam yapılandırması için bkz. [Arama altyapılar�
 
 | Adres | Ne işe yarar |
 | --- | --- |
-| `GET /search?q=<词>&page=<页>` | Arama sayfası |
-| `GET /nomen-api?action=query&list=search&srsearch=<词>` | API biçimi |
+| `GET /search?q=<keyword>&page=<page>` | Arama sayfası |
+| `GET /nomen-api?action=query&list=search&q=<keyword>` | API biçimi |
 
 Bağlama noktası varsayılan olarak `/search`'tir; yönetim panelindeki «Uç noktalar» bölümünden değiştirilebilir.
 
@@ -49,7 +49,7 @@ Motor `db` iken bu komut hiçbir şey yapmaz (veritabanının dizin oluşturmas�
 
 | Motor | Davranış |
 | --- | --- |
-| `db` | `LIKE '%词%'` ile `pages` başlıklarını ve gövdesini arar; dizinli ve sayfalı |
+| `db` | `LIKE '%keyword%'` ile `pages` başlıklarını ve gövdesini arar; dizinli ve sayfalı |
 | `meilisearch` | Belgeleri içeri gönderir; Meilisearch'ün ilgililik sıralamasını kullanır |
 | `opensearch` / `elasticsearch` | Aynı şekilde, kendi HTTP API'lerini kullanır |
 
@@ -70,6 +70,6 @@ Sonuçlar «motor + anahtar kelime + sayfa numarası + sayfa başına kayıt say
 
 - [ ] `enabled` listesine eklendi
 - [ ] Pages eklentisi de etkin durumda
-- [ ] `/search?q=测试` sonuç veriyor
+- [ ] `/search?q=test` sonuç veriyor
 - [ ] Harici motorda `search:reindex` çalıştırıldı ve sayılar uyuşuyor
 - [ ] Gezinmede bir giriş var (istiyorsanız)

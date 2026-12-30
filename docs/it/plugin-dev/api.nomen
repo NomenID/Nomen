@@ -1,7 +1,7 @@
 <h1>API del sito</h1>
 
 {code}/nomen-api{/code} è un'interfaccia di sola lettura per far recuperare dati ai programmi esterni; i parametri seguono la convenzione di MediaWiki: {code}action=query{/code} più {code}meta{/code} / {code}list{/code} / {code}titles{/code}.
-Il core fornisce solo le informazioni del sito; i moduli relativi alle pagine sono registrati dal plugin Pages stesso—anche gli altri plugin possono montare i propri moduli in {code}boot{/code}.
+Il core fornisce i moduli informazioni del sito e versione; i moduli delle pagine sono registrati dal plugin Pages — anche gli altri plugin possono agganciare i propri moduli in {code}boot{/code} allo stesso modo.
 
 :: Registrazione
 
@@ -10,14 +10,17 @@ use Nomen\Src\Api;
 
 public static function boot(): void
 {
-    Api::list('bookmarks', [Modules::class, 'bookmarks'], 'public', 'List bookmarks (limit / offset)');
+    Api::list('bookmarks', [Modules::class, 'bookmarks'], 'public', 'List bookmarks (limit / offset)', [
+        'limit' => 'Maximum results per page (1-50, default 20)',
+        'offset' => 'Number of results to skip',
+    ]);
     Api::prop('bookmark', [Modules::class, 'fields'], 'public', 'Bookmark fields (titles)');
     Api::meta('bookmarks', [Modules::class, 'summary'], 'public', 'Bookmark count for siteinfo');
     Api::action('bookmark-count', [Modules::class, 'count'], 'public', 'Total bookmarks');
 }
 ::end
 
-I quattro metodi di registrazione hanno la stessa firma: {code}(nome, callback, permesso, descrizione){/code}. Il permesso ha tre valori:
+I quattro metodi di registrazione hanno la stessa firma: {code}(name, callback, access, description, parameters){/code}. {code}parameters{/code} associa un nome di parametro a una descrizione in inglese e compare così in {code}action=help{/code}; scrivi descrizioni e messaggi di errore in inglese — l'output dell'API non viene tradotto. L'accesso ha tre valori:
 
 ::table
 | Valore | Chi può leggere |
@@ -118,7 +121,7 @@ Va a fondersi nello stesso livello di {code}query{/code}, adatto a «piccole sta
 
 :: Parametri
 
-{code}$params{/code} sono i parametri di query già analizzati: oltre a {code}action{/code} / {code}format{/code}, {code}limit{/code}, {code}offset{/code}, {code}titles{/code} ecc. vengono già separati e passati; {code}titles{/code} è un array (separato da {code}|{/code}). {b}Non dare per scontata l'esistenza delle chiavi non passate{/b}, fornisci sempre un valore predefinito.
+{code}$params{/code} contiene i parametri stringa grezzi uniti ({code}$_GET{/code} + {code}$_POST{/code}); analizza e limita da solo {code}limit{/code}, {code}offset{/code} ecc. {b}Non dare per scontato che chiavi non inviate esistano{/b} — assegna a tutte un valore predefinito. Solo un callback {code}prop{/code} riceve l'array {code}titles{/code} già diviso (su {code}|{/code}).
 
 Per {code}limit{/code} imposta tu il limite massimo. Non lasciare che una singola richiesta scarichi l'intera tabella—l'API è pubblica e verrà scansionata.
 
@@ -150,7 +153,7 @@ Per le operazioni di scrittura di solito è più chiaro aprire una normale rotta
 
 Nelle «Impostazioni» del pannello di amministrazione c'è {code}api.nomen_api{/code}, attivo di default. Una volta spento, tutto {code}/nomen-api{/code} risponde 404, compresi i moduli che hai registrato.
 
-{code}action=help{/code} elenca tutti i moduli attualmente installati—{b}scrivi bene il testo descrittivo (il quarto parametro){/b}: è l'unico modo con cui gli altri scoprono il tuo modulo.
+{code}action=help{/code} elenca ogni modulo installato con descrizione, accesso e documentazione dei parametri — {b}scrivi la descrizione (quarto argomento) e la documentazione dei parametri (quinto argomento) in inglese{/b}; descrizioni e messaggi di errore non passano da {code}t(){/code}.
 
 :: Prova
 

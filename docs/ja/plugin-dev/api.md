@@ -1,6 +1,6 @@
 <h1>サイト API</h1>
 
-`/nomen-api` は外部プログラムがデータを取得するための読み取り専用インターフェースで、パラメータは MediaWiki の慣例に従います: `action=query` に `meta` / `list` / `titles` を組み合わせます。 コアはサイト情報のみを提供し、ページ関連のモジュールは Pages プラグイン自身が登録します——他のプラグインも `boot` 内に独自のモジュールを登録できます。
+`/nomen-api` は外部プログラムがデータを取得するための読み取り専用インターフェースで、パラメータは MediaWiki の慣例に従います: `action=query` に `meta` / `list` / `titles` を組み合わせます。 コアにはサイト情報とバージョンのモジュールがあり、ページに関するモジュールは Pages プラグインが自分で登録します。ほかのプラグインも同じように `boot` で自分のモジュールを付けられます。
 
 ## 登録
 
@@ -9,14 +9,17 @@ use Nomen\Src\Api;
 
 public static function boot(): void
 {
-    Api::list('bookmarks', [Modules::class, 'bookmarks'], 'public', 'List bookmarks (limit / offset)');
+    Api::list('bookmarks', [Modules::class, 'bookmarks'], 'public', 'List bookmarks (limit / offset)', [
+        'limit' => 'Maximum results per page (1-50, default 20)',
+        'offset' => 'Number of results to skip',
+    ]);
     Api::prop('bookmark', [Modules::class, 'fields'], 'public', 'Bookmark fields (titles)');
     Api::meta('bookmarks', [Modules::class, 'summary'], 'public', 'Bookmark count for siteinfo');
     Api::action('bookmark-count', [Modules::class, 'count'], 'public', 'Total bookmarks');
 }
 ```
 
-4 つの登録メソッドは同じシグネチャです: `(名前, コールバック, 権限, 説明)`。権限には 3 つの値があります:
+4 つの登録メソッドは同じシグネチャ `(name, callback, access, description, parameters)` です。`parameters` はパラメータ名と英語の説明を対応付け、`action=help` にそのまま出ます。説明とエラーメッセージは英語で書いてください — API の出力は翻訳されません。権限には 3 つの値があります:
 
 | 値 | 読めるのは誰 |
 | --- | --- |
@@ -115,7 +118,7 @@ GET /nomen-api?action=query&meta=bookmarks
 
 ## パラメータ
 
-`$params` はパース済みのクエリパラメータです: `action` / `format` の他に、`limit`、`offset`、`titles` などは分解されて渡されます。`titles` は配列です（`|` で区切られます）。**渡されなかったキーが存在するとは仮定しないでください**、すべてデフォルト値を与えましょう。
+`$params` には結合済みの生の文字列パラメータ（`$_GET` + `$_POST`）が入ります。`limit`、`offset` などは自分で解析して範囲を絞ってください。**送られていないキーがあるものとして扱わないこと** — すべてに既定値を付けてください。`prop` コールバックだけが分割済みの `titles` 配列（`|` 区切り）を受け取ります。
 
 `limit` には自分で上限をかけてください。1 回のリクエストでテーブル全体を引っ張り出させないでください——API は公開されており、スキャンされます。
 
@@ -146,7 +149,7 @@ Api::error(400, 'badvalue', 'limit must be between 1 and 50');
 
 管理画面の「設定」に `api.nomen_api` があり、デフォルトでオンです。オフにすると `/nomen-api` 全体が 404 を返します、登録したモジュールも含めて。
 
-`action=help` は現在インストールされている全モジュールを列挙します——**説明文（4 番目のパラメータ）は明確に書きましょう**、それが他の人があなたのモジュールを見つける唯一の手段です。
+`action=help` はインストール済みの全モジュールを、説明・権限・パラメータの説明付きで一覧します。**説明（4 番目の引数）とパラメータの説明（5 番目の引数）を英語で書きましょう**。説明とエラーメッセージは `t()` を通しません。
 
 ## 試す
 

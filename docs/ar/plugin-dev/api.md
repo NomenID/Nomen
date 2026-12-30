@@ -1,6 +1,6 @@
 <h1>واجهة برمجة تطبيقات الموقع</h1>
 
-`/nomen-api` واجهة للقراءة فقط يجلب منها البرامج الخارجية البيانات، وبارامتراتها تتبع اصطلاح MediaWiki: `action=query` مع `meta` / `list` / `titles`. لا يوفّر النواة سوى معلومات الموقع؛ أما الوحدات المتعلقة بالصفحات فيسجّلها إضافة Pages بنفسها — ويمكن للإضافات الأخرى أيضًا تعليق وحداتها الخاصة في `boot`.
+`/nomen-api` واجهة للقراءة فقط يجلب منها البرامج الخارجية البيانات، وبارامتراتها تتبع اصطلاح MediaWiki: `action=query` مع `meta` / `list` / `titles`. يتضمن النواة وحدتي معلومات الموقع والإصدار؛ ووحدات الصفحات تسجّلها إضافة Pages بنفسها — ويمكن للإضافات الأخرى إرفاق وحداتها في `boot` بالطريقة نفسها.
 
 ## التسجيل
 
@@ -9,14 +9,17 @@ use Nomen\Src\Api;
 
 public static function boot(): void
 {
-    Api::list('bookmarks', [Modules::class, 'bookmarks'], 'public', 'List bookmarks (limit / offset)');
+    Api::list('bookmarks', [Modules::class, 'bookmarks'], 'public', 'List bookmarks (limit / offset)', [
+        'limit' => 'Maximum results per page (1-50, default 20)',
+        'offset' => 'Number of results to skip',
+    ]);
     Api::prop('bookmark', [Modules::class, 'fields'], 'public', 'Bookmark fields (titles)');
     Api::meta('bookmarks', [Modules::class, 'summary'], 'public', 'Bookmark count for siteinfo');
     Api::action('bookmark-count', [Modules::class, 'count'], 'public', 'Total bookmarks');
 }
 ```
 
-طرق التسجيل الأربع لها نفس التوقيع: `(الاسم، الاستدعاء، الصلاحية، الوصف)`. للصلاحية ثلاث قيم:
+طرق التسجيل الأربع لها التوقيع نفسه: `(name, callback, access, description, parameters)`. تربط `parameters` اسم المعامل بوصف إنجليزي قصير وتظهر كما هي في `action=help`؛ اكتب الأوصاف ورسائل الخطأ بالإنجليزية — مخرجات API لا تُترجم. للوصول ثلاث قيم:
 
 | القيمة | من يمكنه القراءة |
 | --- | --- |
@@ -115,7 +118,7 @@ GET /nomen-api?action=query&meta=bookmarks
 
 ## البارامترات
 
-`$params` هي بارامترات الاستعلام بعد تحليلها: إلى جانب `action` / `format`، تُمرَّر `limit` و`offset` و`titles` وغيرها مفكَّكة جاهزة؛ `titles` مصفوفة (مفصولة بـ `|`). **لا تفترض وجود مفاتيح لم تُمرَّر**، أعطِ جميعها قيمة افتراضية.
+تحتوي `$params` على المعاملات النصية الخام المدمجة (`$_GET` + `$_POST`)؛ عليك تحليل `limit` و`offset` وتحديد حدودهما بنفسك. **لا تفترض وجود المفاتيح غير المُرسلة**؛ قدّم قيمًا افتراضية لكل منها. فقط دالة `prop` تتلقى مصفوفة `titles` المقسمة (على `|`).
 
 ضع سقفًا لـ `limit` بنفسك. لا تدع طلبًا واحدًا يسحب الجدول كاملًا — الواجهة عامة وسيتم فحصها.
 
@@ -146,7 +149,7 @@ Api::error(400, 'badvalue', 'limit must be between 1 and 50');
 
 في «الإعدادات» بلوحة الإدارة يوجد `api.nomen_api`، وهو مفعّل افتراضيًا. بعد إغلاقه، يعيد `/nomen-api` بأكمله 404، بما فيه الوحدات التي سجلتها.
 
-`action=help` يسرد كل الوحدات المثبتة حاليًا — **اكتب نص الوصف (المعامل الرابع) بوضوح**، فهو السبيل الوحيد لاكتشاف الآخرين لوحدتك.
+تسرد `action=help` كل وحدة مثبتة مع وصفها وصلاحيتها ووصف معاملاتها — **اكتب الوصف (المعامل الرابع) ووصف المعاملات (المعامل الخامس) بالإنجليزية**؛ الأوصاف ورسائل الخطأ لا تمر عبر `t()`.
 
 ## جرّبها
 

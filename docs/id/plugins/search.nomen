@@ -32,8 +32,8 @@ Konfigurasi lengkap untuk pindah ke mesin eksternal ada di {link:../integrate/se
 ::table
 | Alamat | Fungsi |
 | --- | --- |
-| {code}GET /search?q=<词>&page=<页>{/code} | Halaman pencarian |
-| {code}GET /nomen-api?action=query&list=search&srsearch=<词>{/code} | Bentuk API |
+| {code}GET /search?q=<keyword>&page=<page>{/code} | Halaman pencarian |
+| {code}GET /nomen-api?action=query&list=search&q=<keyword>{/code} | Bentuk API |
 ::end
 
 Titik pemasangan (mount point) default adalah {code}/search{/code}; bisa diubah di panel melalui « Titik Akses ».
@@ -52,7 +52,7 @@ Dengan mesin {code}db{/code}, perintah ini tidak melakukan apa-apa (database tid
 ::table
 | Mesin | Perilaku |
 | --- | --- |
-| {code}db{/code} | Mencari judul dan isi {code}pages{/code} dengan {code}LIKE '%词%'{/code}, lengkap dengan indeks dan paginasi |
+| {code}db{/code} | Mencari judul dan isi {code}pages{/code} dengan {code}LIKE '%keyword%'{/code}, lengkap dengan indeks dan paginasi |
 | {code}meilisearch{/code} | Mendorong dokumen masuk dan mengurutkan berdasarkan relevansi Meilisearch |
 | {code}opensearch{/code} / {code}elasticsearch{/code} | Sama, lewat API HTTP masing-masing |
 ::end
@@ -78,6 +78,6 @@ Setel {code}0{/code} untuk menonaktifkan cache.
 
 ::* [ ] Ditambahkan ke {code}enabled{/code}
 ::* [ ] Plugin Pages juga dalam keadaan aktif
-::* [ ] {code}/search?q=测试{/code} ada hasilnya
+::* [ ] {code}/search?q=test{/code} ada hasilnya
 ::* [ ] Mesin eksternal sudah menjalankan {code}search:reindex{/code} dan jumlahnya cocok
 ::* [ ] Navigasi punya entri (jika diinginkan)

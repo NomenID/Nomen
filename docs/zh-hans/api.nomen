@@ -1,12 +1,12 @@
 <h1>站点 API</h1>
 
 {code}/nomen-api{/code} 是给程序读数据的只读接口，参数照 MediaWiki 的习惯：{code}action=query{/code} 加 {code}meta{/code} / {code}list{/code} / {code}titles{/code}。
-返回的永远是 JSON，形状固定成 {code}{...}{/code}，不跟请求头协商。
+返回的永远是 JSON，形状固定成 {code}{...}{/code}，不跟请求头协商。help 里的说明、模块描述和错误信息固定是英文，不随站点语言变化。
 
 :: 基本用法
 
 ::code bash
-# 列出所有模块
+# 列出所有模块和参数
 curl -s 'https://你的站点/nomen-api?action=help'
 
 # 站点信息
@@ -15,8 +15,11 @@ curl -s 'https://你的站点/nomen-api?action=query&meta=siteinfo'
 # 列出页面
 curl -s 'https://你的站点/nomen-api?action=query&list=allpages&limit=20'
 
-# 取页面内容
+# 取页面正文
 curl -s 'https://你的站点/nomen-api?action=query&titles=start&prop=content'
+
+# 取页面历史
+curl -s 'https://你的站点/nomen-api?action=query&titles=start&prop=revisions&limit=10'
 ::end
 
 ::table
@@ -29,26 +32,37 @@ curl -s 'https://你的站点/nomen-api?action=query&titles=start&prop=content'
 | {code}titles{/code} / {code}prop{/code} | 按标题取字段，多个用 {code}|{/code} 分隔 |
 ::end
 
+{code}action=help{/code} 列出每个模块的权限、说明和参数；参数的具体写法看模块自己的条目。
+
 {b}数组参数会被丢掉{/b}（{code}?x[]=1{/code} 这种），所有值按字符串处理。
 
-:: 核心模块
+:: 模块
 
 ::table
 | 模块 | 形状 | 内容 |
 | --- | --- | --- |
-| {code}meta=siteinfo{/code} | query | 站点名、地址、语言、版本、皮肤、插件清单 |
-| {code}meta=version{/code} | query | 程序版本、PHP 版本、数据库类型 |
+| {code}meta=siteinfo{/code} | query | 站点名、地址、语言、版本、logo |
+| {code}meta=version{/code} | query | 程序版本（{code}product{/code} / {code}version{/code} / {code}url{/code}） |
 | {code}list=allpages{/code} | query | 已发布的 Pages 页面（需要 Pages 插件） |
+| {code}list=search{/code} | query | 搜索已发布的页面（需要 Search 插件） |
 | {code}prop=info{/code} | titles | 页面元信息 |
-| {code}prop=content{/code} | titles | 页面正文（Markdown） |
+| {code}prop=content{/code} | titles | 页面正文，带 {code}contentmodel{/code}（{code}markdown{/code} 或 {code}nomencode{/code}） |
+| {code}prop=revisions{/code} | titles | 页面历史（需要 Pages 插件） |
 ::end
 
-{code}allpages{/code} / {code}info{/code} / {code}content{/code} 是 Pages 插件注册的，没装 Pages 就没有这三个。
+{code}allpages{/code} / {code}info{/code} / {code}content{/code} / {code}revisions{/code} 由 Pages 插件注册，{code}search{/code} 由 Search 插件注册；没装对应插件就没有这些模块。
+{code}meta=siteinfo{/code} 的 {code}siprop{/code} 认 {code}general{/code} / {code}extensions{/code} / {code}skins{/code} / {code}rights{/code}，{code}rights{/code} 会一起给出 {code}groups{/code}。
+
+:: 页面字段
+
+{code}allpages{/code} 和 {code}info{/code} 的每个页面条目包含 {code}slug{/code}、{code}title{/code}、{code}summary{/code}、{code}url{/code}、{code}status{/code}、{code}sort_order{/code}、{code}created_at{/code}、{code}updated_at{/code}。
+{code}prop=content{/code} 返回 {code}content{/code} 和 {code}contentmodel{/code}；{code}prop=revisions{/code} 按新到旧返回版本，带 {code}content=1{/code} 时附上每版正文和格式。
+页面历史是否公开跟着 Pages 的 {code}history{/code} 设置走：不公开时非管理员拿 403，非编辑只能看到已通过的版本。
 
 :: 限流与权限
 
 ::* {b}全站 120 次 / 分钟 / IP{/b}，超了 429 + {code}Retry-After{/code}。
-::* 模块两级权限：{code}public{/code}（匿名）和 {code}admin{/code}（管理员会话，或管理员 OAuth Bearer 令牌）。
+::* 权限可以是 {code}public{/code}（匿名）、{code}admin{/code}（管理员会话，或管理员 OAuth Bearer 令牌），或一个能力名（如 {code}users.manage{/code}，会话或 OAuth 令牌对应的账号要持有这个能力）。
 ::* 写错权限名的插件模块会{b}直接 500{/b}，不会默认放行。
 
 :: 总开关
@@ -63,14 +77,20 @@ curl -s 'https://你的站点/nomen-api?action=query&titles=start&prop=content'
 {"error": {"code": "nosuchaction", "info": "Unknown action: foo"}}
 ::end
 
+{code}info{/code} 固定是英文。
+
 ::table
 | code | 含义 |
 | --- | --- |
 | {code}badvalue{/code} | 参数不合法（比如 {code}format=xml{/code}） |
+| {code}missingparam{/code} | 缺少必填参数 |
 | {code}nosuchaction{/code} | 没有这个 action |
+| {code}unknownmodule{/code} | 没有这个 meta / list / prop 模块 |
+| {code}toomanyvalues{/code} | 一次给的标题太多 |
 | {code}ratelimited{/code} | 触发限流 |
 | {code}api-disabled{/code} | 总开关关着 |
-| {code}permissiondenied{/code} | 需要管理员 |
+| {code}permissiondenied{/code} | 权限不够 |
+| {code}internalerror{/code} | 插件写错了权限名或访问级别 |
 ::end
 
 :: 自己加模块
@@ -102,19 +122,30 @@ curl -s 'https://你的站点/nomen-api?action=query&titles=start&prop=content'
 
 ::code json
 {
-  "product": "Nomen",
-  "version": "1.7.1",
-  "priority": "normal",
-  "released_at": "2026-11-20T00:00:00Z",
-  "download": "https://dl.caellab.com/file/nomen/nomen-1.7.1.zip",
-  "sha256": "<64 位>",
-  "min_php": "8.1",
-  "min_supported": "1.7.0",
-  "notes": "https://nomenid.org/w/changelog"
+  "releases": [
+    {
+      "version": "1.20.3",
+      "branch": "1.20",
+      "priority": "security",
+      "released_at": "2026-12-19T23:35:32Z",
+      "download": "https://dl.caellab.com/file/nomen/nomen-1.20.3.zip",
+      "sha256": "<64 hex>",
+      "min_php": "8.1",
+      "notes": "https://nomenid.org/w/version/1.20.3",
+      "min_supported": "1.11.0"
+    }
+  ],
+  "support": {
+    "1.20": {
+      "status": "active",
+      "active_until": "2027-01-14",
+      "security_until": "2027-06-14"
+    }
+  }
 }
 ::end
 
-{code}priority{/code} 是 {code}security{/code} / {code}critical{/code} / {code}normal{/code} / {code}feature{/code}。自动更新的规则见
+{code}releases{/code} 新的在前，{code}support{/code} 按次版本号列支持期。{code}priority{/code} 是 {code}security{/code} / {code}critical{/code} / {code}normal{/code} / {code}feature{/code}。自动更新的规则见
 {link:ops/auto-update.nomen|自动更新}。
 
 :: 坑
@@ -126,7 +157,7 @@ curl -s 'https://你的站点/nomen-api?action=query&titles=start&prop=content'
 
 :: 检查清单
 
-::* [ ] {code}action=help{/code} 能列出模块
+::* [ ] {code}action=help{/code} 能列出模块和参数
 ::* [ ] 外部程序用的是 {code}/nomen-api{/code} 而不是直接读库
 ::* [ ] 限流够不够用（120 次/分钟/IP）
 ::* [ ] 关掉总开关之前沟通过

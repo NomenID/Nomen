@@ -1,6 +1,6 @@
 <h1>API Situs</h1>
 
-`/nomen-api` adalah antarmuka baca-saja untuk mengambil data oleh program eksternal; parameternya mengikuti kebiasaan MediaWiki: `action=query` ditambah `meta` / `list` / `titles`. Inti hanya menyediakan informasi situs; modul terkait halaman didaftarkan sendiri oleh plugin Pages—plugin lain juga dapat memasang modulnya sendiri di `boot`.
+`/nomen-api` adalah antarmuka baca-saja untuk mengambil data oleh program eksternal; parameternya mengikuti kebiasaan MediaWiki: `action=query` ditambah `meta` / `list` / `titles`. Inti menyediakan modul informasi situs dan versi; modul terkait halaman didaftarkan oleh plugin Pages sendiri — plugin lain juga bisa memasang modulnya di `boot` dengan cara yang sama.
 
 ## Registrasi
 
@@ -9,14 +9,17 @@ use Nomen\Src\Api;
 
 public static function boot(): void
 {
-    Api::list('bookmarks', [Modules::class, 'bookmarks'], 'public', 'List bookmarks (limit / offset)');
+    Api::list('bookmarks', [Modules::class, 'bookmarks'], 'public', 'List bookmarks (limit / offset)', [
+        'limit' => 'Maximum results per page (1-50, default 20)',
+        'offset' => 'Number of results to skip',
+    ]);
     Api::prop('bookmark', [Modules::class, 'fields'], 'public', 'Bookmark fields (titles)');
     Api::meta('bookmarks', [Modules::class, 'summary'], 'public', 'Bookmark count for siteinfo');
     Api::action('bookmark-count', [Modules::class, 'count'], 'public', 'Total bookmarks');
 }
 ```
 
-Keempat metode registrasi memiliki tanda tangan yang sama: `(nama, callback, izin, deskripsi)`. Izin memiliki tiga nilai:
+Keempat metode pendaftaran memakai tanda tangan yang sama: `(name, callback, access, description, parameters)`. `parameters` memetakan nama parameter ke deskripsi bahasa Inggris dan tampil apa adanya di `action=help`; tulis deskripsi dan pesan galat dalam bahasa Inggris — keluaran API tidak diterjemahkan. Akses punya tiga nilai:
 
 | Nilai | Siapa yang bisa membaca |
 | --- | --- |
@@ -115,7 +118,7 @@ Digabungkan ke lapisan yang sama dengan `query`, cocok untuk «statistik kecil t
 
 ## Parameter
 
-`$params` adalah parameter kueri yang sudah diurai: selain `action` / `format`, `limit`, `offset`, `titles` dan sebagainya sudah dipecah dan diteruskan; `titles` adalah array (dipisahkan dengan `|`). **Jangan berasumsi kunci yang tidak dikirim itu ada**, berikan nilai bawaan semuanya.
+`$params` berisi parameter string mentah yang digabung (`$_GET` + `$_POST`); uraikan dan batasi sendiri `limit`, `offset`, dan lainnya. **Jangan menganggap kunci yang tidak dikirim ada** — beri nilai bawaan untuk semuanya. Hanya callback `prop` yang menerima array `titles` yang sudah dipecah (pada `|`).
 
 `limit` batasi sendiri batas atasnya. Jangan biarkan satu permintaan menarik seluruh tabel—API ini publik, akan dipindai.
 
@@ -146,7 +149,7 @@ Menempatkan antarmuka tulis di `/nomen-api` perlu dipertimbangkan: saklar utaman
 
 Di «Pengaturan» panel admin ada `api.nomen_api`, bawaan aktif. Setelah dimatikan, seluruh `/nomen-api` mengembalikan 404, termasuk modul yang Anda daftarkan.
 
-`action=help` akan mencantumkan semua modul yang terpasang saat ini—**tulislah teks deskripsi (parameter keempat) dengan jelas**, itu satu-satunya cara orang lain menemukan modul Anda.
+`action=help` menampilkan setiap modul terpasang beserta deskripsi, akses, dan dokumentasi parameternya — **tulis deskripsi (argumen keempat) dan dokumentasi parameter (argumen kelima) dalam bahasa Inggris**; deskripsi dan pesan galat tidak melalui `t()`.
 
 ## Coba
 

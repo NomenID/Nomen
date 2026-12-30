@@ -2,17 +2,18 @@
 
 {code}/nomen-api{/code} — це інтерфейс лише для читання, через який програми отримують дані; параметри — за традицією MediaWiki: {code}action=query{/code} плюс {code}meta{/code} / {code}list{/code} / {code}titles{/code}.
 Відповідь завжди JSON, форма фіксована — {code}{...}{/code}, із заголовками запиту не узгоджується.
+Усі описи в довідці, описи модулів і повідомлення про помилки завжди англійською, незалежно від мови сайту.
 
 :: Базове використання
 
 ::code bash
-curl -s 'https://你的站点/nomen-api?action=help'
+curl -s 'https://your-site.example/nomen-api?action=help'
 
-curl -s 'https://你的站点/nomen-api?action=query&meta=siteinfo'
+curl -s 'https://your-site.example/nomen-api?action=query&meta=siteinfo'
 
-curl -s 'https://你的站点/nomen-api?action=query&list=allpages&limit=20'
+curl -s 'https://your-site.example/nomen-api?action=query&list=allpages&limit=20'
 
-curl -s 'https://你的站点/nomen-api?action=query&titles=start&prop=content'
+curl -s 'https://your-site.example/nomen-api?action=query&titles=start&prop=content'
 ::end
 
 ::table
@@ -32,19 +33,24 @@ curl -s 'https://你的站点/nomen-api?action=query&titles=start&prop=content'
 ::table
 | Модуль | Форма | Вміст |
 | --- | --- | --- |
-| {code}meta=siteinfo{/code} | query | назва сайту, адреса, мова, версія, скін, список плагінів |
-| {code}meta=version{/code} | query | версія програми, версія PHP, тип бази даних |
+| {code}meta=siteinfo{/code} | query | назва сайту, адреса, мова, версія, логотип |
+| {code}meta=version{/code} | query | версія програми ({code}product{/code} / {code}version{/code} / {code}url{/code}) |
 | {code}list=allpages{/code} | query | опубліковані сторінки Pages (потрібен плагін Pages) |
+| {code}list=search{/code} | query | пошук опублікованих сторінок (потрібен плагін Search) |
 | {code}prop=info{/code} | titles | метаінформація сторінки |
-| {code}prop=content{/code} | titles | вміст сторінки (Markdown) |
+| {code}prop=content{/code} | titles | текст сторінки з {code}contentmodel{/code} ({code}markdown{/code} або {code}nomencode{/code}) |
+| {code}prop=revisions{/code} | titles | історія сторінки (потрібен плагін Pages) |
 ::end
 
-{code}allpages{/code} / {code}info{/code} / {code}content{/code} реєструються плагіном Pages; без установленого Pages цих трьох немає.
+{code}allpages{/code} / {code}info{/code} / {code}content{/code} / {code}revisions{/code} реєструє плагін Pages, {code}search{/code} — плагін Search; без плагіна його модулів немає.
+{code}meta=siteinfo{/code} приймає в {code}siprop{/code}: {code}general{/code} / {code}extensions{/code} / {code}skins{/code} / {code}rights{/code}; {code}rights{/code} також повертає {code}groups{/code}.
+
+Записи сторінок із {code}allpages{/code} і {code}info{/code} містять {code}slug{/code}, {code}title{/code}, {code}summary{/code}, {code}url{/code}, {code}status{/code}, {code}sort_order{/code}, {code}created_at{/code} і {code}updated_at{/code}. {code}prop=revisions{/code} повертає версії від нових до старих; {code}content=1{/code} додає текст і формат кожної версії. Публічність історії залежить від налаштування {code}history{/code} у Pages.
 
 :: Обмеження та права
 
 ::* {b}120 разів / хвилину / IP для всього сайту{/b}; при перевищенні — 429 + {code}Retry-After{/code}.
-::* Модулі мають два рівні прав: {code}public{/code} (анонімно) і {code}admin{/code} (сеанс адміністратора або OAuth Bearer-токен адміністратора).
+::* Доступ може бути {code}public{/code} (усім), {code}admin{/code} (сесія адміністратора або OAuth Bearer-токен адміністратора) або назвою можливості, наприклад {code}users.manage{/code} (обліковий запис сесії чи OAuth-токена має нею володіти).
 ::* Модуль плагіна з неправильно написаною назвою права{b}одразу повертає 500{/b} — за замовчуванням він не пропускається.
 
 :: Головний перемикач
@@ -62,11 +68,15 @@ curl -s 'https://你的站点/nomen-api?action=query&titles=start&prop=content'
 ::table
 | code | Значення |
 | --- | --- |
-| {code}badvalue{/code} | недопустимий параметр (наприклад, {code}format=xml{/code}) |
-| {code}nosuchaction{/code} | немає такого action |
-| {code}ratelimited{/code} | спрацювало обмеження частоти |
+| {code}badvalue{/code} | недійсний параметр (наприклад {code}format=xml{/code}) |
+| {code}missingparam{/code} | бракує обов'язкового параметра |
+| {code}nosuchaction{/code} | такого action немає |
+| {code}unknownmodule{/code} | такого модуля meta / list / prop немає |
+| {code}toomanyvalues{/code} | занадто багато заголовків в одному запиті |
+| {code}ratelimited{/code} | перевищено ліміт запитів |
 | {code}api-disabled{/code} | головний перемикач вимкнено |
-| {code}permissiondenied{/code} | потрібен адміністратор |
+| {code}permissiondenied{/code} | недостатньо прав |
+| {code}internalerror{/code} | плагін вказав неправильне ім'я права або рівень доступу |
 ::end
 
 :: Додавання власних модулів
@@ -98,17 +108,30 @@ curl -s 'https://你的站点/nomen-api?action=query&titles=start&prop=content'
 
 ::code json
 {
-  "product": "Nomen",
-  "version": "1.7.1",
-  "priority": "normal",
-  "released_at": "2026-11-20T00:00:00Z",
-  "download": "https://dl.caellab.com/file/nomen/nomen-1.7.1.zip",
-  "sha256": "<64 位>",
-  "min_php": "8.1",
-  "min_supported": "1.7.0",
-  "notes": "https://nomenid.org/w/changelog"
+  "releases": [
+    {
+      "version": "1.20.3",
+      "branch": "1.20",
+      "priority": "security",
+      "released_at": "2026-12-19T23:35:32Z",
+      "download": "https://dl.caellab.com/file/nomen/nomen-1.20.3.zip",
+      "sha256": "<64 hex>",
+      "min_php": "8.1",
+      "notes": "https://nomenid.org/w/version/1.20.3",
+      "min_supported": "1.11.0"
+    }
+  ],
+  "support": {
+    "1.20": {
+      "status": "active",
+      "active_until": "2027-01-14",
+      "security_until": "2027-06-14"
+    }
+  }
 }
 ::end
+
+{code}releases{/code} відсортовано від нових до старих; {code}support{/code} — за мінорними версіями.
 
 {code}priority{/code} — це {code}security{/code} / {code}critical{/code} / {code}normal{/code} / {code}feature{/code}. Правила автоматичного оновлення див. у
 {link:ops/auto-update.nomen|Автоматичне оновлення}.

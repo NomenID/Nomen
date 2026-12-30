@@ -89,7 +89,7 @@ Titik pelekap lalai ialah `/search`; ia boleh diubah di panel admin di bawah «T
 Anda juga boleh melalui API tapak:
 
 ```
-GET /nomen-api?action=query&list=search&srsearch=<kata kunci>
+GET /nomen-api?action=query&list=search&q=<kata kunci>
 ```
 
 Hasil yang dikembalikan mengandungi medan `engine`, yang menunjukkan enjin mana yang menjawab kali ini, berguna semasa menyelesaikan masalah.

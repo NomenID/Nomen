@@ -1,7 +1,7 @@
 <h1>API سایت</h1>
 
 {code}/nomen-api{/code} یک رابط فقط‌خواندنی است برای گرفتن داده توسط برنامه‌های خارجی؛ پارامترهای آن از قرارداد MediaWiki پیروی می‌کنند: {code}action=query{/code} به‌همراه {code}meta{/code} / {code}list{/code} / {code}titles{/code}.
-هسته فقط اطلاعات سایت را فراهم می‌کند؛ ماژول‌های مربوط به صفحه را خود افزونهٔ Pages ثبت می‌کند — سایر افزونه‌ها هم می‌توانند ماژول‌های خودشان را در {code}boot{/code} آویزان کنند.
+هسته ماژول‌های اطلاعات سایت و نسخه را دارد؛ ماژول‌های صفحه را افزونهٔ Pages خودش ثبت می‌کند — افزونه‌های دیگر هم به همین شکل می‌توانند ماژول‌هایشان را در {code}boot{/code} اضافه کنند.
 
 :: ثبت
 
@@ -10,14 +10,17 @@ use Nomen\Src\Api;
 
 public static function boot(): void
 {
-    Api::list('bookmarks', [Modules::class, 'bookmarks'], 'public', 'List bookmarks (limit / offset)');
+    Api::list('bookmarks', [Modules::class, 'bookmarks'], 'public', 'List bookmarks (limit / offset)', [
+        'limit' => 'Maximum results per page (1-50, default 20)',
+        'offset' => 'Number of results to skip',
+    ]);
     Api::prop('bookmark', [Modules::class, 'fields'], 'public', 'Bookmark fields (titles)');
     Api::meta('bookmarks', [Modules::class, 'summary'], 'public', 'Bookmark count for siteinfo');
     Api::action('bookmark-count', [Modules::class, 'count'], 'public', 'Total bookmarks');
 }
 ::end
 
-هر چهار متد ثبت امضای یکسانی دارند: {code}(نام، فراخوان، مجوز، توضیح){/code}. مجوز سه مقدار دارد:
+چهار متد ثبت امضای یکسانی دارند: {code}(name, callback, access, description, parameters){/code}. {code}parameters{/code} نام پارامتر را به توضیح انگلیسی نگاشت می‌کند و همان‌طور در {code}action=help{/code} دیده می‌شود؛ توضیحات و پیام‌های خطا را انگلیسی بنویسید — خروجی API ترجمه نمی‌شود. دسترسی سه مقدار دارد:
 
 ::table
 | مقدار | چه کسی می‌تواند بخواند |
@@ -118,7 +121,7 @@ GET /nomen-api?action=query&meta=bookmarks
 
 :: پارامترها
 
-{code}$params{/code} پارامترهای پرس‌وجوی تجزیه‌شده هستند: به‌جز {code}action{/code} / {code}format{/code}، {code}limit{/code} و {code}offset{/code} و {code}titles{/code} و مانند آن از پیش جدا شده تحویل داده می‌شوند؛ {code}titles{/code} یک آرایه است (با {code}|{/code} جدا شده). {b}فرض نکن کلیدهای ناداده وجود دارند{/b}؛ برای همه مقدار پیش‌فرض بگذار.
+{code}$params{/code} پارامترهای خام رشته‌ای ادغام‌شده ({code}$_GET{/code} + {code}$_POST{/code}) را دارد؛ {code}limit{/code}، {code}offset{/code} و بقیه را خودتان تجزیه و محدود کنید. {b}فرض نکنید کلیدهای ارسال‌نشده وجود دارند{/b} — برای همه مقدار پیش‌فرض بگذارید. فقط callback از نوع {code}prop{/code} آرایهٔ جداشدهٔ {code}titles{/code} را (با {code}|{/code}) می‌گیرد.
 
 سقف {code}limit{/code} را خودت بگذار. نگذار یک درخواست کل جدول را بیرون بکشد — رابط عمومی است و اسکن می‌شود.
 
@@ -150,7 +153,7 @@ Api::error(400, 'badvalue', 'limit must be between 1 and 50');
 
 در «تنظیمات» پنل مدیریت {code}api.nomen_api{/code} وجود دارد و پیش‌فرض روشن است. پس از خاموش کردن، کل {code}/nomen-api{/code} 404 می‌دهد، از جمله ماژول‌هایی که ثبت کرده‌ای.
 
-{code}action=help{/code} همهٔ ماژول‌های نصب‌شدهٔ فعلی را فهرست می‌کند — {b}متن توضیح (پارامتر چهارم) را روشن بنویس{/b}؛ این تنها راهی است که دیگران ماژول تو را پیدا می‌کنند.
+{code}action=help{/code} هر ماژول نصب‌شده را همراه با توضیح، دسترسی و توضیحات پارامترها فهرست می‌کند — {b}توضیح (آرگومان چهارم) و توضیحات پارامترها (آرگومان پنجم) را انگلیسی بنویسید{/b}؛ توضیحات و پیام‌های خطا از {code}t(){/code} رد نمی‌شوند.
 
 :: امتحان کنید
 

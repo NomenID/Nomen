@@ -1,7 +1,7 @@
 <h1>サイト API</h1>
 
 {code}/nomen-api{/code} は外部プログラムがデータを取得するための読み取り専用インターフェースで、パラメータは MediaWiki の慣例に従います: {code}action=query{/code} に {code}meta{/code} / {code}list{/code} / {code}titles{/code} を組み合わせます。
-コアはサイト情報のみを提供し、ページ関連のモジュールは Pages プラグイン自身が登録します——他のプラグインも {code}boot{/code} 内に独自のモジュールを登録できます。
+コアにはサイト情報とバージョンのモジュールがあり、ページに関するモジュールは Pages プラグインが自分で登録します。ほかのプラグインも同じように {code}boot{/code} で自分のモジュールを付けられます。
 
 :: 登録
 
@@ -10,14 +10,17 @@ use Nomen\Src\Api;
 
 public static function boot(): void
 {
-    Api::list('bookmarks', [Modules::class, 'bookmarks'], 'public', 'List bookmarks (limit / offset)');
+    Api::list('bookmarks', [Modules::class, 'bookmarks'], 'public', 'List bookmarks (limit / offset)', [
+        'limit' => 'Maximum results per page (1-50, default 20)',
+        'offset' => 'Number of results to skip',
+    ]);
     Api::prop('bookmark', [Modules::class, 'fields'], 'public', 'Bookmark fields (titles)');
     Api::meta('bookmarks', [Modules::class, 'summary'], 'public', 'Bookmark count for siteinfo');
     Api::action('bookmark-count', [Modules::class, 'count'], 'public', 'Total bookmarks');
 }
 ::end
 
-4 つの登録メソッドは同じシグネチャです: {code}(名前, コールバック, 権限, 説明){/code}。権限には 3 つの値があります:
+4 つの登録メソッドは同じシグネチャ {code}(name, callback, access, description, parameters){/code} です。{code}parameters{/code} はパラメータ名と英語の説明を対応付け、{code}action=help{/code} にそのまま出ます。説明とエラーメッセージは英語で書いてください — API の出力は翻訳されません。権限には 3 つの値があります:
 
 ::table
 | 値 | 読めるのは誰 |
@@ -118,7 +121,7 @@ GET /nomen-api?action=query&meta=bookmarks
 
 :: パラメータ
 
-{code}$params{/code} はパース済みのクエリパラメータです: {code}action{/code} / {code}format{/code} の他に、{code}limit{/code}、{code}offset{/code}、{code}titles{/code} などは分解されて渡されます。{code}titles{/code} は配列です（{code}|{/code} で区切られます）。{b}渡されなかったキーが存在するとは仮定しないでください{/b}、すべてデフォルト値を与えましょう。
+{code}$params{/code} には結合済みの生の文字列パラメータ（{code}$_GET{/code} + {code}$_POST{/code}）が入ります。{code}limit{/code}、{code}offset{/code} などは自分で解析して範囲を絞ってください。{b}送られていないキーがあるものとして扱わないこと{/b} — すべてに既定値を付けてください。{code}prop{/code} コールバックだけが分割済みの {code}titles{/code} 配列（{code}|{/code} 区切り）を受け取ります。
 
 {code}limit{/code} には自分で上限をかけてください。1 回のリクエストでテーブル全体を引っ張り出させないでください——API は公開されており、スキャンされます。
 
@@ -150,7 +153,7 @@ Api::error(400, 'badvalue', 'limit must be between 1 and 50');
 
 管理画面の「設定」に {code}api.nomen_api{/code} があり、デフォルトでオンです。オフにすると {code}/nomen-api{/code} 全体が 404 を返します、登録したモジュールも含めて。
 
-{code}action=help{/code} は現在インストールされている全モジュールを列挙します——{b}説明文（4 番目のパラメータ）は明確に書きましょう{/b}、それが他の人があなたのモジュールを見つける唯一の手段です。
+{code}action=help{/code} はインストール済みの全モジュールを、説明・権限・パラメータの説明付きで一覧します。{b}説明（4 番目の引数）とパラメータの説明（5 番目の引数）を英語で書きましょう{/b}。説明とエラーメッセージは {code}t(){/code} を通しません。
 
 :: 試す
 

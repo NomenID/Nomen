@@ -31,8 +31,8 @@ Cấu hình đầy đủ để chuyển sang engine ngoài xem tại [các backe
 
 | Địa chỉ | Dùng để làm gì |
 | --- | --- |
-| `GET /search?q=<词>&page=<页>` | Trang tìm kiếm |
-| `GET /nomen-api?action=query&list=search&srsearch=<词>` | Dạng API |
+| `GET /search?q=<keyword>&page=<page>` | Trang tìm kiếm |
+| `GET /nomen-api?action=query&list=search&q=<keyword>` | Dạng API |
 
 Điểm gắn kết mặc định là `/search`, có thể đổi trong mục «Điểm kết nối» ở bảng điều khiển.
 
@@ -49,7 +49,7 @@ Khi engine là `db`, lệnh này không làm gì cả (cơ sở dữ liệu khô
 
 | Engine | Hành vi |
 | --- | --- |
-| `db` | dùng `LIKE '%词%'` tìm trong tiêu đề và nội dung của `pages`, có chỉ mục và phân trang |
+| `db` | dùng `LIKE '%keyword%'` tìm trong tiêu đề và nội dung của `pages`, có chỉ mục và phân trang |
 | `meilisearch` | đẩy tài liệu vào, sắp xếp theo mức độ liên quan của Meilisearch |
 | `opensearch` / `elasticsearch` | tương tự, qua HTTP API của từng loại |
 
@@ -73,6 +73,6 @@ không thì hiệu quả còn tệ hơn.
 
 - [ ] đã thêm vào `enabled`
 - [ ] plugin Pages cũng đang bật
-- [ ] `/search?q=测试` có kết quả
+- [ ] `/search?q=test` có kết quả
 - [ ] engine ngoài đã chạy `search:reindex` và số lượng khớp
 - [ ] có lối vào trong điều hướng (nếu muốn)

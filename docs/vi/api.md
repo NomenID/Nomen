@@ -1,17 +1,17 @@
 <h1>API trang web</h1>
 
-`/nomen-api` là giao diện chỉ đọc để chương trình đọc dữ liệu; tham số theo thói quen của MediaWiki: `action=query` cộng với `meta` / `list` / `titles`. Kết quả trả về luôn là JSON, hình dạng cố định là `{...}`, không thương lượng với header yêu cầu.
+`/nomen-api` là giao diện chỉ đọc để chương trình đọc dữ liệu; tham số theo thói quen của MediaWiki: `action=query` cộng với `meta` / `list` / `titles`. Kết quả trả về luôn là JSON, hình dạng cố định là `{...}`, không thương lượng với header yêu cầu. Mọi mô tả trong trợ giúp, mô tả mô-đun và thông báo lỗi luôn bằng tiếng Anh, bất kể ngôn ngữ của trang.
 
 ## Cách dùng cơ bản
 
 ```bash
-curl -s 'https://你的站点/nomen-api?action=help'
+curl -s 'https://your-site.example/nomen-api?action=help'
 
-curl -s 'https://你的站点/nomen-api?action=query&meta=siteinfo'
+curl -s 'https://your-site.example/nomen-api?action=query&meta=siteinfo'
 
-curl -s 'https://你的站点/nomen-api?action=query&list=allpages&limit=20'
+curl -s 'https://your-site.example/nomen-api?action=query&list=allpages&limit=20'
 
-curl -s 'https://你的站点/nomen-api?action=query&titles=start&prop=content'
+curl -s 'https://your-site.example/nomen-api?action=query&titles=start&prop=content'
 ```
 
 | Tham số | Mô tả |
@@ -28,18 +28,22 @@ curl -s 'https://你的站点/nomen-api?action=query&titles=start&prop=content'
 
 | Mô-đun | Hình dạng | Nội dung |
 | --- | --- | --- |
-| `meta=siteinfo` | query | tên trang web, địa chỉ, ngôn ngữ, phiên bản, giao diện, danh sách plugin |
-| `meta=version` | query | phiên bản chương trình, phiên bản PHP, loại cơ sở dữ liệu |
+| `meta=siteinfo` | query | tên trang, địa chỉ, ngôn ngữ, phiên bản, logo |
+| `meta=version` | query | phiên bản chương trình (`product` / `version` / `url`) |
 | `list=allpages` | query | các trang Pages đã xuất bản (cần plugin Pages) |
+| `list=search` | query | tìm trang đã xuất bản (cần plugin Search) |
 | `prop=info` | titles | thông tin meta của trang |
-| `prop=content` | titles | nội dung trang (Markdown) |
+| `prop=content` | titles | nội dung trang cùng `contentmodel` (`markdown` hoặc `nomencode`) |
+| `prop=revisions` | titles | lịch sử trang (cần plugin Pages) |
 
-`allpages` / `info` / `content` do plugin Pages đăng ký; nếu chưa cài Pages thì không có ba thứ này.
+`allpages` / `info` / `content` / `revisions` do plugin Pages đăng ký, `search` do plugin Search đăng ký; không có plugin thì không có các mô-đun đó. `meta=siteinfo` nhận `siprop` là `general` / `extensions` / `skins` / `rights`; `rights` cũng trả về `groups`.
+
+Mục trang từ `allpages` và `info` gồm `slug`, `title`, `summary`, `url`, `status`, `sort_order`, `created_at` và `updated_at`. `prop=revisions` trả về các phiên bản từ mới đến cũ; `content=1` thêm nội dung và định dạng từng phiên bản. Việc lịch sử có công khai hay không theo cài đặt `history` của Pages.
 
 ## Giới hạn tần suất và quyền
 
 - **120 lần / phút / IP cho toàn trang web**; vượt quá sẽ trả về 429 + `Retry-After`.
-- Mô-đun có hai cấp quyền: `public` (ẩn danh) và `admin` (phiên quản trị viên hoặc token OAuth Bearer của quản trị viên).
+- Quyền truy cập có thể là `public` (mọi người), `admin` (phiên quản trị viên hoặc token OAuth Bearer của quản trị viên), hoặc tên năng lực như `users.manage` (tài khoản của phiên hoặc token OAuth phải có năng lực đó).
 - Mô-đun plugin viết sai tên quyền sẽ**trả về 500 ngay lập tức**, không được cho qua theo mặc định.
 
 ## Công tắc tổng
@@ -57,10 +61,14 @@ Nếu trang web đang dùng chương trình bên ngoài để tích hợp giao d
 | code | Ý nghĩa |
 | --- | --- |
 | `badvalue` | tham số không hợp lệ (ví dụ `format=xml`) |
-| `nosuchaction` | không có action này |
-| `ratelimited` | đã vượt giới hạn tần suất |
-| `api-disabled` | công tắc tổng đang tắt |
-| `permissiondenied` | cần quản trị viên |
+| `missingparam` | thiếu tham số bắt buộc |
+| `nosuchaction` | không có action đó |
+| `unknownmodule` | không có mô-đun meta / list / prop đó |
+| `toomanyvalues` | quá nhiều tiêu đề trong một yêu cầu |
+| `ratelimited` | đã chạm giới hạn tốc độ |
+| `api-disabled` | công tắc chính đang tắt |
+| `permissiondenied` | không đủ quyền |
+| `internalerror` | plugin đã ghi sai tên quyền hoặc cấp truy cập |
 
 ## Tự thêm mô-đun
 
@@ -89,17 +97,30 @@ Nguồn phát hành trả về:
 
 ```json
 {
-  "product": "Nomen",
-  "version": "1.7.1",
-  "priority": "normal",
-  "released_at": "2026-11-20T00:00:00Z",
-  "download": "https://dl.caellab.com/file/nomen/nomen-1.7.1.zip",
-  "sha256": "<64 位>",
-  "min_php": "8.1",
-  "min_supported": "1.7.0",
-  "notes": "https://nomenid.org/w/changelog"
+  "releases": [
+    {
+      "version": "1.20.3",
+      "branch": "1.20",
+      "priority": "security",
+      "released_at": "2026-12-19T23:35:32Z",
+      "download": "https://dl.caellab.com/file/nomen/nomen-1.20.3.zip",
+      "sha256": "<64 hex>",
+      "min_php": "8.1",
+      "notes": "https://nomenid.org/w/version/1.20.3",
+      "min_supported": "1.11.0"
+    }
+  ],
+  "support": {
+    "1.20": {
+      "status": "active",
+      "active_until": "2027-01-14",
+      "security_until": "2027-06-14"
+    }
+  }
 }
 ```
+
+`releases` xếp từ mới đến cũ; `support` theo phiên bản nhỏ.
 
 `priority` là `security` / `critical` / `normal` / `feature`. Quy tắc cập nhật tự động xem tại [Cập nhật tự động](ops/auto-update.nomen).
 

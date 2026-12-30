@@ -31,8 +31,8 @@ Pages プラグインがないと何も検索できません（検索するの�
 
 | アドレス | 用途 |
 | --- | --- |
-| `GET /search?q=<词>&page=<页>` | 検索ページ |
-| `GET /nomen-api?action=query&list=search&srsearch=<词>` | API 形式 |
+| `GET /search?q=<keyword>&page=<page>` | 検索ページ |
+| `GET /nomen-api?action=query&list=search&q=<keyword>` | API 形式 |
 
 マウントポイントはデフォルトで `/search` です。バックエンドの「アクセスポイント」で変更できます。
 
@@ -49,7 +49,7 @@ php bin/nomen plugins search:reindex --fresh
 
 | エンジン | 動作 |
 | --- | --- |
-| `db` | `LIKE '%词%'` で `pages` のタイトルと本文を検索。インデックスとページネーション付き |
+| `db` | `LIKE '%keyword%'` で `pages` のタイトルと本文を検索。インデックスとページネーション付き |
 | `meilisearch` | ドキュメントを投入し、Meilisearch の関連度順に並べる |
 | `opensearch` / `elasticsearch` | 同様に、各々の HTTP API を使う |
 
@@ -70,6 +70,6 @@ php bin/nomen plugins search:reindex --fresh
 
 - [ ] `enabled` に追加した
 - [ ] Pages プラグインも有効になっている
-- [ ] `/search?q=测试` に結果がある
+- [ ] `/search?q=test` に結果がある
 - [ ] 外部エンジンで `search:reindex` を実行し、件数が一致する
 - [ ] ナビゲーションに項目がある（必要なら）

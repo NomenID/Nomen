@@ -1,6 +1,6 @@
 <h1>站點 API</h1>
 
-`/nomen-api` 是給程式讀資料的唯讀介面，參數照 MediaWiki 的習慣：`action=query` 加 `meta` / `list` / `titles`。 回傳的永遠是 JSON，形狀固定成 `{...}`，不跟請求標頭協商。
+`/nomen-api` 是給程式讀資料的唯讀介面，參數照 MediaWiki 的習慣：`action=query` 加 `meta` / `list` / `titles`。 回傳的永遠是 JSON，形狀固定成 `{...}`，不跟請求標頭協商。 help 裡的說明、模組描述和錯誤訊息固定是英文，不隨站點語言變化。
 
 ## 基本用法
 
@@ -32,18 +32,22 @@ curl -s 'https://你的站點/nomen-api?action=query&titles=start&prop=content'
 
 | 模組 | 形狀 | 內容 |
 | --- | --- | --- |
-| `meta=siteinfo` | query | 站點名、位址、語言、版本、皮膚、外掛清單 |
-| `meta=version` | query | 程式版本、PHP 版本、資料庫類型 |
+| `meta=siteinfo` | query | 站點名稱、位址、語言、版本、標誌 |
+| `meta=version` | query | 程式版本（`product` / `version` / `url`） |
 | `list=allpages` | query | 已發佈的 Pages 頁面（需要 Pages 外掛） |
+| `list=search` | query | 搜尋已發佈的頁面（需要 Search 外掛） |
 | `prop=info` | titles | 頁面中繼資料 |
-| `prop=content` | titles | 頁面內文（Markdown） |
+| `prop=content` | titles | 頁面正文，附 `contentmodel`（`markdown` 或 `nomencode`） |
+| `prop=revisions` | titles | 頁面歷史（需要 Pages 外掛） |
 
-`allpages` / `info` / `content` 是 Pages 外掛註冊的，沒裝 Pages 就沒有這三個。
+`allpages` / `info` / `content` / `revisions` 由 Pages 外掛註冊，`search` 由 Search 外掛註冊；沒裝對應外掛就沒有這些模組。 `meta=siteinfo` 的 `siprop` 認 `general` / `extensions` / `skins` / `rights`，`rights` 會一起給出 `groups`。
+
+`allpages` 和 `info` 的每個頁面項目包含 `slug`、`title`、`summary`、`url`、`status`、`sort_order`、`created_at`、`updated_at`。`prop=revisions` 由新到舊回傳版本，帶 `content=1` 時附上每版正文和格式。頁面歷史是否公開跟著 Pages 的 `history` 設定走。
 
 ## 限流與權限
 
 - **全站 120 次 / 分鐘 / IP**，超過 429 + `Retry-After`。
-- 模組兩級權限：`public`（匿名）和 `admin`（管理員工作階段，或管理員 OAuth Bearer 令牌）。
+- 權限可以是 `public`（匿名）、`admin`（管理員工作階段，或管理員 OAuth Bearer 權杖），或一個能力名稱（如 `users.manage`，工作階段或 OAuth 權杖對應的帳號要持有這個能力）。
 - 寫錯權限名的外掛模組會**直接 500**，不會預設放行。
 
 ## 總開關
@@ -61,10 +65,14 @@ curl -s 'https://你的站點/nomen-api?action=query&titles=start&prop=content'
 | code | 含義 |
 | --- | --- |
 | `badvalue` | 參數不合法（比如 `format=xml`） |
+| `missingparam` | 缺少必填參數 |
 | `nosuchaction` | 沒有這個 action |
+| `unknownmodule` | 沒有這個 meta / list / prop 模組 |
+| `toomanyvalues` | 一次給的標題太多 |
 | `ratelimited` | 觸發限流 |
 | `api-disabled` | 總開關關著 |
-| `permissiondenied` | 需要管理員 |
+| `permissiondenied` | 權限不夠 |
+| `internalerror` | 外掛寫錯了權限名稱或存取層級 |
 
 ## 自己加模組
 
@@ -93,17 +101,30 @@ curl -s 'https://你的站點/nomen-api?action=query&titles=start&prop=content'
 
 ```json
 {
-  "product": "Nomen",
-  "version": "1.7.1",
-  "priority": "normal",
-  "released_at": "2026-11-20T00:00:00Z",
-  "download": "https://dl.caellab.com/file/nomen/nomen-1.7.1.zip",
-  "sha256": "<64 位>",
-  "min_php": "8.1",
-  "min_supported": "1.7.0",
-  "notes": "https://nomenid.org/w/changelog"
+  "releases": [
+    {
+      "version": "1.20.3",
+      "branch": "1.20",
+      "priority": "security",
+      "released_at": "2026-12-19T23:35:32Z",
+      "download": "https://dl.caellab.com/file/nomen/nomen-1.20.3.zip",
+      "sha256": "<64 hex>",
+      "min_php": "8.1",
+      "notes": "https://nomenid.org/w/version/1.20.3",
+      "min_supported": "1.11.0"
+    }
+  ],
+  "support": {
+    "1.20": {
+      "status": "active",
+      "active_until": "2027-01-14",
+      "security_until": "2027-06-14"
+    }
+  }
 }
 ```
+
+`releases` 新的在前，`support` 按次版本號列支援期。
 
 `priority` 是 `security` / `critical` / `normal` / `feature`。自動更新的規則見 [自動更新](ops/auto-update.nomen)。
 

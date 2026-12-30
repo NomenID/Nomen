@@ -89,7 +89,7 @@ O ponto de montagem padrão é `/search`; você pode alterá-lo no painel admini
 Também dá para usar a API do site:
 
 ```
-GET /nomen-api?action=query&list=search&srsearch=<palavra-chave>
+GET /nomen-api?action=query&list=search&q=<palavra-chave>
 ```
 
 O resultado retorna com o campo `engine`, que mostra qual motor respondeu desta vez, útil na resolução de problemas.

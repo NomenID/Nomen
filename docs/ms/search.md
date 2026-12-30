@@ -10,7 +10,7 @@ Carian ialah pemalam yang disertakan dalam pakej (`plugins/search/`) dan **tidak
 ```
 
 ```json
-// config/plugins/search.json（不写也能用，全走默认值）
+// config/plugins/search.json(optional; defaults apply)
 {
     "base_path": "/search",
     "engine": "db",
@@ -44,7 +44,7 @@ php bin/nomen plugins search:reindex --fresh
 ## Antara muka
 
 ```
-GET /nomen-api?action=query&list=search&q=安装&page=1&limit=10
+GET /nomen-api?action=query&list=search&q=install&page=1&limit=10
 ```
 
 Memulangkan `total`, `engine`, `results` daripada `query.search` (`slug` / `title` / `summary` / `excerpt` / `url`).

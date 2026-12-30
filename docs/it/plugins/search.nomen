@@ -32,8 +32,8 @@ La configurazione completa per passare a un motore esterno è in {link:../integr
 ::table
 | Rotta | Scopo |
 | --- | --- |
-| {code}GET /search?q=<词>&page=<页>{/code} | Pagina di ricerca |
-| {code}GET /nomen-api?action=query&list=search&srsearch=<词>{/code} | Forma API |
+| {code}GET /search?q=<keyword>&page=<page>{/code} | Pagina di ricerca |
+| {code}GET /nomen-api?action=query&list=search&q=<keyword>{/code} | Forma API |
 ::end
 
 Il punto di montaggio predefinito è {code}/search{/code}; può essere modificato nel pannello tramite « Punti di accesso ».
@@ -52,7 +52,7 @@ Con il motore {code}db{/code} questo comando non fa nulla (il database non ha bi
 ::table
 | Motore | Comportamento |
 | --- | --- |
-| {code}db{/code} | Cerca in titoli e corpo di {code}pages{/code} con {code}LIKE '%词%'{/code}, con indici e paginazione |
+| {code}db{/code} | Cerca in titoli e corpo di {code}pages{/code} con {code}LIKE '%keyword%'{/code}, con indici e paginazione |
 | {code}meilisearch{/code} | Invia i documenti e ordina per rilevanza di Meilisearch |
 | {code}opensearch{/code} / {code}elasticsearch{/code} | Come sopra, tramite le rispettive API HTTP |
 ::end
@@ -78,6 +78,6 @@ lo riflette entro al massimo 5 minuti. Impostare {code}0{/code} disattiva la cac
 
 ::* [ ] Aggiunto in {code}enabled{/code}
 ::* [ ] Anche il plugin Pages è attivato
-::* [ ] {code}/search?q=测试{/code} restituisce risultati
+::* [ ] {code}/search?q=test{/code} restituisce risultati
 ::* [ ] Il motore esterno ha eseguito {code}search:reindex{/code} e il conteggio corrisponde
 ::* [ ] La navigazione contiene una voce (se desiderata)

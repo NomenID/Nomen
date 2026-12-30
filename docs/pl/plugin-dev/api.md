@@ -1,6 +1,6 @@
 <h1>API witryny</h1>
 
-`/nomen-api` to interfejs tylko do odczytu, dzięki któremu programy zewnętrzne pobierają dane; parametry są zgodne z konwencją MediaWiki: `action=query` plus `meta` / `list` / `titles`. Rdzeń udostępnia tylko informacje o witrynie; moduły związane ze stronami rejestruje sam plugin Pages—inne pluginy również mogą zarejestrować własne moduły w `boot`.
+`/nomen-api` to interfejs tylko do odczytu, dzięki któremu programy zewnętrzne pobierają dane; parametry są zgodne z konwencją MediaWiki: `action=query` plus `meta` / `list` / `titles`. Rdzeń dostarcza moduły informacji o witrynie i wersji; moduły stron rejestruje sama wtyczka Pages — inne wtyczki mogą w ten sam sposób podpiąć swoje moduły w `boot`.
 
 ## Rejestracja
 
@@ -9,14 +9,17 @@ use Nomen\Src\Api;
 
 public static function boot(): void
 {
-    Api::list('bookmarks', [Modules::class, 'bookmarks'], 'public', 'List bookmarks (limit / offset)');
+    Api::list('bookmarks', [Modules::class, 'bookmarks'], 'public', 'List bookmarks (limit / offset)', [
+        'limit' => 'Maximum results per page (1-50, default 20)',
+        'offset' => 'Number of results to skip',
+    ]);
     Api::prop('bookmark', [Modules::class, 'fields'], 'public', 'Bookmark fields (titles)');
     Api::meta('bookmarks', [Modules::class, 'summary'], 'public', 'Bookmark count for siteinfo');
     Api::action('bookmark-count', [Modules::class, 'count'], 'public', 'Total bookmarks');
 }
 ```
 
-Cztery metody rejestracji mają identyczną sygnaturę: `(nazwa, callback, uprawnienie, opis)`. Uprawnienie ma trzy wartości:
+Cztery metody rejestracji mają tę samą sygnaturę: `(name, callback, access, description, parameters)`. `parameters` mapuje nazwę parametru na angielski opis i pojawia się w `action=help`; opisuj i pisz błędy po angielsku — wynik API nie jest tłumaczony. Dostęp ma trzy wartości:
 
 | Wartość | Kto może czytać |
 | --- | --- |
@@ -115,7 +118,7 @@ Wchodzi do tej samej warstwy co `query`; nadaje się do „niewielkich statystyk
 
 ## Parametry
 
-`$params` to już sparsowane parametry zapytania: oprócz `action` / `format`, także `limit`, `offset`, `titles` i inne są rozdzielane i przekazywane; `titles` jest tablicą (oddzieloną `|`). **Nie zakładaj, że klucze, których nie przekazano, istnieją**—wszystkim nadaj wartości domyślne.
+`$params` zawiera połączone surowe parametry tekstowe (`$_GET` + `$_POST`); sam parsuj i ograniczaj `limit`, `offset` itd. **Nie zakładaj, że nieprzesłane klucze istnieją** — nadaj wszystkim domyślne wartości. Tylko callback `prop` dostaje podzieloną tablicę `titles` (po `|`).
 
 `limit` samemu obetnij górną granicą. Nie pozwól, by jedno zapytanie wyciągało całą tabelę—API jest publiczne, będzie skanowane.
 
@@ -146,7 +149,7 @@ Umieszczenie interfejsu zapisu na `/nomen-api` wymaga zastanowienia: jego głów
 
 W «Ustawieniach» panelu administracyjnego jest `api.nomen_api`, domyślnie włączony. Po wyłączeniu cały `/nomen-api` zwraca 404, łącznie z modułami, które zarejestrowałeś.
 
-`action=help` wypisuje wszystkie aktualnie zainstalowane moduły—**napisz opis (czwarty parametr) jasno**, to jedyna droga, którą inni odkryją twój moduł.
+`action=help` wymienia każdy zainstalowany moduł z opisem, dostępem i dokumentacją parametrów — **opis (czwarty argument) i dokumentację parametrów (piąty argument) pisz po angielsku**; opisy i komunikaty błędów nie przechodzą przez `t()`.
 
 ## Spróbuj
 

@@ -83,7 +83,7 @@ final class Core
                 'name' => (string)($manifest['name'] ?? $slug),
                 'slug' => (string)$slug,
                 'version' => (string)($manifest['version'] ?? ''),
-                'description' => t((string)($manifest['description'] ?? '')),
+                'description' => self::description($manifest),
                 'license' => (string)($manifest['license'] ?? ''),
                 'author' => self::authors($manifest['author'] ?? []),
                 'homepage' => (string)($manifest['homepage'] ?? ''),
@@ -103,7 +103,7 @@ final class Core
                 'name' => (string)($manifest['name'] ?? ''),
                 'slug' => (string)($manifest['slug'] ?? ''),
                 'version' => (string)($manifest['version'] ?? ''),
-                'description' => t((string)($manifest['description'] ?? '')),
+                'description' => self::description($manifest),
                 'license' => (string)($manifest['license'] ?? ''),
                 'author' => self::authors($manifest['author'] ?? []),
                 'homepage' => (string)($manifest['homepage'] ?? ''),
@@ -139,6 +139,14 @@ final class Core
         $config = require dirname(__DIR__, 2) . '/config/app.php';
 
         return (string)($config['version'] ?? '');
+    }
+
+    /** 清单元数据保持英文，只替换站点名占位符，不走站点语言。 */
+    private static function description(mixed $manifest): string
+    {
+        return strtr((string)($manifest['description'] ?? ''), [
+            '{:sitename}' => (string)Brand::get('name', 'Nomen'),
+        ]);
     }
 
     private static function authors(mixed $author): string

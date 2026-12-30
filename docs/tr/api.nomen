@@ -2,17 +2,18 @@
 
 {code}/nomen-api{/code}, programların veri okuması için salt okunur bir arayüzdür; parametreler MediaWiki alışkanlığına uyar: {code}action=query{/code} artı {code}meta{/code} / {code}list{/code} / {code}titles{/code}.
 Dönen her zaman JSON'dır; biçim {code}{...}{/code} olarak sabittir ve istek başlıklarıyla pazarlık yapmaz.
+Yardımdaki açıklamalar, modül açıklamaları ve hata mesajları site dilinden bağımsız olarak her zaman İngilizcedir.
 
 :: Temel kullanım
 
 ::code bash
-curl -s 'https://你的站点/nomen-api?action=help'
+curl -s 'https://your-site.example/nomen-api?action=help'
 
-curl -s 'https://你的站点/nomen-api?action=query&meta=siteinfo'
+curl -s 'https://your-site.example/nomen-api?action=query&meta=siteinfo'
 
-curl -s 'https://你的站点/nomen-api?action=query&list=allpages&limit=20'
+curl -s 'https://your-site.example/nomen-api?action=query&list=allpages&limit=20'
 
-curl -s 'https://你的站点/nomen-api?action=query&titles=start&prop=content'
+curl -s 'https://your-site.example/nomen-api?action=query&titles=start&prop=content'
 ::end
 
 ::table
@@ -32,19 +33,24 @@ curl -s 'https://你的站点/nomen-api?action=query&titles=start&prop=content'
 ::table
 | Modül | Biçim | İçerik |
 | --- | --- | --- |
-| {code}meta=siteinfo{/code} | query | site adı, adres, dil, sürüm, görünüm, eklenti listesi |
-| {code}meta=version{/code} | query | program sürümü, PHP sürümü, veritabanı türü |
+| {code}meta=siteinfo{/code} | query | site adı, adres, dil, sürüm, logo |
+| {code}meta=version{/code} | query | program sürümü ({code}product{/code} / {code}version{/code} / {code}url{/code}) |
 | {code}list=allpages{/code} | query | yayınlanmış Pages sayfaları (Pages eklentisi gerekir) |
+| {code}list=search{/code} | query | yayınlanmış sayfalarda arama (Search eklentisi gerekir) |
 | {code}prop=info{/code} | titles | sayfa meta bilgileri |
-| {code}prop=content{/code} | titles | sayfa içeriği (Markdown) |
+| {code}prop=content{/code} | titles | sayfa gövdesi ve {code}contentmodel{/code} ({code}markdown{/code} veya {code}nomencode{/code}) |
+| {code}prop=revisions{/code} | titles | sayfa geçmişi (Pages eklentisi gerekir) |
 ::end
 
-{code}allpages{/code} / {code}info{/code} / {code}content{/code} Pages eklentisi tarafından kaydedilir; Pages kurulu değilse bu üçü de olmaz.
+{code}allpages{/code} / {code}info{/code} / {code}content{/code} / {code}revisions{/code} modüllerini Pages eklentisi, {code}search{/code} modülünü Search eklentisi kaydeder; eklenti yoksa modülleri de yoktur.
+{code}meta=siteinfo{/code} {code}siprop{/code} içinde {code}general{/code} / {code}extensions{/code} / {code}skins{/code} / {code}rights{/code} kabul eder; {code}rights{/code} ayrıca {code}groups{/code} döndürür.
+
+{code}allpages{/code} ve {code}info{/code} sayfa girdileri {code}slug{/code}, {code}title{/code}, {code}summary{/code}, {code}url{/code}, {code}status{/code}, {code}sort_order{/code}, {code}created_at{/code} ve {code}updated_at{/code} alanlarını içerir. {code}prop=revisions{/code} sürümleri en yeniden eskiye döndürür; {code}content=1{/code} her sürümün gövdesini ve biçimini ekler. Geçmişin herkese açık olup olmadığı Pages {code}history{/code} ayarına uyar.
 
 :: Hız sınırı ve izinler
 
 ::* {b}Tüm site için 120 kez / dakika / IP{/b}; aşılınca 429 + {code}Retry-After{/code}.
-::* Modüllerin iki düzey izni vardır: {code}public{/code} (anonim) ve {code}admin{/code} (yönetici oturumu veya yönetici OAuth Bearer token'ı).
+::* Erişim {code}public{/code} (herkes), {code}admin{/code} (yönetici oturumu veya yönetici OAuth Bearer belirteci) ya da {code}users.manage{/code} gibi bir yetenek adı olabilir (oturumun veya OAuth belirtecinin hesabı bu yeteneğe sahip olmalıdır).
 ::* İzin adını yanlış yazan eklenti modülleri{b}doğrudan 500 döndürür{/b}; varsayılan olarak geçilmez.
 
 :: Ana anahtar
@@ -63,10 +69,14 @@ Site bu arayüzü harici programlarla kullanıyorsa, kapatmadan önce teyit edin
 | code | Anlam |
 | --- | --- |
 | {code}badvalue{/code} | geçersiz parametre (örneğin {code}format=xml{/code}) |
-| {code}nosuchaction{/code} | böyle bir işlem yok |
-| {code}ratelimited{/code} | hız sınırına takıldı |
-| {code}api-disabled{/code} | anahtar kapalı |
-| {code}permissiondenied{/code} | yönetici gerektirir |
+| {code}missingparam{/code} | zorunlu parametre eksik |
+| {code}nosuchaction{/code} | böyle bir action yok |
+| {code}unknownmodule{/code} | böyle bir meta / list / prop modülü yok |
+| {code}toomanyvalues{/code} | tek istekte çok fazla başlık |
+| {code}ratelimited{/code} | hız sınırına ulaşıldı |
+| {code}api-disabled{/code} | ana anahtar kapalı |
+| {code}permissiondenied{/code} | izin yetersiz |
+| {code}internalerror{/code} | bir eklenti yanlış izin adı veya erişim düzeyi yazdı |
 ::end
 
 :: Kendi modülünüzü ekleme
@@ -98,17 +108,30 @@ Sürüm kaynağı şunu döndürür:
 
 ::code json
 {
-  "product": "Nomen",
-  "version": "1.7.1",
-  "priority": "normal",
-  "released_at": "2026-11-20T00:00:00Z",
-  "download": "https://dl.caellab.com/file/nomen/nomen-1.7.1.zip",
-  "sha256": "<64 位>",
-  "min_php": "8.1",
-  "min_supported": "1.7.0",
-  "notes": "https://nomenid.org/w/changelog"
+  "releases": [
+    {
+      "version": "1.20.3",
+      "branch": "1.20",
+      "priority": "security",
+      "released_at": "2026-12-19T23:35:32Z",
+      "download": "https://dl.caellab.com/file/nomen/nomen-1.20.3.zip",
+      "sha256": "<64 hex>",
+      "min_php": "8.1",
+      "notes": "https://nomenid.org/w/version/1.20.3",
+      "min_supported": "1.11.0"
+    }
+  ],
+  "support": {
+    "1.20": {
+      "status": "active",
+      "active_until": "2027-01-14",
+      "security_until": "2027-06-14"
+    }
+  }
 }
 ::end
+
+{code}releases{/code} en yeniden eskiye sıralıdır; {code}support{/code} küçük sürümlere göredir.
 
 {code}priority{/code} değeri {code}security{/code} / {code}critical{/code} / {code}normal{/code} / {code}feature{/code} olur. Otomatik güncelleme kuralları için bkz.
 {link:ops/auto-update.nomen|Otomatik güncelleme}.

@@ -2,17 +2,18 @@
 
 {code}/nomen-api{/code} é uma interface somente leitura para programas lerem dados; os parâmetros seguem a convenção do MediaWiki: {code}action=query{/code} mais {code}meta{/code} / {code}list{/code} / {code}titles{/code}.
 O retorno é sempre JSON, com forma fixa {code}{...}{/code}, sem negociação com o cabeçalho da requisição.
+Todas as descrições na ajuda, descrições dos módulos e mensagens de erro são sempre em inglês, independentemente do idioma do site.
 
 :: Uso básico
 
 ::code bash
-curl -s 'https://你的站点/nomen-api?action=help'
+curl -s 'https://your-site.example/nomen-api?action=help'
 
-curl -s 'https://你的站点/nomen-api?action=query&meta=siteinfo'
+curl -s 'https://your-site.example/nomen-api?action=query&meta=siteinfo'
 
-curl -s 'https://你的站点/nomen-api?action=query&list=allpages&limit=20'
+curl -s 'https://your-site.example/nomen-api?action=query&list=allpages&limit=20'
 
-curl -s 'https://你的站点/nomen-api?action=query&titles=start&prop=content'
+curl -s 'https://your-site.example/nomen-api?action=query&titles=start&prop=content'
 ::end
 
 ::table
@@ -32,19 +33,24 @@ curl -s 'https://你的站点/nomen-api?action=query&titles=start&prop=content'
 ::table
 | Módulo | Forma | Conteúdo |
 | --- | --- | --- |
-| {code}meta=siteinfo{/code} | query | nome do site, endereço, idioma, versão, pele, lista de plugins |
-| {code}meta=version{/code} | query | versão do programa, versão do PHP, tipo de banco de dados |
+| {code}meta=siteinfo{/code} | query | nome do site, endereço, idioma, versão, logo |
+| {code}meta=version{/code} | query | versão do programa ({code}product{/code} / {code}version{/code} / {code}url{/code}) |
 | {code}list=allpages{/code} | query | páginas Pages publicadas (requer o plugin Pages) |
+| {code}list=search{/code} | query | pesquisar páginas publicadas (requer o plugin Search) |
 | {code}prop=info{/code} | titles | metadados da página |
-| {code}prop=content{/code} | titles | conteúdo da página (Markdown) |
+| {code}prop=content{/code} | titles | corpo da página com {code}contentmodel{/code} ({code}markdown{/code} ou {code}nomencode{/code}) |
+| {code}prop=revisions{/code} | titles | histórico da página (requer o plugin Pages) |
 ::end
 
-{code}allpages{/code} / {code}info{/code} / {code}content{/code} são registrados pelo plugin Pages; sem o Pages instalado, esses três não existem.
+{code}allpages{/code} / {code}info{/code} / {code}content{/code} / {code}revisions{/code} são registrados pelo plugin Pages, {code}search{/code} pelo plugin Search; sem o plugin, seus módulos não existem.
+{code}meta=siteinfo{/code} aceita em {code}siprop{/code}: {code}general{/code} / {code}extensions{/code} / {code}skins{/code} / {code}rights{/code}; {code}rights{/code} também retorna {code}groups{/code}.
+
+As entradas de {code}allpages{/code} e {code}info{/code} contêm {code}slug{/code}, {code}title{/code}, {code}summary{/code}, {code}url{/code}, {code}status{/code}, {code}sort_order{/code}, {code}created_at{/code} e {code}updated_at{/code}. {code}prop=revisions{/code} retorna as revisões da mais recente para a mais antiga; {code}content=1{/code} adiciona corpo e formato de cada revisão. A visibilidade do histórico segue a configuração {code}history{/code} do Pages.
 
 :: Limite de taxa e permissões
 
 ::* {b}120 vezes / minuto / IP para todo o site{/b}; acima disso, 429 + {code}Retry-After{/code}.
-::* Os módulos têm dois níveis de permissão: {code}public{/code} (anônimo) e {code}admin{/code} (sessão de administrador ou token OAuth Bearer de um administrador).
+::* O acesso pode ser {code}public{/code} (todos), {code}admin{/code} (sessão de administrador ou token OAuth Bearer de administrador) ou o nome de uma habilidade como {code}users.manage{/code} (a conta da sessão ou do token OAuth precisa tê-la).
 ::* Um módulo de plugin com nome de permissão escrito errado{b}retorna 500 diretamente{/b}; não é liberado por padrão.
 
 :: Interruptor geral
@@ -62,11 +68,15 @@ Se o site usa programas externos para integrar esta interface, confirme antes de
 ::table
 | code | Significado |
 | --- | --- |
-| {code}badvalue{/code} | parâmetro inválido (por exemplo, {code}format=xml{/code}) |
-| {code}nosuchaction{/code} | ação inexistente |
+| {code}badvalue{/code} | parâmetro inválido (por exemplo {code}format=xml{/code}) |
+| {code}missingparam{/code} | falta um parâmetro obrigatório |
+| {code}nosuchaction{/code} | essa action não existe |
+| {code}unknownmodule{/code} | esse módulo meta / list / prop não existe |
+| {code}toomanyvalues{/code} | títulos demais em uma solicitação |
 | {code}ratelimited{/code} | limite de taxa atingido |
-| {code}api-disabled{/code} | interruptor geral desativado |
-| {code}permissiondenied{/code} | requer administrador |
+| {code}api-disabled{/code} | chave mestra desligada |
+| {code}permissiondenied{/code} | permissão insuficiente |
+| {code}internalerror{/code} | um plugin escreveu um nome de permissão ou nível de acesso errado |
 ::end
 
 :: Adicionar seus próprios módulos
@@ -98,17 +108,30 @@ A fonte de lançamento retorna:
 
 ::code json
 {
-  "product": "Nomen",
-  "version": "1.7.1",
-  "priority": "normal",
-  "released_at": "2026-11-20T00:00:00Z",
-  "download": "https://dl.caellab.com/file/nomen/nomen-1.7.1.zip",
-  "sha256": "<64 位>",
-  "min_php": "8.1",
-  "min_supported": "1.7.0",
-  "notes": "https://nomenid.org/w/changelog"
+  "releases": [
+    {
+      "version": "1.20.3",
+      "branch": "1.20",
+      "priority": "security",
+      "released_at": "2026-12-19T23:35:32Z",
+      "download": "https://dl.caellab.com/file/nomen/nomen-1.20.3.zip",
+      "sha256": "<64 hex>",
+      "min_php": "8.1",
+      "notes": "https://nomenid.org/w/version/1.20.3",
+      "min_supported": "1.11.0"
+    }
+  ],
+  "support": {
+    "1.20": {
+      "status": "active",
+      "active_until": "2027-01-14",
+      "security_until": "2027-06-14"
+    }
+  }
 }
 ::end
+
+{code}releases{/code} está da mais recente para a mais antiga; {code}support{/code} por versão menor.
 
 {code}priority{/code} é {code}security{/code} / {code}critical{/code} / {code}normal{/code} / {code}feature{/code}. As regras de atualização automática, veja
 {link:ops/auto-update.nomen|Atualização automática}.

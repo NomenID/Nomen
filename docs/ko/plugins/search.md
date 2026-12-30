@@ -31,8 +31,8 @@ Pages 플러그인이 없으면 검색할 수 없습니다(검색 대상은 `pag
 
 | 주소 | 용도 |
 | --- | --- |
-| `GET /search?q=<词>&page=<页>` | 검색 페이지 |
-| `GET /nomen-api?action=query&list=search&srsearch=<词>` | API 형태 |
+| `GET /search?q=<keyword>&page=<page>` | 검색 페이지 |
+| `GET /nomen-api?action=query&list=search&q=<keyword>` | API 형태 |
 
 마운트 지점은 기본적으로 `/search`이며, 백엔드의 「액세스 포인트」에서 바꿀 수 있습니다.
 
@@ -49,7 +49,7 @@ php bin/nomen plugins search:reindex --fresh
 
 | 엔진 | 동작 |
 | --- | --- |
-| `db` | `LIKE '%词%'`로 `pages`의 제목과 본문을 검색하며 인덱스와 페이징 포함 |
+| `db` | `LIKE '%keyword%'`로 `pages`의 제목과 본문을 검색하며 인덱스와 페이징 포함 |
 | `meilisearch` | 문서를 밀어 넣고 Meilisearch의 관련도 순으로 정렬 |
 | `opensearch` / `elasticsearch` | 동일하며, 각자의 HTTP API 사용 |
 
@@ -70,6 +70,6 @@ php bin/nomen plugins search:reindex --fresh
 
 - [ ] `enabled`에 추가했는지
 - [ ] Pages 플러그인도 활성화되어 있는지
-- [ ] `/search?q=测试`에 결과가 있는지
+- [ ] `/search?q=test`에 결과가 있는지
 - [ ] 외부 엔진에서 `search:reindex`를 실행했고 개수가 맞는지
 - [ ] 내비게이션에 항목이 있는지(원한다면)

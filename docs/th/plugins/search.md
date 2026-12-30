@@ -31,8 +31,8 @@
 
 | URL | ใช้ทำอะไร |
 | --- | --- |
-| `GET /search?q=<词>&page=<页>` | หน้าค้นหา |
-| `GET /nomen-api?action=query&list=search&srsearch=<词>` | รูปแบบ API |
+| `GET /search?q=<keyword>&page=<page>` | หน้าค้นหา |
+| `GET /nomen-api?action=query&list=search&q=<keyword>` | รูปแบบ API |
 
 จุดเมาท์เริ่มต้นคือ `/search` และสามารถเปลี่ยนได้จาก «จุดเชื่อมต่อ» ในแผงผู้ดูแล
 
@@ -49,7 +49,7 @@ php bin/nomen plugins search:reindex --fresh
 
 | เอนจิน | พฤติกรรม |
 | --- | --- |
-| `db` | `LIKE '%词%'` ค้นหาในชื่อและเนื้อหาของ `pages` พร้อมดัชนีและการแบ่งหน้า |
+| `db` | `LIKE '%keyword%'` ค้นหาในชื่อและเนื้อหาของ `pages` พร้อมดัชนีและการแบ่งหน้า |
 | `meilisearch` | ส่งเอกสารเข้าไป จัดเรียงตามความเกี่ยวข้องของ Meilisearch |
 | `opensearch` / `elasticsearch` | เหมือนข้างบน ใช้ HTTP API ของแต่ละตัว |
 
@@ -73,6 +73,6 @@ php bin/nomen plugins search:reindex --fresh
 
 - [ ] เพิ่มใน `enabled` แล้ว
 - [ ] ปลั๊กอิน Pages เปิดใช้งานอยู่ด้วย
-- [ ] `/search?q=测试` มีผลลัพธ์
+- [ ] `/search?q=test` มีผลลัพธ์
 - [ ] รัน `search:reindex` บนเอนจินภายนอกแล้วและจำนวนตรงกัน
 - [ ] มีทางเข้าในเมนูนำทาง (ถ้าต้องการ)

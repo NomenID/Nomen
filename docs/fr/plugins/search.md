@@ -31,8 +31,8 @@ La configuration complète pour passer à un moteur externe se trouve dans [back
 
 | Route | Rôle |
 | --- | --- |
-| `GET /search?q=<词>&page=<页>` | Page de recherche |
-| `GET /nomen-api?action=query&list=search&srsearch=<词>` | Forme API |
+| `GET /search?q=<keyword>&page=<page>` | Page de recherche |
+| `GET /nomen-api?action=query&list=search&q=<keyword>` | Forme API |
 
 Le point de montage est `/search` par défaut ; il peut être modifié dans le panneau via « Points d'accès ».
 
@@ -49,7 +49,7 @@ Avec le moteur `db`, cette commande ne fait rien (la base de données n'a pas be
 
 | Moteur | Comportement |
 | --- | --- |
-| `db` | Recherche dans les titres et le contenu de `pages` avec `LIKE '%词%'`, avec index et pagination |
+| `db` | Recherche dans les titres et le contenu de `pages` avec `LIKE '%keyword%'`, avec index et pagination |
 | `meilisearch` | Pousse les documents et classe selon la pertinence de Meilisearch |
 | `opensearch` / `elasticsearch` | Idem, via leurs propres API HTTP |
 
@@ -70,6 +70,6 @@ Les résultats sont mis en cache pendant `cache_ttl` secondes selon « moteur + 
 
 - [ ] Ajouté dans `enabled`
 - [ ] Le plugin Pages est aussi activé
-- [ ] `/search?q=测试` renvoie des résultats
+- [ ] `/search?q=test` renvoie des résultats
 - [ ] Le moteur externe a exécuté `search:reindex` et le nombre correspond
 - [ ] La navigation contient une entrée (si souhaité)

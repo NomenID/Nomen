@@ -1,6 +1,6 @@
 <h1>API Tapak</h1>
 
-`/nomen-api` ialah antara muka baca sahaja untuk program luaran mengambil data; parameternya mengikut kebiasaan MediaWiki: `action=query` ditambah `meta` / `list` / `titles`. Teras hanya menyediakan maklumat tapak; modul berkaitan halaman didaftarkan sendiri oleh plugin Pages—plugin lain juga boleh mendaftarkan modul sendiri dalam `boot`.
+`/nomen-api` ialah antara muka baca sahaja untuk program luaran mengambil data; parameternya mengikut kebiasaan MediaWiki: `action=query` ditambah `meta` / `list` / `titles`. Teras menyediakan modul maklumat laman dan versi; modul halaman didaftarkan oleh plugin Pages sendiri — plugin lain juga boleh memasang modul mereka dalam `boot` dengan cara yang sama.
 
 ## Pendaftaran
 
@@ -9,14 +9,17 @@ use Nomen\Src\Api;
 
 public static function boot(): void
 {
-    Api::list('bookmarks', [Modules::class, 'bookmarks'], 'public', 'List bookmarks (limit / offset)');
+    Api::list('bookmarks', [Modules::class, 'bookmarks'], 'public', 'List bookmarks (limit / offset)', [
+        'limit' => 'Maximum results per page (1-50, default 20)',
+        'offset' => 'Number of results to skip',
+    ]);
     Api::prop('bookmark', [Modules::class, 'fields'], 'public', 'Bookmark fields (titles)');
     Api::meta('bookmarks', [Modules::class, 'summary'], 'public', 'Bookmark count for siteinfo');
     Api::action('bookmark-count', [Modules::class, 'count'], 'public', 'Total bookmarks');
 }
 ```
 
-Keempat-empat kaedah pendaftaran mempunyai tandatangan yang sama: `(nama, panggilan balik, kebenaran, keterangan)`. Kebenaran mempunyai tiga nilai:
+Keempat-empat kaedah pendaftaran mempunyai tandatangan yang sama: `(name, callback, access, description, parameters)`. `parameters` memadankan nama parameter dengan keterangan bahasa Inggeris dan dipaparkan seadanya dalam `action=help`; tulis keterangan dan mesej ralat dalam bahasa Inggeris — output API tidak diterjemah. Akses ada tiga nilai:
 
 | Nilai | Siapa yang boleh baca |
 | --- | --- |
@@ -115,7 +118,7 @@ Digabungkan ke lapisan yang sama dengan `query`, sesuai untuk «statistik kecil 
 
 ## Parameter
 
-`$params` ialah parameter pertanyaan yang telah dihuraikan: selain `action` / `format`, `limit`, `offset`, `titles` dan sebagainya telah dipecahkan dan dihantar; `titles` ialah array (dipisahkan dengan `|`). **Jangan andaikan kunci yang tidak dihantar itu wujud**, berikan nilai lalai untuk semuanya.
+`$params` mengandungi parameter rentetan mentah yang digabung (`$_GET` + `$_POST`); huraikan dan hadkan sendiri `limit`, `offset` dan lain-lain. **Jangan andaikan kunci yang tidak dihantar wujud** — beri nilai lalai untuk semua. Hanya callback `prop` menerima tatasusunan `titles` yang dipecahkan (pada `|`).
 
 `limit` hadkan sendiri had atasnya. Jangan biarkan satu permintaan menarik keluar seluruh jadual—API ini awam, akan diimbas.
 
@@ -146,7 +149,7 @@ Meletakkan antara muka tulis di `/nomen-api` perlu difikirkan masak-masak: suis 
 
 Dalam «Tetapan» panel pentadbir ada `api.nomen_api`, lalai dihidupkan. Setelah dimatikan, keseluruhan `/nomen-api` mengembalikan 404, termasuk modul yang anda daftarkan.
 
-`action=help` akan menyenaraikan semua modul yang sedang dipasang—**tulis teks keterangan (parameter keempat) dengan jelas**, itulah satu-satunya cara orang lain menemui modul anda.
+`action=help` menyenaraikan setiap modul yang dipasang dengan keterangan, akses dan dokumentasi parameter — **tulis keterangan (argumen keempat) dan dokumentasi parameter (argumen kelima) dalam bahasa Inggeris**; keterangan dan mesej ralat tidak melalui `t()`.
 
 ## Cuba
 

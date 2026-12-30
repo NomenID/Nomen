@@ -31,8 +31,8 @@ Pages प्लगइन न होने पर यह कुछ नहीं �
 
 | पता | काम |
 | --- | --- |
-| `GET /search?q=<词>&page=<页>` | सर्च पेज |
-| `GET /nomen-api?action=query&list=search&srsearch=<词>` | API रूप में |
+| `GET /search?q=<keyword>&page=<page>` | सर्च पेज |
+| `GET /nomen-api?action=query&list=search&q=<keyword>` | API रूप में |
 
 माउंट पॉइंट डिफ़ॉल्ट रूप से `/search` है; एडमिन पैनल में «एक्सेस पॉइंट» से इसे बदला जा सकता है।
 
@@ -49,7 +49,7 @@ php bin/nomen plugins search:reindex --fresh
 
 | इंजन | व्यवहार |
 | --- | --- |
-| `db` | `LIKE '%词%'` से `pages` के शीर्षक और मुख्य पाठ में खोजता है, इंडेक्स और पेजिनेशन के साथ |
+| `db` | `LIKE '%keyword%'` से `pages` के शीर्षक और मुख्य पाठ में खोजता है, इंडेक्स और पेजिनेशन के साथ |
 | `meilisearch` | दस्तावेज़ भेजता है और Meilisearch की प्रासंगिकता के अनुसार क्रमबद्ध करता है |
 | `opensearch` / `elasticsearch` | वैसे ही, अपने-अपने HTTP API से |
 
@@ -70,6 +70,6 @@ php bin/nomen plugins search:reindex --fresh
 
 - [ ] `enabled` में जोड़ा
 - [ ] Pages प्लगइन भी सक्रिय है
-- [ ] `/search?q=测试` में परिणाम हैं
+- [ ] `/search?q=test` में परिणाम हैं
 - [ ] बाहरी इंजन ने `search:reindex` चलाया और संख्याएँ मेल खाती हैं
 - [ ] नेविगेशन में प्रविष्टि है (चाहें तो)

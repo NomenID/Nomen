@@ -1,6 +1,6 @@
 <h1>Site-API</h1>
 
-`/nomen-api` ist eine schreibgeschützte Schnittstelle, über die Programme Daten lesen. Die Parameter folgen der MediaWiki-Konvention: `action=query` zusammen mit `meta` / `list` / `titles`. Die Antwort ist immer JSON mit fester Struktur `{...}`; es wird nicht mit dem Request-Header verhandelt.
+`/nomen-api` ist eine schreibgeschützte Schnittstelle, über die Programme Daten lesen. Die Parameter folgen der MediaWiki-Konvention: `action=query` zusammen mit `meta` / `list` / `titles`. Die Antwort ist immer JSON mit fester Struktur `{...}`; es wird nicht mit dem Request-Header verhandelt. Alle Beschreibungen in der Hilfe, Modulbeschreibungen und Fehlermeldungen sind immer auf Englisch, unabhängig von der Site-Sprache.
 
 ## Grundlegende Verwendung
 
@@ -32,18 +32,22 @@ curl -s 'https://deine-site/nomen-api?action=query&titles=start&prop=content'
 
 | Modul | Form | Inhalt |
 | --- | --- | --- |
-| `meta=siteinfo` | query | Site-Name, Adresse, Sprache, Version, Skin, Plugin-Liste |
-| `meta=version` | query | Programmversion, PHP-Version, Datenbanktyp |
+| `meta=siteinfo` | query | Site-Name, Adresse, Sprache, Version, Logo |
+| `meta=version` | query | Programmversion (`product` / `version` / `url`) |
 | `list=allpages` | query | Veröffentlichte Pages-Seiten (benötigt das Pages-Plugin) |
+| `list=search` | query | Veröffentlichte Seiten durchsuchen (benötigt das Search-Plugin) |
 | `prop=info` | titles | Metainformationen der Seite |
-| `prop=content` | titles | Seiteninhalt (Markdown) |
+| `prop=content` | titles | Seiteninhalt mit `contentmodel` (`markdown` oder `nomencode`) |
+| `prop=revisions` | titles | Seitenhistorie (benötigt das Pages-Plugin) |
 
-`allpages` / `info` / `content` werden vom Pages-Plugin registriert; ohne Pages gibt es diese drei nicht.
+`allpages` / `info` / `content` / `revisions` werden vom Pages-Plugin registriert, `search` vom Search-Plugin; ohne das jeweilige Plugin gibt es seine Module nicht. `meta=siteinfo` akzeptiert in `siprop`: `general` / `extensions` / `skins` / `rights`; `rights` liefert auch `groups`.
+
+Seiteneinträge aus `allpages` und `info` enthalten `slug`, `title`, `summary`, `url`, `status`, `sort_order`, `created_at` und `updated_at`. `prop=revisions` liefert Versionen mit der neuesten zuerst; `content=1` hängt Inhalt und Format jeder Version an. Ob die Historie öffentlich ist, folgt der Pages-Einstellung `history`.
 
 ## Ratenbegrenzung und Berechtigungen
 
 - **120 Anfragen pro Minute pro IP für die gesamte Site**; darüber hinaus 429 + `Retry-After`.
-- Zwei Berechtigungsstufen für Module: `public` (anonym) und `admin` (Admin-Sitzung oder OAuth-Bearer-Token eines Admins).
+- Der Zugriff kann `public` sein (anonym), `admin` (Admin-Sitzung oder Admin-OAuth-Bearer-Token) oder ein Fähigkeitsname wie `users.manage` (das Konto der Sitzung bzw. des OAuth-Tokens muss diese Fähigkeit besitzen).
 - Plugin-Module mit falsch geschriebenem Berechtigungsnamen liefern **sofort 500** und werden nicht standardmäßig durchgelassen.
 
 ## Hauptschalter
@@ -61,10 +65,14 @@ Falls die Site über externe Programme auf dieses Interface zugreift, erst abkl�
 | code | Bedeutung |
 | --- | --- |
 | `badvalue` | Parameter ungültig (z. B. `format=xml`) |
+| `missingparam` | Pflichtparameter fehlt |
 | `nosuchaction` | Diese Action gibt es nicht |
+| `unknownmodule` | Dieses Meta-/List-/Prop-Modul gibt es nicht |
+| `toomanyvalues` | Zu viele Titel in einer Anfrage |
 | `ratelimited` | Ratenbegrenzung greift |
 | `api-disabled` | Der Hauptschalter ist ausgeschaltet |
-| `permissiondenied` | Admin erforderlich |
+| `permissiondenied` | Nicht genügend Berechtigung |
+| `internalerror` | Ein Plugin hat einen falschen Berechtigungsnamen oder Zugriffslevel geschrieben |
 
 ## Eigene Module hinzufügen
 
@@ -93,17 +101,30 @@ Der Release-Feed liefert:
 
 ```json
 {
-  "product": "Nomen",
-  "version": "1.7.1",
-  "priority": "normal",
-  "released_at": "2026-11-20T00:00:00Z",
-  "download": "https://dl.caellab.com/file/nomen/nomen-1.7.1.zip",
-  "sha256": "<64 Zeichen>",
-  "min_php": "8.1",
-  "min_supported": "1.7.0",
-  "notes": "https://nomenid.org/w/changelog"
+  "releases": [
+    {
+      "version": "1.20.3",
+      "branch": "1.20",
+      "priority": "security",
+      "released_at": "2026-12-19T23:35:32Z",
+      "download": "https://dl.caellab.com/file/nomen/nomen-1.20.3.zip",
+      "sha256": "<64 hex>",
+      "min_php": "8.1",
+      "notes": "https://nomenid.org/w/version/1.20.3",
+      "min_supported": "1.11.0"
+    }
+  ],
+  "support": {
+    "1.20": {
+      "status": "active",
+      "active_until": "2027-01-14",
+      "security_until": "2027-06-14"
+    }
+  }
 }
 ```
+
+`releases` ist mit dem neuesten zuerst sortiert; `support` ist nach Nebenversionen gegliedert.
 
 `priority` ist `security` / `critical` / `normal` / `feature`. Die Regeln für die automatische Aktualisierung finden Sie in [Automatische Aktualisierung](ops/auto-update.nomen).
 

@@ -1,6 +1,6 @@
 <h1>Site API</h1>
 
-`/nomen-api` dış programların veri çekmesi için salt okunur bir arayüzdür; parametreler MediaWiki alışkanlığını izler: `action=query` artı `meta` / `list` / `titles`. Çekirdek yalnızca site bilgilerini sağlar; sayfalarla ilgili modülleri Pages eklentisi kaydeder — diğer eklentiler de kendi modüllerini `boot` içinde bağlayabilir.
+`/nomen-api` dış programların veri çekmesi için salt okunur bir arayüzdür; parametreler MediaWiki alışkanlığını izler: `action=query` artı `meta` / `list` / `titles`. Çekirdek site bilgisi ve sürüm modüllerini içerir; sayfa modüllerini Pages eklentisi kendisi kaydeder — diğer eklentiler de kendi modüllerini aynı şekilde `boot` içinde ekleyebilir.
 
 ## Kayıt
 
@@ -9,14 +9,17 @@ use Nomen\Src\Api;
 
 public static function boot(): void
 {
-    Api::list('bookmarks', [Modules::class, 'bookmarks'], 'public', 'List bookmarks (limit / offset)');
+    Api::list('bookmarks', [Modules::class, 'bookmarks'], 'public', 'List bookmarks (limit / offset)', [
+        'limit' => 'Maximum results per page (1-50, default 20)',
+        'offset' => 'Number of results to skip',
+    ]);
     Api::prop('bookmark', [Modules::class, 'fields'], 'public', 'Bookmark fields (titles)');
     Api::meta('bookmarks', [Modules::class, 'summary'], 'public', 'Bookmark count for siteinfo');
     Api::action('bookmark-count', [Modules::class, 'count'], 'public', 'Total bookmarks');
 }
 ```
 
-Dört kayıt yönteminin imzası aynıdır: `(isim, geri çağrı, izin, açıklama)`. İzinin üç değeri vardır:
+Dört kayıt yöntemi aynı imzayı paylaşır: `(name, callback, access, description, parameters)`. `parameters` bir parametre adını İngilizce açıklamaya eşler ve `action=help` içinde olduğu gibi görünür; açıklamaları ve hata mesajlarını İngilizce yazın — API çıktısı çevrilmez. Erişimin üç değeri vardır:
 
 | Değer | Kim okuyabilir |
 | --- | --- |
@@ -115,7 +118,7 @@ GET /nomen-api?action=query&meta=bookmarks
 
 ## Parametreler
 
-`$params` çözümlenmiş sorgu parametrelerini tutar: `action` / `format` dışında `limit`, `offset` ve `titles` de ayrıştırılıp size verilir — `titles` bir dizi olarak gelir (`|` ile ayrılır). **Gönderilmeyen anahtarların var olduğunu varsaymayın**; her zaman varsayılan değer verin.
+`$params` birleştirilmiş ham dize parametrelerini içerir (`$_GET` + `$_POST`); `limit`, `offset` vb. değerleri kendiniz ayrıştırıp sınırlandırın. **Gönderilmeyen anahtarların var olduğunu varsaymayın** — hepsine varsayılan değer verin. Yalnızca `prop` geri çağrısı ayrılmış `titles` dizisini alır (`|` ile bölünür). `titles` bir dizi olarak gelir (`|` ile ayrılır). **Gönderilmeyen anahtarların var olduğunu varsaymayın**; her zaman varsayılan değer verin.
 
 `limit` için üst sınırı kendiniz koyun. Tek bir isteğin tüm tabloyu çekmesine izin vermeyin — API herkese açıktır ve taranır.
 
@@ -146,7 +149,7 @@ Yazma uç noktalarını `/nomen-api` üzerine koymadan önce iki kez düşünün
 
 Yönetim panelindeki «Ayarlar» alanında `api.nomen_api` vardır; varsayılan olarak açıktır. Kapalıyken `/nomen-api` tümüyle 404 döndürür; kaydettiğiniz modüller dahil.
 
-`action=help` o anda kurulu tüm modülleri listeler — **açıklama metnini (dördüncü parametre) açıkça yazın**; insanların modülünüzü keşfetmesinin tek yolu budur.
+`action=help` kurulu her modülü açıklaması, erişimi ve parametre belgeleriyle listeler — **açıklamayı (dördüncü argüman) ve parametre belgelerini (beşinci argüman) İngilizce yazın**; açıklamalar ve hata mesajları `t()` üzerinden geçmez.
 
 ## Deneyin
 

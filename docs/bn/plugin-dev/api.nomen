@@ -1,7 +1,7 @@
 <h1>সাইট API</h1>
 
 {code}/nomen-api{/code} হলো বাহ্যিক প্রোগ্রামগুলোর জন্য ডেটা টানার একটি শুধু-পঠনযোগ্য ইন্টারফেস; প্যারামিটারগুলো MediaWiki-এর রীতি অনুসরণ করে: {code}action=query{/code} এর সাথে {code}meta{/code} / {code}list{/code} / {code}titles{/code}।
-কোর শুধু সাইটের তথ্য সরবরাহ করে; পৃষ্ঠা-সংক্রান্ত মডিউলগুলো Pages প্লাগইন নিজে নিবন্ধন করে — অন্য প্লাগইনগুলোও {code}boot{/code}-এ নিজেদের মডিউল ঝুলিয়ে দিতে পারে।
+কোরের সাথে সাইটের তথ্য ও সংস্করণ মডিউল থাকে; পৃষ্ঠা-সংক্রান্ত মডিউল Pages প্লাগইন নিজেই নিবন্ধন করে — অন্য প্লাগইনগুলোও একইভাবে {code}boot{/code}-এ নিজেদের মডিউল যোগ করতে পারে।
 
 :: নিবন্ধন
 
@@ -10,14 +10,17 @@ use Nomen\Src\Api;
 
 public static function boot(): void
 {
-    Api::list('bookmarks', [Modules::class, 'bookmarks'], 'public', 'List bookmarks (limit / offset)');
+    Api::list('bookmarks', [Modules::class, 'bookmarks'], 'public', 'List bookmarks (limit / offset)', [
+        'limit' => 'Maximum results per page (1-50, default 20)',
+        'offset' => 'Number of results to skip',
+    ]);
     Api::prop('bookmark', [Modules::class, 'fields'], 'public', 'Bookmark fields (titles)');
     Api::meta('bookmarks', [Modules::class, 'summary'], 'public', 'Bookmark count for siteinfo');
     Api::action('bookmark-count', [Modules::class, 'count'], 'public', 'Total bookmarks');
 }
 ::end
 
-চারটি নিবন্ধন পদ্ধতির সিগনেচার একই রকম: {code}(নাম, কলব্যাক, অনুমতি, বিবরণ){/code}। অনুমতির তিনটি মান আছে:
+চারটি নিবন্ধন পদ্ধতির সই একই: {code}(name, callback, access, description, parameters){/code}। {code}parameters{/code} প্যারামিটারের নামের সাথে ইংরেজি বর্ণনা মেলায় এবং {code}action=help{/code}-এ হুবহু দেখায়; বর্ণনা ও ত্রুটির বার্তা ইংরেজিতে লিখুন — API-র আউটপুট অনূদিত হয় না। অ্যাক্সেসের তিনটি মান:
 
 ::table
 | মান | কে পড়তে পারে |
@@ -118,7 +121,7 @@ GET /nomen-api?action=query&meta=bookmarks
 
 :: প্যারামিটার
 
-{code}$params{/code} হলো পার্স করা কুয়েরি প্যারামিটার: {code}action{/code} / {code}format{/code} ছাড়াও {code}limit{/code}, {code}offset{/code}, {code}titles{/code} ইত্যাদি আগে থেকেই আলাদা করে দেওয়া হয়; {code}titles{/code} একটি অ্যারে ({code}|{/code} দিয়ে আলাদা করা)। {b}দেওয়া হয়নি এমন কী আছে বলে ধরে নিও না{/b} — সবগুলোতে ডিফল্ট মান দাও।
+{code}$params{/code}-এ মিলিত কাঁচা স্ট্রিং প্যারামিটার ({code}$_GET{/code} + {code}$_POST{/code}) থাকে; {code}limit{/code}, {code}offset{/code} এগুলো নিজেই পার্স করে সীমা বেঁধে নিন। {b}যে কী পাঠানো হয়নি তা আছে ধরে নেবেন না{/b}; সবের জন্য ডিফল্ট দিন। শুধু {code}prop{/code} কলব্যাকই প্রস্তুত {code}titles{/code} অ্যারে পায় ({code}|{/code} দিয়ে ভাগ করা)।
 
 {code}limit{/code}-এর উপরের সীমা নিজে বেঁধে দাও। একটি অনুরোধকে পুরো টেবিল টেনে আনতে দিও না — API সর্বজনীন, এটা স্ক্যান করা হবে।
 
@@ -150,7 +153,7 @@ Api::error(400, 'badvalue', 'limit must be between 1 and 50');
 
 অ্যাডমিন প্যানেলের «সেটিংস»-এ {code}api.nomen_api{/code} আছে, ডিফল্টভাবে চালু। বন্ধ করলে পুরো {code}/nomen-api{/code} 404 দেয়, তোমার নিবন্ধিত মডিউলগুলোসহ।
 
-{code}action=help{/code} বর্তমানে ইনস্টল করা সব মডিউল তালিকাভুক্ত করে — {b}বিবরণ লেখা (চতুর্থ প্যারামিটার) স্পষ্ট লিখো{/b}; অন্যদের জন্য তোমার মডিউল আবিষ্কারের এটাই একমাত্র উপায়।
+{code}action=help{/code} প্রতিটি ইনস্টল করা মডিউল তার বর্ণনা, অ্যাক্সেস ও প্যারামিটার বর্ণনাসহ দেখায় — {b}বর্ণনা (চতুর্থ আর্গুমেন্ট) ও প্যারামিটার বর্ণনা (পঞ্চম আর্গুমেন্ট) ইংরেজিতে লিখুন{/b}; বর্ণনা ও ত্রুটির বার্তা {code}t(){/code}-এর ভিতর দিয়ে যায় না।
 
 :: চেষ্টা করে দেখো
 

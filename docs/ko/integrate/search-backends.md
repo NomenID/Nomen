@@ -89,7 +89,7 @@ grep -n "db_path\|--db-path" /etc/systemd/system/meilisearch.service
 사이트 API를 사용할 수도 있습니다:
 
 ```
-GET /nomen-api?action=query&list=search&srsearch=<키워드>
+GET /nomen-api?action=query&list=search&q=<키워드>
 ```
 
 반환 결과에 `engine` 필드가 포함되어 있어 이번에 어떤 엔진이 응답했는지 알 수 있습니다. 문제 해결에 유용합니다.

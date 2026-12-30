@@ -15,7 +15,7 @@
     "cache_ttl": 300,
     "meilisearch": {
         "host": "http://127.0.0.1:7700",
-        "api_key": "<搜索密钥>",
+        "api_key": "<search key>",
         "index": "nomen_pages"
     }
 }
@@ -88,7 +88,7 @@ grep -n "db_path\|--db-path" /etc/systemd/system/meilisearch.service
 Можна також скористатися API сайту:
 
 ```
-GET /nomen-api?action=query&list=search&srsearch=<关键词>
+GET /nomen-api?action=query&list=search&q=<keyword>
 ```
 
 У результатах є поле `engine`, за яким видно, який рушій відповів цього разу — це допомагає під час пошуку причин.

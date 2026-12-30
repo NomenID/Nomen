@@ -33,7 +33,7 @@
 | 位址 | 用途 |
 | --- | --- |
 | {code}GET /search?q=<詞>&page=<頁>{/code} | 搜尋頁 |
-| {code}GET /nomen-api?action=query&list=search&srsearch=<詞>{/code} | API 形式 |
+| {code}GET /nomen-api?action=query&list=search&q=<詞>{/code} | API 形式 |
 ::end
 
 掛載點預設 {code}/search{/code}，後台「接入點」能改。

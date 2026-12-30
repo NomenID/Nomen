@@ -31,8 +31,8 @@
 
 | Маршрут | Назначение |
 | --- | --- |
-| `GET /search?q=<词>&page=<页>` | Страница поиска |
-| `GET /nomen-api?action=query&list=search&srsearch=<词>` | В виде API |
+| `GET /search?q=<keyword>&page=<page>` | Страница поиска |
+| `GET /nomen-api?action=query&list=search&q=<keyword>` | В виде API |
 
 Точка монтирования по умолчанию — `/search`; её можно изменить в панели в разделе «Точки доступа».
 
@@ -49,7 +49,7 @@ php bin/nomen plugins search:reindex --fresh
 
 | Движок | Поведение |
 | --- | --- |
-| `db` | Ищет по заголовкам и тексту `pages` через `LIKE '%词%'`, с индексами и пагинацией |
+| `db` | Ищет по заголовкам и тексту `pages` через `LIKE '%keyword%'`, с индексами и пагинацией |
 | `meilisearch` | Загружает документы и сортирует по релевантности Meilisearch |
 | `opensearch` / `elasticsearch` | То же, через собственные HTTP API |
 
@@ -70,6 +70,6 @@ php bin/nomen plugins search:reindex --fresh
 
 - [ ] Добавлено в `enabled`
 - [ ] Плагин Pages тоже включён
-- [ ] `/search?q=测试` даёт результаты
+- [ ] `/search?q=test` даёт результаты
 - [ ] Внешний движок запускал `search:reindex` и число совпадает
 - [ ] В навигации есть пункт (если он нужен)

@@ -1,17 +1,17 @@
 <h1>API ιστότοπου</h1>
 
-Το `/nomen-api` είναι μια διεπαφή μόνο για ανάγνωση, με την οποία τα προγράμματα διαβάζουν δεδομένα. Οι παράμετροι ακολουθούν τη σύμβαση του MediaWiki: `action=query` μαζί με `meta` / `list` / `titles`. Η απάντηση είναι πάντα JSON, με σταθερή μορφή `{...}`· δεν γίνεται διαπραγμάτευση με τις κεφαλίδες του αιτήματος.
+Το `/nomen-api` είναι μια διεπαφή μόνο για ανάγνωση, με την οποία τα προγράμματα διαβάζουν δεδομένα. Οι παράμετροι ακολουθούν τη σύμβαση του MediaWiki: `action=query` μαζί με `meta` / `list` / `titles`. Η απάντηση είναι πάντα JSON, με σταθερή μορφή `{...}`· δεν γίνεται διαπραγμάτευση με τις κεφαλίδες του αιτήματος. Όλες οι περιγραφές στη βοήθεια, στις μονάδες και στα μηνύματα σφάλματος είναι πάντα στα αγγλικά, ανεξάρτητα από τη γλώσσα του ιστότοπου.
 
 ## Βασική χρήση
 
 ```bash
-curl -s 'https://你的站点/nomen-api?action=help'
+curl -s 'https://your-site.example/nomen-api?action=help'
 
-curl -s 'https://你的站点/nomen-api?action=query&meta=siteinfo'
+curl -s 'https://your-site.example/nomen-api?action=query&meta=siteinfo'
 
-curl -s 'https://你的站点/nomen-api?action=query&list=allpages&limit=20'
+curl -s 'https://your-site.example/nomen-api?action=query&list=allpages&limit=20'
 
-curl -s 'https://你的站点/nomen-api?action=query&titles=start&prop=content'
+curl -s 'https://your-site.example/nomen-api?action=query&titles=start&prop=content'
 ```
 
 | Παράμετρος | Περιγραφή |
@@ -28,18 +28,22 @@ curl -s 'https://你的站点/nomen-api?action=query&titles=start&prop=content'
 
 | Module | Μορφή | Περιεχόμενο |
 | --- | --- | --- |
-| `meta=siteinfo` | query | Όνομα ιστότοπου, διεύθυνση, γλώσσα, έκδοση, skin, λίστα plugins |
-| `meta=version` | query | Έκδοση προγράμματος, έκδοση PHP, τύπος βάσης δεδομένων |
+| `meta=siteinfo` | query | όνομα ιστότοπου, διεύθυνση, γλώσσα, έκδοση, λογότυπο |
+| `meta=version` | query | έκδοση προγράμματος (`product` / `version` / `url`) |
 | `list=allpages` | query | Δημοσιευμένες σελίδες Pages (απαιτείται το plugin Pages) |
+| `list=search` | query | αναζήτηση σε δημοσιευμένες σελίδες (απαιτεί το πρόσθετο Search) |
 | `prop=info` | titles | Μεταπληροφορίες σελίδας |
-| `prop=content` | titles | Περιεχόμενο σελίδας (Markdown) |
+| `prop=content` | titles | σώμα σελίδας με `contentmodel` (`markdown` ή `nomencode`) |
+| `prop=revisions` | titles | ιστορικό σελίδας (απαιτεί το πρόσθετο Pages) |
 
-Τα `allpages` / `info` / `content` τα καταγράφει το plugin Pages· χωρίς Pages δεν υπάρχουν αυτά τα τρία.
+Τα `allpages` / `info` / `content` / `revisions` τα καταχωρεί το πρόσθετο Pages, το `search` το πρόσθετο Search· χωρίς το πρόσθετο δεν υπάρχουν οι μονάδες του. Το `meta=siteinfo` δέχεται στο `siprop`: `general` / `extensions` / `skins` / `rights`· το `rights` επιστρέφει και `groups`.
+
+Οι καταχωρήσεις από `allpages` και `info` περιέχουν `slug`, `title`, `summary`, `url`, `status`, `sort_order`, `created_at` και `updated_at`. Το `prop=revisions` επιστρέφει εκδόσεις από τη νεότερη προς την παλαιότερη· το `content=1` προσθέτει το σώμα και τη μορφή κάθε έκδοσης. Το αν το ιστορικό είναι δημόσιο ακολουθεί τη ρύθμιση `history` του Pages.
 
 ## Όρια συχνότητας και δικαιώματα
 
 - **120 αιτήματα ανά λεπτό ανά IP σε όλο τον ιστότοπο**· πέρα από αυτό, 429 + `Retry-After`.
-- Τα modules έχουν δύο επίπεδα δικαιωμάτων: `public` (ανώνυμο) και `admin` (συνεδρία διαχειριστή ή OAuth Bearer token διαχειριστή).
+- Η πρόσβαση μπορεί να είναι `public` (οποιοσδήποτε), `admin` (συνεδρία διαχειριστή ή Bearer token διαχειριστή), ή όνομα δυνατότητας όπως `users.manage` (ο λογαριασμός της συνεδρίας ή του OAuth token πρέπει να έχει αυτή τη δυνατότητα).
 - Ένα module plugin με λάθος γραμμένο όνομα δικαιώματος επιστρέφει **απευθείας 500**· δεν επιτρέπεται από προεπιλογή.
 
 ## Κύριος διακόπτης
@@ -56,11 +60,15 @@ curl -s 'https://你的站点/nomen-api?action=query&titles=start&prop=content'
 
 | code | Σημασία |
 | --- | --- |
-| `badvalue` | Μη έγκυρη παράμετρος (π.χ. `format=xml`) |
-| `nosuchaction` | Δεν υπάρχει αυτό το action |
-| `ratelimited` | Ενεργοποιήθηκε το όριο συχνότητας |
-| `api-disabled` | Ο κύριος διακόπτης είναι κλειστός |
-| `permissiondenied` | Απαιτείται διαχειριστής |
+| `badvalue` | μη έγκυρη παράμετρος (για παράδειγμα `format=xml`) |
+| `missingparam` | λείπει υποχρεωτική παράμετρος |
+| `nosuchaction` | δεν υπάρχει αυτή η action |
+| `unknownmodule` | δεν υπάρχει αυτή η μονάδα meta / list / prop |
+| `toomanyvalues` | πάρα πολλοί τίτλοι σε ένα αίτημα |
+| `ratelimited` | έγινε υπέρβαση ορίου ρυθμού |
+| `api-disabled` | ο κεντρικός διακόπτης είναι κλειστός |
+| `permissiondenied` | δεν επαρκούν τα δικαιώματα |
+| `internalerror` | ένα πρόσθετο έγραψε λάθος όνομα δικαιώματος ή επίπεδο πρόσβασης |
 
 ## Προσθήκη δικών σας modules
 
@@ -89,17 +97,30 @@ curl -s 'https://你的站点/nomen-api?action=query&titles=start&prop=content'
 
 ```json
 {
-  "product": "Nomen",
-  "version": "1.7.1",
-  "priority": "normal",
-  "released_at": "2026-11-20T00:00:00Z",
-  "download": "https://dl.caellab.com/file/nomen/nomen-1.7.1.zip",
-  "sha256": "<64 位>",
-  "min_php": "8.1",
-  "min_supported": "1.7.0",
-  "notes": "https://nomenid.org/w/changelog"
+  "releases": [
+    {
+      "version": "1.20.3",
+      "branch": "1.20",
+      "priority": "security",
+      "released_at": "2026-12-19T23:35:32Z",
+      "download": "https://dl.caellab.com/file/nomen/nomen-1.20.3.zip",
+      "sha256": "<64 hex>",
+      "min_php": "8.1",
+      "notes": "https://nomenid.org/w/version/1.20.3",
+      "min_supported": "1.11.0"
+    }
+  ],
+  "support": {
+    "1.20": {
+      "status": "active",
+      "active_until": "2027-01-14",
+      "security_until": "2027-06-14"
+    }
+  }
 }
 ```
+
+Το `releases` έχει πρώτα το νεότερο· το `support` είναι ανά δευτερεύουσα έκδοση.
 
 Το `priority` είναι `security` / `critical` / `normal` / `feature`. Οι κανόνες της αυτόματης ενημέρωσης αναφέρονται στο [Αυτόματη ενημέρωση](ops/auto-update.nomen).
 

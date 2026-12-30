@@ -31,8 +31,8 @@
 
 | Διεύθυνση | Τι κάνει |
 | --- | --- |
-| `GET /search?q=<词>&page=<页>` | Σελίδα αναζήτησης |
-| `GET /nomen-api?action=query&list=search&srsearch=<词>` | Μορφή API |
+| `GET /search?q=<keyword>&page=<page>` | Σελίδα αναζήτησης |
+| `GET /nomen-api?action=query&list=search&q=<keyword>` | Μορφή API |
 
 Το σημείο προσάρτησης είναι από προεπιλογή `/search`· μπορεί να αλλάξει στο περιβάλλον διαχείρισης από τα «Σημεία πρόσβασης».
 
@@ -49,7 +49,7 @@ php bin/nomen plugins search:reindex --fresh
 
 | Μηχανή | Συμπεριφορά |
 | --- | --- |
-| `db` | Αναζητά σε τίτλους και κείμενο του `pages` με `LIKE '%词%'`, με ευρετήρια και σελιδοποίηση |
+| `db` | Αναζητά σε τίτλους και κείμενο του `pages` με `LIKE '%keyword%'`, με ευρετήρια και σελιδοποίηση |
 | `meilisearch` | Σπρώχνει τα έγγραφα και ταξινομεί κατά συνάφεια του Meilisearch |
 | `opensearch` / `elasticsearch` | Όπως παραπάνω, μέσω των δικών τους HTTP API |
 
@@ -70,6 +70,6 @@ php bin/nomen plugins search:reindex --fresh
 
 - [ ] Προστέθηκε στο `enabled`
 - [ ] Το πρόσθετο Pages είναι επίσης ενεργό
-- [ ] Το `/search?q=测试` επιστρέφει αποτελέσματα
+- [ ] Το `/search?q=test` επιστρέφει αποτελέσματα
 - [ ] Η εξωτερική μηχανή έτρεξε το `search:reindex` και οι αριθμοί συμφωνούν
 - [ ] Η πλοήγηση έχει καταχώρηση (αν τη θέλετε)

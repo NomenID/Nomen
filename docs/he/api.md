@@ -1,17 +1,17 @@
 <h1>API של האתר</h1>
 
-`/nomen-api` הוא ממשק לקריאה בלבד שדרכו תוכניות קוראות נתונים; הפרמטרים עוקבים אחרי המוסכמה של MediaWiki: `action=query` יחד עם `meta` / `list` / `titles`. התשובה היא תמיד JSON בצורה קבועה `{...}`; לא מתנהל משא ומתן עם כותרות הבקשה.
+`/nomen-api` הוא ממשק לקריאה בלבד שדרכו תוכניות קוראות נתונים; הפרמטרים עוקבים אחרי המוסכמה של MediaWiki: `action=query` יחד עם `meta` / `list` / `titles`. התשובה היא תמיד JSON בצורה קבועה `{...}`; לא מתנהל משא ומתן עם כותרות הבקשה. כל התיאורים בעזרה, תיאורי המודולים והודעות השגיאה תמיד באנגלית, ללא תלות בשפת האתר.
 
 ## שימוש בסיסי
 
 ```bash
-curl -s 'https://你的站点/nomen-api?action=help'
+curl -s 'https://your-site.example/nomen-api?action=help'
 
-curl -s 'https://你的站点/nomen-api?action=query&meta=siteinfo'
+curl -s 'https://your-site.example/nomen-api?action=query&meta=siteinfo'
 
-curl -s 'https://你的站点/nomen-api?action=query&list=allpages&limit=20'
+curl -s 'https://your-site.example/nomen-api?action=query&list=allpages&limit=20'
 
-curl -s 'https://你的站点/nomen-api?action=query&titles=start&prop=content'
+curl -s 'https://your-site.example/nomen-api?action=query&titles=start&prop=content'
 ```
 
 | פרמטר | תיאור |
@@ -28,18 +28,22 @@ curl -s 'https://你的站点/nomen-api?action=query&titles=start&prop=content'
 
 | מודול | צורה | תוכן |
 | --- | --- | --- |
-| `meta=siteinfo` | query | שם האתר, כתובת, שפה, גרסה, ערכת נושא, רשימת תוספים |
-| `meta=version` | query | גרסת התוכנה, גרסת PHP, סוג מסד הנתונים |
+| `meta=siteinfo` | query | שם האתר, כתובת, שפה, גרסה, לוגו |
+| `meta=version` | query | גרסת התוכנה (`product` / `version` / `url`) |
 | `list=allpages` | query | דפי Pages שפורסמו (דורש את תוסף Pages) |
+| `list=search` | query | חיפוש בדפים שפורסמו (דורש את התוסף Search) |
 | `prop=info` | titles | מטא־מידע של הדף |
-| `prop=content` | titles | תוכן הדף (Markdown) |
+| `prop=content` | titles | גוף הדף עם `contentmodel` (`markdown` או `nomencode`) |
+| `prop=revisions` | titles | היסטוריית הדף (דורש את התוסף Pages) |
 
-`allpages` / `info` / `content` נרשמים על ידי תוסף Pages; בלי Pages שלושת אלה לא קיימים.
+`allpages` / `info` / `content` / `revisions` נרשמים על ידי התוסף Pages, ו-`search` על ידי התוסף Search; בלי התוסף אין את המודולים שלו. `meta=siteinfo` מקבל ב-`siprop`: `general` / `extensions` / `skins` / `rights`; `rights` מחזיר גם `groups`.
+
+רשומות הדפים מ-`allpages` ו-`info` כוללות `slug`, `title`, `summary`, `url`, `status`, `sort_order`, `created_at` ו-`updated_at`. `prop=revisions` מחזיר גרסאות מהחדשה לישנה; `content=1` מוסיף את גוף ופורמט כל גרסה. אם ההיסטוריה ציבורית תלוי בהגדרת `history` של Pages.
 
 ## מגבלות קצב והרשאות
 
 - **120 בקשות לדקה לכל כתובת IP בכל האתר**; מעבר לכך, 429 + `Retry-After`.
-- למודולים יש שתי רמות הרשאה: `public` (אנונימי) ו־`admin` (הפעלת מנהל, או אסימון OAuth Bearer של מנהל).
+- הגישה יכולה להיות `public` (כולם), `admin` (סשן מנהל או אסימון OAuth Bearer של מנהל), או שם יכולת כגון `users.manage` (החשבון של הסשן או האסימון חייב להחזיק את היכולת הזאת).
 - מודול תוסף עם שם הרשאה שגוי מחזיר **500 ישירות**; לא נותנים לו לעבור כברירת מחדל.
 
 ## מתג ראשי
@@ -56,11 +60,15 @@ curl -s 'https://你的站点/nomen-api?action=query&titles=start&prop=content'
 
 | code | משמעות |
 | --- | --- |
-| `badvalue` | פרמטר לא תקין (לדוגמה `format=xml`) |
-| `nosuchaction` | אין פעולה כזו |
-| `ratelimited` | מגבלת הקצב הופעלה |
+| `badvalue` | פרמטר לא תקין (למשל `format=xml`) |
+| `missingparam` | חסר פרמטר חובה |
+| `nosuchaction` | אין פעולה כזאת |
+| `unknownmodule` | אין מודול meta / list / prop כזה |
+| `toomanyvalues` | יותר מדי כותרות בבקשה אחת |
+| `ratelimited` | הגעת למגבלת הקצב |
 | `api-disabled` | המתג הראשי כבוי |
-| `permissiondenied` | נדרש מנהל |
+| `permissiondenied` | אין מספיק הרשאה |
+| `internalerror` | תוסף כתב שם הרשאה או רמת גישה שגויים |
 
 ## הוספת מודולים משלכם
 
@@ -89,17 +97,30 @@ curl -s 'https://你的站点/nomen-api?action=query&titles=start&prop=content'
 
 ```json
 {
-  "product": "Nomen",
-  "version": "1.7.1",
-  "priority": "normal",
-  "released_at": "2026-11-20T00:00:00Z",
-  "download": "https://dl.caellab.com/file/nomen/nomen-1.7.1.zip",
-  "sha256": "<64 位>",
-  "min_php": "8.1",
-  "min_supported": "1.7.0",
-  "notes": "https://nomenid.org/w/changelog"
+  "releases": [
+    {
+      "version": "1.20.3",
+      "branch": "1.20",
+      "priority": "security",
+      "released_at": "2026-12-19T23:35:32Z",
+      "download": "https://dl.caellab.com/file/nomen/nomen-1.20.3.zip",
+      "sha256": "<64 hex>",
+      "min_php": "8.1",
+      "notes": "https://nomenid.org/w/version/1.20.3",
+      "min_supported": "1.11.0"
+    }
+  ],
+  "support": {
+    "1.20": {
+      "status": "active",
+      "active_until": "2027-01-14",
+      "security_until": "2027-06-14"
+    }
+  }
 }
 ```
+
+`releases` מסודרות מהחדשה לישנה; `support` לפי גרסת משנה.
 
 `priority` הוא `security` / `critical` / `normal` / `feature`. כללי העדכון האוטומטי נמצאים ב־ [עדכון אוטומטי](ops/auto-update.nomen).
 

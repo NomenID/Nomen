@@ -89,7 +89,7 @@ The mount point defaults to `/search` and can be changed in the admin "Endpoints
 You can also use the site API:
 
 ```
-GET /nomen-api?action=query&list=search&srsearch=<keyword>
+GET /nomen-api?action=query&list=search&q=<keyword>
 ```
 
 The results carry an `engine` field that shows which engine answered this time — useful when troubleshooting.

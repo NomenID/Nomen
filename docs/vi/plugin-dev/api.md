@@ -1,6 +1,6 @@
 <h1>API trang web</h1>
 
-`/nomen-api` là giao diện chỉ đọc để các chương trình bên ngoài lấy dữ liệu; tham số theo thông lệ của MediaWiki: `action=query` kèm `meta` / `list` / `titles`. Phần lõi chỉ cung cấp thông tin về trang web; các mô-đun liên quan đến trang do chính plugin Pages đăng ký — các plugin khác cũng có thể gắn mô-đun của mình trong `boot` như vậy.
+`/nomen-api` là giao diện chỉ đọc để các chương trình bên ngoài lấy dữ liệu; tham số theo thông lệ của MediaWiki: `action=query` kèm `meta` / `list` / `titles`. Lõi có mô-đun thông tin trang và phiên bản; mô-đun liên quan đến trang do plugin Pages tự đăng ký — plugin khác cũng có thể gắn mô-đun của mình trong `boot` theo cùng cách.
 
 ## Đăng ký
 
@@ -9,14 +9,17 @@ use Nomen\Src\Api;
 
 public static function boot(): void
 {
-    Api::list('bookmarks', [Modules::class, 'bookmarks'], 'public', 'List bookmarks (limit / offset)');
+    Api::list('bookmarks', [Modules::class, 'bookmarks'], 'public', 'List bookmarks (limit / offset)', [
+        'limit' => 'Maximum results per page (1-50, default 20)',
+        'offset' => 'Number of results to skip',
+    ]);
     Api::prop('bookmark', [Modules::class, 'fields'], 'public', 'Bookmark fields (titles)');
     Api::meta('bookmarks', [Modules::class, 'summary'], 'public', 'Bookmark count for siteinfo');
     Api::action('bookmark-count', [Modules::class, 'count'], 'public', 'Total bookmarks');
 }
 ```
 
-Bốn phương thức đăng ký có chữ ký giống nhau: `(tên, callback, quyền, mô tả)`. Quyền có ba giá trị:
+Bốn phương thức đăng ký có cùng chữ ký: `(name, callback, access, description, parameters)`. `parameters` ánh xạ tên tham số sang mô tả tiếng Anh và xuất hiện nguyên văn trong `action=help`; hãy viết mô tả và thông báo lỗi bằng tiếng Anh — đầu ra API không được dịch. Quyền truy cập có ba giá trị:
 
 | Giá trị | Ai đọc được |
 | --- | --- |
@@ -115,7 +118,7 @@ GET /nomen-api?action=query&meta=bookmarks
 
 ## Tham số
 
-`$params` chứa các tham số truy vấn đã được phân tích: ngoài `action` / `format`, `limit`, `offset` và `titles` cũng được tách sẵn và truyền vào cho bạn — `titles` đến dưới dạng mảng (tách bằng `|`). **Đừng giả định khóa bị bỏ qua là tồn tại**; hãy luôn cung cấp giá trị mặc định.
+`$params` chứa các tham số chuỗi thô đã gộp (`$_GET` + `$_POST`); hãy tự phân tích và giới hạn `limit`, `offset`, v.v. **Đừng giả định các khóa không gửi có tồn tại** — hãy gán giá trị mặc định cho tất cả. Chỉ callback `prop` mới nhận mảng `titles` đã tách (theo `|`). `titles` đến dưới dạng mảng (tách bằng `|`). **Đừng giả định khóa bị bỏ qua là tồn tại**; hãy luôn cung cấp giá trị mặc định.
 
 Tự giới hạn `limit`. Đừng để một yêu cầu đổ ra cả bảng — API là công khai và sẽ bị quét.
 
@@ -146,7 +149,7 @@ Cân nhắc kỹ trước khi đặt endpoint ghi lên `/nomen-api`: công tắc
 
 Trong «Cài đặt» của trang quản trị có `api.nomen_api`, mặc định bật. Khi tắt, toàn bộ `/nomen-api` trả về 404, kể cả các mô-đun bạn đã đăng ký.
 
-`action=help` liệt kê mọi mô-đun hiện đang cài — **hãy viết rõ phần mô tả (tham số thứ tư)**; đó là con đường duy nhất để người khác tìm ra mô-đun của bạn.
+`action=help` liệt kê mọi mô-đun đã cài với mô tả, quyền truy cập và tài liệu tham số — **hãy viết mô tả (đối số thứ tư) và tài liệu tham số (đối số thứ năm) bằng tiếng Anh**; mô tả và thông báo lỗi không đi qua `t()`.
 
 ## Thử nghiệm
 

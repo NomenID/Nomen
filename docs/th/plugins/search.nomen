@@ -32,8 +32,8 @@
 ::table
 | URL | ใช้ทำอะไร |
 | --- | --- |
-| {code}GET /search?q=<词>&page=<页>{/code} | หน้าค้นหา |
-| {code}GET /nomen-api?action=query&list=search&srsearch=<词>{/code} | รูปแบบ API |
+| {code}GET /search?q=<keyword>&page=<page>{/code} | หน้าค้นหา |
+| {code}GET /nomen-api?action=query&list=search&q=<keyword>{/code} | รูปแบบ API |
 ::end
 
 จุดเมาท์เริ่มต้นคือ {code}/search{/code} และสามารถเปลี่ยนได้จาก «จุดเชื่อมต่อ» ในแผงผู้ดูแล
@@ -52,7 +52,7 @@ php bin/nomen plugins search:reindex --fresh
 ::table
 | เอนจิน | พฤติกรรม |
 | --- | --- |
-| {code}db{/code} | {code}LIKE '%词%'{/code} ค้นหาในชื่อและเนื้อหาของ {code}pages{/code} พร้อมดัชนีและการแบ่งหน้า |
+| {code}db{/code} | {code}LIKE '%keyword%'{/code} ค้นหาในชื่อและเนื้อหาของ {code}pages{/code} พร้อมดัชนีและการแบ่งหน้า |
 | {code}meilisearch{/code} | ส่งเอกสารเข้าไป จัดเรียงตามความเกี่ยวข้องของ Meilisearch |
 | {code}opensearch{/code} / {code}elasticsearch{/code} | เหมือนข้างบน ใช้ HTTP API ของแต่ละตัว |
 ::end
@@ -78,6 +78,6 @@ php bin/nomen plugins search:reindex --fresh
 
 ::* [ ] เพิ่มใน {code}enabled{/code} แล้ว
 ::* [ ] ปลั๊กอิน Pages เปิดใช้งานอยู่ด้วย
-::* [ ] {code}/search?q=测试{/code} มีผลลัพธ์
+::* [ ] {code}/search?q=test{/code} มีผลลัพธ์
 ::* [ ] รัน {code}search:reindex{/code} บนเอนจินภายนอกแล้วและจำนวนตรงกัน
 ::* [ ] มีทางเข้าในเมนูนำทาง (ถ้าต้องการ)

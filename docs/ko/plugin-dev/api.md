@@ -1,6 +1,6 @@
 <h1>사이트 API</h1>
 
-`/nomen-api`는 외부 프로그램이 데이터를 가져오는 읽기 전용 인터페이스이며, 매개변수는 MediaWiki 관례를 따릅니다: `action=query`에 `meta` / `list` / `titles`를 붙입니다. 코어는 사이트 정보만 제공하고, 페이지 관련 모듈은 Pages 플러그인이 스스로 등록합니다——다른 플러그인도 `boot`에서 자신의 모듈을 등록할 수 있습니다.
+`/nomen-api`는 외부 프로그램이 데이터를 가져오는 읽기 전용 인터페이스이며, 매개변수는 MediaWiki 관례를 따릅니다: `action=query`에 `meta` / `list` / `titles`를 붙입니다. 코어에는 사이트 정보와 버전 모듈이 있고, 페이지 관련 모듈은 Pages 플러그인이 직접 등록합니다. 다른 플러그인도 같은 방식으로 `boot`에서 자신의 모듈을 붙일 수 있습니다.
 
 ## 등록
 
@@ -9,14 +9,17 @@ use Nomen\Src\Api;
 
 public static function boot(): void
 {
-    Api::list('bookmarks', [Modules::class, 'bookmarks'], 'public', 'List bookmarks (limit / offset)');
+    Api::list('bookmarks', [Modules::class, 'bookmarks'], 'public', 'List bookmarks (limit / offset)', [
+        'limit' => 'Maximum results per page (1-50, default 20)',
+        'offset' => 'Number of results to skip',
+    ]);
     Api::prop('bookmark', [Modules::class, 'fields'], 'public', 'Bookmark fields (titles)');
     Api::meta('bookmarks', [Modules::class, 'summary'], 'public', 'Bookmark count for siteinfo');
     Api::action('bookmark-count', [Modules::class, 'count'], 'public', 'Total bookmarks');
 }
 ```
 
-네 가지 등록 메서드의 시그니처는 동일합니다: `(이름, 콜백, 권한, 설명)`. 권한에는 세 가지 값이 있습니다:
+네 등록 메서드는 시그니처가 같습니다: `(name, callback, access, description, parameters)`. `parameters`는 매개변수 이름을 영어 설명에 맞추며 `action=help`에 그대로 나옵니다. 설명과 오류 메시지는 영어로 쓰세요 — API 출력은 번역되지 않습니다. 권한에는 세 가지 값이 있습니다:
 
 | 값 | 누가 읽을 수 있는가 |
 | --- | --- |
@@ -115,7 +118,7 @@ GET /nomen-api?action=query&meta=bookmarks
 
 ## 매개변수
 
-`$params`는 파싱된 쿼리 매개변수입니다: `action` / `format` 외에도 `limit`, `offset`, `titles` 등이 분해되어 전달됩니다. `titles`는 배열입니다(`|`로 구분됨). **전달되지 않은 키가 있다고 가정하지 마세요**, 모두 기본값을 주세요.
+`$params`에는 합쳐진 원본 문자열 매개변수(`$_GET` + `$_POST`)가 들어 있습니다. `limit`, `offset` 등은 직접 파싱하고 범위를 제한하세요. **보내지 않은 키가 있다고 가정하지 마세요** — 모두 기본값을 주세요. `prop` 콜백만이 나뉜 `titles` 배열(`|` 기준)을 첫 인자로 받습니다.
 
 `limit`는 스스로 상한을 걸어두세요. 한 번의 요청으로 테이블 전체를 끌어내지 마세요——API는 공개되어 있어 스캔당합니다.
 
@@ -146,7 +149,7 @@ Api::error(400, 'badvalue', 'limit must be between 1 and 50');
 
 관리자 패널의 「설정」에 `api.nomen_api`가 있으며 기본으로 켜져 있습니다. 끄면 `/nomen-api` 전체가 404를 반환합니다, 등록한 모듈을 포함해서요.
 
-`action=help`는 현재 설치된 모든 모듈을 나열합니다——**설명문(네 번째 매개변수)을 명확히 쓰세요**, 그게 다른 사람이 당신의 모듈을 발견하는 유일한 경로입니다.
+`action=help`는 설치된 모든 모듈을 설명, 접근 권한, 매개변수 설명과 함께 보여 줍니다. **설명(네 번째 인자)과 매개변수 설명(다섯 번째 인자)을 영어로 쓰세요**; 설명과 오류 메시지는 `t()`를 거치지 않습니다.
 
 ## 시도해 보기
 

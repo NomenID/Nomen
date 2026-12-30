@@ -1,12 +1,12 @@
 <h1>Site API</h1>
 
 {code}/nomen-api{/code} is a read-only endpoint that lets programs read data, following MediaWiki conventions: {code}action=query{/code} plus {code}meta{/code} / {code}list{/code} / {code}titles{/code}.
-It always returns JSON in a fixed shape {code}{...}{/code} and does not negotiate with the request headers.
+It always returns JSON in a fixed shape {code}{...}{/code} and does not negotiate with the request headers. Descriptions in the help output, module descriptions, and error messages are always in English, regardless of the site language.
 
 :: Basic usage
 
 ::code bash
-# List all modules
+# List all modules and parameters
 curl -s 'https://your-site.example/nomen-api?action=help'
 
 # Site information
@@ -17,6 +17,9 @@ curl -s 'https://your-site.example/nomen-api?action=query&list=allpages&limit=20
 
 # Fetch page content
 curl -s 'https://your-site.example/nomen-api?action=query&titles=start&prop=content'
+
+# Fetch page history
+curl -s 'https://your-site.example/nomen-api?action=query&titles=start&prop=revisions&limit=10'
 ::end
 
 ::table
@@ -29,26 +32,37 @@ curl -s 'https://your-site.example/nomen-api?action=query&titles=start&prop=cont
 | {code}titles{/code} / {code}prop{/code} | fetch fields by title; multiple values separated by {code}|{/code} |
 ::end
 
+{code}action=help{/code} lists each module's access level, description, and parameters; see each module's entry for how its parameters work.
+
 {b}Array parameters are dropped{/b} (things like {code}?x[]=1{/code}); every value is treated as a string.
 
-:: Core modules
+:: Modules
 
 ::table
 | Module | Shape | Content |
 | --- | --- | --- |
-| {code}meta=siteinfo{/code} | query | site name, address, language, version, skin, plugin list |
-| {code}meta=version{/code} | query | program version, PHP version, database type |
+| {code}meta=siteinfo{/code} | query | site name, address, language, version, logo |
+| {code}meta=version{/code} | query | program version ({code}product{/code} / {code}version{/code} / {code}url{/code}) |
 | {code}list=allpages{/code} | query | published Pages pages (requires the Pages plugin) |
+| {code}list=search{/code} | query | search published pages (requires the Search plugin) |
 | {code}prop=info{/code} | titles | page metadata |
-| {code}prop=content{/code} | titles | page content (Markdown) |
+| {code}prop=content{/code} | titles | page body with {code}contentmodel{/code} ({code}markdown{/code} or {code}nomencode{/code}) |
+| {code}prop=revisions{/code} | titles | page history (requires the Pages plugin) |
 ::end
 
-{code}allpages{/code} / {code}info{/code} / {code}content{/code} are registered by the Pages plugin; without Pages those three don't exist.
+{code}allpages{/code} / {code}info{/code} / {code}content{/code} / {code}revisions{/code} are registered by the Pages plugin; {code}search{/code} is registered by the Search plugin. Without a plugin, its modules don't exist.
+{code}siprop{/code} on {code}meta=siteinfo{/code} accepts {code}general{/code} / {code}extensions{/code} / {code}skins{/code} / {code}rights{/code}; {code}rights{/code} also returns {code}groups{/code}.
+
+:: Page fields
+
+Each page entry from {code}allpages{/code} and {code}info{/code} contains {code}slug{/code}, {code}title{/code}, {code}summary{/code}, {code}url{/code}, {code}status{/code}, {code}sort_order{/code}, {code}created_at{/code}, and {code}updated_at{/code}.
+{code}prop=content{/code} returns {code}content{/code} and {code}contentmodel{/code}; {code}prop=revisions{/code} returns revisions newest first, and {code}content=1{/code} adds each revision's body and content model.
+Whether page history is public follows the Pages {code}history{/code} setting: when it is not public, non-admins get 403, and non-editors only see approved revisions.
 
 :: Rate limit and permissions
 
 ::* {b}Site-wide 120 requests / minute / IP{/b}; over the limit returns 429 + {code}Retry-After{/code}.
-::* Modules have two permission levels: {code}public{/code} (anonymous) and {code}admin{/code} (an admin session, or an admin's OAuth Bearer token).
+::* Access can be {code}public{/code} (anonymous), {code}admin{/code} (an administrator session, or an admin's OAuth Bearer token), or an ability name such as {code}users.manage{/code} (the account behind the session or OAuth token must hold that ability).
 ::* A plugin module with a wrong permission name {b}returns 500 outright{/b}; it never defaults to allow.
 
 :: Master toggle
@@ -63,14 +77,20 @@ If the site has external programs talking to this endpoint, confirm with them be
 {"error": {"code": "nosuchaction", "info": "Unknown action: foo"}}
 ::end
 
+{code}info{/code} is always in English.
+
 ::table
 | code | Meaning |
 | --- | --- |
 | {code}badvalue{/code} | invalid parameter (for example {code}format=xml{/code}) |
+| {code}missingparam{/code} | a required parameter is missing |
 | {code}nosuchaction{/code} | no such action |
+| {code}unknownmodule{/code} | no such meta / list / prop module |
+| {code}toomanyvalues{/code} | too many titles in one request |
 | {code}ratelimited{/code} | rate limit triggered |
 | {code}api-disabled{/code} | master toggle off |
-| {code}permissiondenied{/code} | admin required |
+| {code}permissiondenied{/code} | not enough permission |
+| {code}internalerror{/code} | a plugin wrote a wrong permission name or access level |
 ::end
 
 :: Adding your own modules
@@ -102,19 +122,30 @@ The release source returns:
 
 ::code json
 {
-  "product": "Nomen",
-  "version": "1.7.1",
-  "priority": "normal",
-  "released_at": "2026-11-20T00:00:00Z",
-  "download": "https://dl.caellab.com/file/nomen/nomen-1.7.1.zip",
-  "sha256": "<64 hex>",
-  "min_php": "8.1",
-  "min_supported": "1.7.0",
-  "notes": "https://nomenid.org/w/changelog"
+  "releases": [
+    {
+      "version": "1.20.3",
+      "branch": "1.20",
+      "priority": "security",
+      "released_at": "2026-12-19T23:35:32Z",
+      "download": "https://dl.caellab.com/file/nomen/nomen-1.20.3.zip",
+      "sha256": "<64 hex>",
+      "min_php": "8.1",
+      "notes": "https://nomenid.org/w/version/1.20.3",
+      "min_supported": "1.11.0"
+    }
+  ],
+  "support": {
+    "1.20": {
+      "status": "active",
+      "active_until": "2027-01-14",
+      "security_until": "2027-06-14"
+    }
+  }
 }
 ::end
 
-{code}priority{/code} is one of {code}security{/code} / {code}critical{/code} / {code}normal{/code} / {code}feature{/code}. The auto-update rules are in
+{code}releases{/code} is ordered newest first; {code}support{/code} is keyed by minor version line. {code}priority{/code} is one of {code}security{/code} / {code}critical{/code} / {code}normal{/code} / {code}feature{/code}. The auto-update rules are in
 {link:ops/auto-update.nomen|auto-update}.
 
 :: Pitfalls
@@ -126,7 +157,7 @@ The release source returns:
 
 :: Checklist
 
-::* [ ] {code}action=help{/code} lists the modules
+::* [ ] {code}action=help{/code} lists the modules and their parameters
 ::* [ ] External programs use {code}/nomen-api{/code} instead of reading the database directly
 ::* [ ] The rate limit is enough (120/minute/IP)
 ::* [ ] Communicated before turning off the master toggle

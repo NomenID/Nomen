@@ -96,7 +96,7 @@ Le point de montage est {code}/search{/code} par défaut et se modifie dans les 
 Vous pouvez aussi utiliser l'API du site :
 
 ::code
-GET /nomen-api?action=query&list=search&srsearch=<mot-clé>
+GET /nomen-api?action=query&list=search&q=<mot-clé>
 ::end
 
 Les résultats portent un champ {code}engine{/code} qui indique quel backend a répondu cette fois — utile pour résoudre les problèmes.

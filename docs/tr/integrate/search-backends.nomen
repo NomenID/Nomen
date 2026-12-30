@@ -100,7 +100,7 @@ Bağlama noktası varsayılan olarak {code}/search{/code}; yönetim panelinde "E
 Site API'sini de kullanabilirsiniz:
 
 ::code
-GET /nomen-api?action=query&list=search&srsearch=<anahtar-kelime>
+GET /nomen-api?action=query&list=search&q=<anahtar-kelime>
 ::end
 
 Dönen sonuçta {code}engine{/code} alanı bulunur; bu kez hangi motorun yanıt verdiğini gösterir, sorun giderirken işe yarar.

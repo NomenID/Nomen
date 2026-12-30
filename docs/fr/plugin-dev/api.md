@@ -1,6 +1,6 @@
 <h1>API du site</h1>
 
-`/nomen-api` est une interface en lecture seule permettant à des programmes externes de récupérer des données ; les paramètres suivent la convention de MediaWiki : `action=query` plus `meta` / `list` / `titles`. Le cœur ne fournit que des informations sur le site ; les modules liés aux pages sont enregistrés par le plugin Pages lui-même — les autres plugins peuvent aussi brancher leurs propres modules dans `boot`.
+`/nomen-api` est une interface en lecture seule permettant à des programmes externes de récupérer des données ; les paramètres suivent la convention de MediaWiki : `action=query` plus `meta` / `list` / `titles`. Le cœur fournit les modules informations du site et version ; les modules liés aux pages sont enregistrés par le plugin Pages — les autres plugins peuvent de la même façon attacher leurs modules dans `boot`.
 
 ## Enregistrement
 
@@ -9,14 +9,17 @@ use Nomen\Src\Api;
 
 public static function boot(): void
 {
-    Api::list('bookmarks', [Modules::class, 'bookmarks'], 'public', 'List bookmarks (limit / offset)');
+    Api::list('bookmarks', [Modules::class, 'bookmarks'], 'public', 'List bookmarks (limit / offset)', [
+        'limit' => 'Maximum results per page (1-50, default 20)',
+        'offset' => 'Number of results to skip',
+    ]);
     Api::prop('bookmark', [Modules::class, 'fields'], 'public', 'Bookmark fields (titles)');
     Api::meta('bookmarks', [Modules::class, 'summary'], 'public', 'Bookmark count for siteinfo');
     Api::action('bookmark-count', [Modules::class, 'count'], 'public', 'Total bookmarks');
 }
 ```
 
-Les quatre méthodes d'enregistrement ont la même signature : `(nom, callback, permission, description)`. La permission a trois valeurs :
+Les quatre méthodes d'enregistrement partagent la même signature : `(name, callback, access, description, parameters)`. `parameters` associe un nom de paramètre à une description en anglais et apparaît tel quel dans `action=help` ; rédigez descriptions et messages d'erreur en anglais — la sortie de l'API n'est pas traduite. L'accès a trois valeurs :
 
 | Valeur | Qui peut lire |
 | --- | --- |
@@ -115,7 +118,7 @@ Fusionné dans le même niveau de `query`, convient aux « petites statistiques 
 
 ## Paramètres
 
-`$params` sont les paramètres de requête déjà analysés : outre `action` / `format`, `limit`, `offset`, `titles`, etc. sont déjà décomposés avant d'être transmis ; `titles` est un tableau (séparé par `|`). **Ne supposez pas l'existence des clés non transmises** ; donnez une valeur par défaut à toutes.
+`$params` contient les paramètres bruts fusionnés (`$_GET` + `$_POST`) ; analysez et bornez vous-même `limit`, `offset`, etc. **Ne supposez pas que les clés absentes existent** — donnez-leur toutes une valeur par défaut. Seul un rappel `prop` reçoit le tableau `titles` découpé (sur `|`).
 
 Limitez vous-même `limit`. Ne laissez pas une seule requête tirer toute la table — l'API est publique, elle sera sondée.
 
@@ -146,7 +149,7 @@ Placer une interface d'écriture sur `/nomen-api` demande réflexion : son inter
 
 Dans « Paramètres » de l'administration se trouve `api.nomen_api`, activé par défaut. Une fois coupé, tout `/nomen-api` répond 404, y compris les modules que vous avez enregistrés.
 
-`action=help` liste tous les modules actuellement installés — **écrivez bien le texte de description (le quatrième argument)**, c'est le seul moyen pour les autres de découvrir votre module.
+`action=help` liste chaque module installé avec sa description, son accès et la documentation de ses paramètres — **rédigez la description (quatrième argument) et la documentation des paramètres (cinquième argument) en anglais** ; descriptions et messages d'erreur ne passent pas par `t()`.
 
 ## Essayer
 

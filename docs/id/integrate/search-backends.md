@@ -89,7 +89,7 @@ Titik pasang bawaan adalah `/search` dan bisa diubah di "Titik koneksi" area adm
 Anda juga bisa memakai API situs:
 
 ```
-GET /nomen-api?action=query&list=search&srsearch=<kata-kunci>
+GET /nomen-api?action=query&list=search&q=<kata-kunci>
 ```
 
 Hasilnya membawa kolom `engine` yang menunjukkan backend mana yang menjawab kali ini — berguna saat memecahkan masalah.

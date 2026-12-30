@@ -1,6 +1,6 @@
 <h1>站點 API</h1>
 
-`/nomen-api` 是給外部程式拉資料的唯讀介面，參數照 MediaWiki 的習慣：`action=query` 加 `meta` / `list` / `titles`。 核心只提供站點資訊，頁面相關的模組由 Pages 外掛自己註冊——別的外掛同樣可以在 `boot` 裡掛上自己的模組。
+`/nomen-api` 是給外部程式拉資料的唯讀介面，參數照 MediaWiki 的習慣：`action=query` 加 `meta` / `list` / `titles`。 核心自帶站點資訊和版本兩個模組，頁面相關的模組由 Pages 外掛自己註冊——別的外掛同樣可以在 `boot` 裡掛自己的模組。
 
 ## 註冊
 
@@ -9,14 +9,17 @@ use Nomen\Src\Api;
 
 public static function boot(): void
 {
-    Api::list('bookmarks', [Modules::class, 'bookmarks'], 'public', 'List bookmarks (limit / offset)');
+    Api::list('bookmarks', [Modules::class, 'bookmarks'], 'public', 'List bookmarks (limit / offset)', [
+        'limit' => 'Maximum results per page (1-50, default 20)',
+        'offset' => 'Number of results to skip',
+    ]);
     Api::prop('bookmark', [Modules::class, 'fields'], 'public', 'Bookmark fields (titles)');
     Api::meta('bookmarks', [Modules::class, 'summary'], 'public', 'Bookmark count for siteinfo');
     Api::action('bookmark-count', [Modules::class, 'count'], 'public', 'Total bookmarks');
 }
 ```
 
-四個註冊方法簽名一樣：`(名字, 回呼, 權限, 說明)`。權限有三個值：
+四個註冊方法簽名一樣：`(name, callback, access, description, parameters)`。`parameters` 是「參數名 =\> 英文說明」的陣列，會原樣出現在 `action=help` 裡；說明和錯誤訊息都用英文寫——API 的輸出固定英文，不跟著站點語言翻譯。權限有三個值：
 
 | 值 | 誰能讀 |
 | --- | --- |
@@ -115,7 +118,7 @@ GET /nomen-api?action=query&meta=bookmarks
 
 ## 參數
 
-`$params` 是解析過的查詢參數：除了 `action` / `format`，`limit`、`offset`、`titles` 這些都會被拆好傳進來， `titles` 是陣列（用 `|` 分隔的）。**沒傳的鍵不要假設存在**，都給預設值。
+`$params` 是合併後的原始字串參數（`$_GET` + `$_POST`）；`limit`、`offset` 這些要自己解析、自己夾範圍。**沒傳的鍵不要假設存在**，都給預設值。`prop` 回呼的第一個參數才是拆好的 `titles` 陣列（用 `|` 分隔）。 `titles` 是陣列（用 `|` 分隔的）。**沒傳的鍵不要假設存在**，都給預設值。
 
 `limit` 自己夾上限。別讓一次請求把整張表拉出來——API 是公開的，會被掃描。
 
@@ -146,7 +149,7 @@ Api::error(400, 'badvalue', 'limit must be between 1 and 50');
 
 後台「設定」裡有 `api.nomen_api`，預設開。關掉後整個 `/nomen-api` 回傳 404，包括你註冊的模組。
 
-`action=help` 會列出目前裝著的全部模組——**說明文字（第四個參數）寫清楚一點**，那是別人發現你模組的唯一途徑。
+`action=help` 會列出當前裝著的全部模組的說明、權限和參數說明——**說明（第四個參數）和參數說明（第五個參數）都用英文寫清楚**，那是別人發現你模組的途徑；說明和錯誤訊息不要走 `t()`。
 
 ## 試試
 

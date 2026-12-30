@@ -32,8 +32,8 @@ Harici bir motora geçmenin tam yapılandırması için bkz. {link:../integrate/
 ::table
 | Adres | Ne işe yarar |
 | --- | --- |
-| {code}GET /search?q=<词>&page=<页>{/code} | Arama sayfası |
-| {code}GET /nomen-api?action=query&list=search&srsearch=<词>{/code} | API biçimi |
+| {code}GET /search?q=<keyword>&page=<page>{/code} | Arama sayfası |
+| {code}GET /nomen-api?action=query&list=search&q=<keyword>{/code} | API biçimi |
 ::end
 
 Bağlama noktası varsayılan olarak {code}/search{/code}'tir; yönetim panelindeki «Uç noktalar» bölümünden değiştirilebilir.
@@ -52,7 +52,7 @@ Motor {code}db{/code} iken bu komut hiçbir şey yapmaz (veritabanının dizin o
 ::table
 | Motor | Davranış |
 | --- | --- |
-| {code}db{/code} | {code}LIKE '%词%'{/code} ile {code}pages{/code} başlıklarını ve gövdesini arar; dizinli ve sayfalı |
+| {code}db{/code} | {code}LIKE '%keyword%'{/code} ile {code}pages{/code} başlıklarını ve gövdesini arar; dizinli ve sayfalı |
 | {code}meilisearch{/code} | Belgeleri içeri gönderir; Meilisearch'ün ilgililik sıralamasını kullanır |
 | {code}opensearch{/code} / {code}elasticsearch{/code} | Aynı şekilde, kendi HTTP API'lerini kullanır |
 ::end
@@ -78,6 +78,6 @@ değişikliği yansıtır. {code}0{/code} değeri önbelleği kapatır.
 
 ::* [ ] {code}enabled{/code} listesine eklendi
 ::* [ ] Pages eklentisi de etkin durumda
-::* [ ] {code}/search?q=测试{/code} sonuç veriyor
+::* [ ] {code}/search?q=test{/code} sonuç veriyor
 ::* [ ] Harici motorda {code}search:reindex{/code} çalıştırıldı ve sayılar uyuşuyor
 ::* [ ] Gezinmede bir giriş var (istiyorsanız)

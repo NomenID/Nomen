@@ -14,43 +14,43 @@ use Nomen\Src\Api\Core;
 /**
  * 站点 API（/nomen-api）：action=query&meta=siteinfo&format=json。
  *
- * 插件在 boot() 里用 action() / meta() / list() / prop() 挂模块。
- * 权限只有两级：public 匿名可读，admin 需要管理员会话或管理员 OAuth Bearer token。
+ * 插件在 boot() 里用 action() / meta() / list() / prop() 挂模块；description 和 parameters 用英文，
+ * 会出现在 action=help 里。权限写 public、admin 或能力名（如 users.manage），会话和 OAuth 令牌都按能力判。
  * 总开关在后台设置里（site_settings.api.nomen_api），关掉后整个入口回 404。
  */
 final class Api
 {
-    /** @var array<string, array{handler: callable, access: string, description: string}> */
+    /** @var array<string, array{handler: callable, access: string, description: string, parameters: array<string, string>}> */
     private static array $actions = [];
-    /** @var array<string, array{handler: callable, access: string, description: string}> */
+    /** @var array<string, array{handler: callable, access: string, description: string, parameters: array<string, string>}> */
     private static array $meta = [];
-    /** @var array<string, array{handler: callable, access: string, description: string}> */
+    /** @var array<string, array{handler: callable, access: string, description: string, parameters: array<string, string>}> */
     private static array $lists = [];
-    /** @var array<string, array{handler: callable, access: string, description: string}> */
+    /** @var array<string, array{handler: callable, access: string, description: string, parameters: array<string, string>}> */
     private static array $props = [];
 
     private static ?bool $admin = null;
 
-    public static function action(string $name, callable $handler, string $access = 'public', string $description = ''): void
+    public static function action(string $name, callable $handler, string $access = 'public', string $description = '', array $parameters = []): void
     {
-        self::$actions[$name] = ['handler' => $handler, 'access' => $access, 'description' => $description];
+        self::$actions[$name] = ['handler' => $handler, 'access' => $access, 'description' => $description, 'parameters' => $parameters];
     }
 
-    public static function meta(string $name, callable $handler, string $access = 'public', string $description = ''): void
+    public static function meta(string $name, callable $handler, string $access = 'public', string $description = '', array $parameters = []): void
     {
-        self::$meta[$name] = ['handler' => $handler, 'access' => $access, 'description' => $description];
+        self::$meta[$name] = ['handler' => $handler, 'access' => $access, 'description' => $description, 'parameters' => $parameters];
     }
 
     /** list 回调收完整参数，返回数组会被并进 query（带 continue 键的话提到顶层） */
-    public static function list(string $name, callable $handler, string $access = 'public', string $description = ''): void
+    public static function list(string $name, callable $handler, string $access = 'public', string $description = '', array $parameters = []): void
     {
-        self::$lists[$name] = ['handler' => $handler, 'access' => $access, 'description' => $description];
+        self::$lists[$name] = ['handler' => $handler, 'access' => $access, 'description' => $description, 'parameters' => $parameters];
     }
 
     /** prop 回调是 fn(array $titles, array $params): array，返回 slug => 字段 */
-    public static function prop(string $name, callable $handler, string $access = 'public', string $description = ''): void
+    public static function prop(string $name, callable $handler, string $access = 'public', string $description = '', array $parameters = []): void
     {
-        self::$props[$name] = ['handler' => $handler, 'access' => $access, 'description' => $description];
+        self::$props[$name] = ['handler' => $handler, 'access' => $access, 'description' => $description, 'parameters' => $parameters];
     }
 
     public static function enabled(): bool
@@ -63,7 +63,7 @@ final class Api
         self::registerCore();
 
         if (!self::enabled()) {
-            self::error(404, 'api-disabled', t('The site API is disabled on this site.'));
+            self::error(404, 'api-disabled', 'The site API is disabled on this site.');
         }
 
         $ip = $_SERVER['REMOTE_ADDR'] ?? '0.0.0.0';
@@ -72,7 +72,7 @@ final class Api
         $rate = RateLimiter::check($rateKey, 120, 60);
         if (!$rate['allowed']) {
             header('Retry-After: ' . $rate['retry_after']);
-            self::error(429, 'ratelimited', t('Too many requests. Try again later.'));
+            self::error(429, 'ratelimited', 'Too many requests. Try again later.');
         }
 
         // 数组参数（?x[]=1）直接丢掉，后面都按字符串处理
@@ -107,7 +107,7 @@ final class Api
     public static function requireAdmin(): void
     {
         if (!self::isAdmin()) {
-            self::error(403, 'permissiondenied', t('This module requires an administrator.'));
+            self::error(403, 'permissiondenied', 'This module requires an administrator.');
         }
     }
 
@@ -160,12 +160,16 @@ final class Api
             'siteinfo' => [
                 'handler' => [Core::class, 'siteinfo'],
                 'access' => 'public',
-                'description' => '站点信息（siprop=general|extensions|skins|rights）',
+                'description' => 'Site information (siprop=general|extensions|skins|rights)',
+                'parameters' => [
+                    'siprop' => 'Pipe-separated list of properties: general, extensions, skins, rights (default: general)',
+                ],
             ],
             'version' => [
                 'handler' => [Core::class, 'version'],
                 'access' => 'public',
-                'description' => 'Nomen 版本号',
+                'description' => 'Nomen version',
+                'parameters' => [],
             ],
         ] + self::$meta;
     }
@@ -257,7 +261,7 @@ final class Api
     {
         $raw = trim((string)($params['titles'] ?? ''));
         if ($raw === '') {
-            self::error(400, 'missingparam', t('The titles parameter is required when prop= is used.'));
+            self::error(400, 'missingparam', 'The titles parameter is required when prop= is used.');
         }
 
         $titles = [];
@@ -289,7 +293,7 @@ final class Api
         // 能力名（如 'users.manage'）：会话和 OAuth 令牌都按能力判
         if (preg_match('/^[a-z][a-z0-9.]*$/', $access)) {
             if (!self::userCan($access)) {
-                self::error(403, 'permissiondenied', t('You do not have permission to use this module.'));
+                self::error(403, 'permissiondenied', 'You do not have permission to use this module.');
             }
             return;
         }
@@ -361,6 +365,7 @@ final class Api
 
     private static function help(): array
     {
+        self::registerCore();
         $config = require dirname(__DIR__) . '/config/app.php';
 
         return [
@@ -369,14 +374,27 @@ final class Api
             'endpoint' => rtrim((string)Brand::get('base_url'), '/') . '/nomen-api',
             'format' => 'json',
             'formatversion' => 2,
-            'actions' => [
-                'help' => ['description' => '显示这份帮助', 'access' => 'public'],
-                'query' => ['description' => '读取数据（meta / list / prop）', 'access' => 'public'],
-            ] + self::describe(self::$actions),
+            'actions' => (object)([
+                'help' => [
+                    'description' => 'Show this help',
+                    'access' => 'public',
+                    'parameters' => (object)[],
+                ],
+                'query' => [
+                    'description' => 'Read data (meta / list / prop)',
+                    'access' => 'public',
+                    'parameters' => (object)[
+                        'meta' => 'Site-level modules, pipe-separated',
+                        'list' => 'List modules, pipe-separated',
+                        'prop' => 'Page field modules, pipe-separated; requires titles',
+                        'titles' => 'Page slugs, pipe-separated (at most 50)',
+                    ],
+                ],
+            ] + self::describe(self::$actions)),
             'query' => [
-                'meta' => self::describe(self::$meta),
-                'list' => self::describe(self::$lists),
-                'prop' => self::describe(self::$props),
+                'meta' => (object)self::describe(self::$meta),
+                'list' => (object)self::describe(self::$lists),
+                'prop' => (object)self::describe(self::$props),
             ],
         ];
     }
@@ -385,7 +403,11 @@ final class Api
     {
         $out = [];
         foreach ($modules as $name => $module) {
-            $out[$name] = ['description' => $module['description'], 'access' => $module['access']];
+            $out[$name] = [
+                'description' => $module['description'],
+                'access' => $module['access'],
+                'parameters' => (object)$module['parameters'],
+            ];
         }
         ksort($out);
 

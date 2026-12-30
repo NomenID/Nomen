@@ -1,17 +1,17 @@
 <h1>সাইট API</h1>
 
-`/nomen-api` একটি শুধু-পঠনযোগ্য ইন্টারফেস, যার মাধ্যমে প্রোগ্রামগুলো ডেটা পড়ে; প্যারামিটারগুলো MediaWiki-এর রীতি অনুসরণ করে: `action=query` এর সাথে `meta` / `list` / `titles`। উত্তর সবসময় JSON হয়, নির্দিষ্ট আকারে `{...}`; অনুরোধের হেডারের সাথে কোনো আলোচনা হয় না।
+`/nomen-api` একটি শুধু-পঠনযোগ্য ইন্টারফেস, যার মাধ্যমে প্রোগ্রামগুলো ডেটা পড়ে; প্যারামিটারগুলো MediaWiki-এর রীতি অনুসরণ করে: `action=query` এর সাথে `meta` / `list` / `titles`। উত্তর সবসময় JSON হয়, নির্দিষ্ট আকারে `{...}`; অনুরোধের হেডারের সাথে কোনো আলোচনা হয় না। সাহায্যের বর্ণনা, মডিউলের বর্ণনা এবং ত্রুটির বার্তা সবসময় ইংরেজিতে থাকে, সাইটের ভাষা যাই হোক।
 
 ## মৌলিক ব্যবহার
 
 ```bash
-curl -s 'https://你的站点/nomen-api?action=help'
+curl -s 'https://your-site.example/nomen-api?action=help'
 
-curl -s 'https://你的站点/nomen-api?action=query&meta=siteinfo'
+curl -s 'https://your-site.example/nomen-api?action=query&meta=siteinfo'
 
-curl -s 'https://你的站点/nomen-api?action=query&list=allpages&limit=20'
+curl -s 'https://your-site.example/nomen-api?action=query&list=allpages&limit=20'
 
-curl -s 'https://你的站点/nomen-api?action=query&titles=start&prop=content'
+curl -s 'https://your-site.example/nomen-api?action=query&titles=start&prop=content'
 ```
 
 | প্যারামিটার | বিবরণ |
@@ -28,18 +28,22 @@ curl -s 'https://你的站点/nomen-api?action=query&titles=start&prop=content'
 
 | মডিউল | রূপ | বিষয়বস্তু |
 | --- | --- | --- |
-| `meta=siteinfo` | query | সাইটের নাম, ঠিকানা, ভাষা, সংস্করণ, স্কিন, প্লাগইন তালিকা |
-| `meta=version` | query | প্রোগ্রাম সংস্করণ, PHP সংস্করণ, ডেটাবেসের ধরন |
+| `meta=siteinfo` | query | সাইটের নাম, ঠিকানা, ভাষা, সংস্করণ, লোগো |
+| `meta=version` | query | প্রোগ্রামের সংস্করণ (`product` / `version` / `url`) |
 | `list=allpages` | query | প্রকাশিত Pages পৃষ্ঠা (Pages প্লাগইন প্রয়োজন) |
+| `list=search` | query | প্রকাশিত পৃষ্ঠা খুঁজুন (Search প্লাগইন প্রয়োজন) |
 | `prop=info` | titles | পৃষ্ঠার মেটা তথ্য |
-| `prop=content` | titles | পৃষ্ঠার মূল লেখা (Markdown) |
+| `prop=content` | titles | পৃষ্ঠার মূল লেখা, সাথে `contentmodel` (`markdown` বা `nomencode`) |
+| `prop=revisions` | titles | পৃষ্ঠার ইতিহাস (Pages প্লাগইন প্রয়োজন) |
 
-`allpages` / `info` / `content` নিবন্ধিত করে Pages প্লাগইন; Pages ছাড়া এই তিনটি থাকে না।
+`allpages` / `info` / `content` / `revisions` Pages প্লাগইন নিবন্ধন করে, `search` Search প্লাগইন; সংশ্লিষ্ট প্লাগইন না থাকলে তার মডিউলগুলো থাকে না। `meta=siteinfo`-এর `siprop` নেয় `general` / `extensions` / `skins` / `rights`; `rights` `groups`-ও দেয়।
+
+`allpages` ও `info`-এর প্রতিটি পৃষ্ঠা এন্ট্রিতে থাকে `slug`, `title`, `summary`, `url`, `status`, `sort_order`, `created_at`, `updated_at`। `prop=revisions` নতুন থেকে পুরনো ক্রমে সংস্করণ দেয়; `content=1` দিলে প্রতিটি সংস্করণের লেখা ও ফরম্যাট যোগ হয়। ইতিহাস প্রকাশ্য কি না তা Pages-এর `history` সেটিং অনুসরণ করে।
 
 ## রেট সীমা ও অনুমতি
 
 - **পুরো সাইটে প্রতি মিনিটে প্রতি IP-এর জন্য 120টি অনুরোধ**; তার বেশি হলে 429 + `Retry-After`।
-- মডিউলের অনুমতির দুটি স্তর: `public` (বেনামি) এবং `admin` (অ্যাডমিন সেশন, বা অ্যাডমিনের OAuth Bearer টোকেন)।
+- অ্যাক্সেস হতে পারে `public` (যে কেউ), `admin` (অ্যাডমিন সেশন বা অ্যাডমিন OAuth Bearer টোকেন), বা `users.manage`-এর মতো একটি ক্ষমতার নাম (সেশন বা OAuth টোকেনের অ্যাকাউন্টের সেই ক্ষমতা থাকতে হবে)।
 - ভুল বানানে লেখা অনুমতি-নামের প্লাগইন মডিউল **সরাসরি 500** দেয়; ডিফল্টভাবে পাস হয় না।
 
 ## মূল টগল
@@ -57,10 +61,14 @@ curl -s 'https://你的站点/nomen-api?action=query&titles=start&prop=content'
 | code | অর্থ |
 | --- | --- |
 | `badvalue` | অবৈধ প্যারামিটার (যেমন `format=xml`) |
-| `nosuchaction` | এমন কোনো action নেই |
-| `ratelimited` | রেট সীমা সক্রিয় হয়েছে |
-| `api-disabled` | মূল টগল বন্ধ আছে |
-| `permissiondenied` | অ্যাডমিন প্রয়োজন |
+| `missingparam` | প্রয়োজনীয় প্যারামিটার নেই |
+| `nosuchaction` | এমন action নেই |
+| `unknownmodule` | এমন meta / list / prop মডিউল নেই |
+| `toomanyvalues` | এক অনুরোধে অনেক বেশি শিরোনাম |
+| `ratelimited` | রেট সীমায় পৌঁছেছে |
+| `api-disabled` | মাস্টার সুইচ বন্ধ |
+| `permissiondenied` | যথেষ্ট অনুমতি নেই |
+| `internalerror` | প্লাগইন ভুল অনুমতির নাম বা অ্যাক্সেস স্তর লিখেছে |
 
 ## নিজের মডিউল যোগ করা
 
@@ -89,17 +97,30 @@ curl -s 'https://你的站点/nomen-api?action=query&titles=start&prop=content'
 
 ```json
 {
-  "product": "Nomen",
-  "version": "1.7.1",
-  "priority": "normal",
-  "released_at": "2026-11-20T00:00:00Z",
-  "download": "https://dl.caellab.com/file/nomen/nomen-1.7.1.zip",
-  "sha256": "<64 位>",
-  "min_php": "8.1",
-  "min_supported": "1.7.0",
-  "notes": "https://nomenid.org/w/changelog"
+  "releases": [
+    {
+      "version": "1.20.3",
+      "branch": "1.20",
+      "priority": "security",
+      "released_at": "2026-12-19T23:35:32Z",
+      "download": "https://dl.caellab.com/file/nomen/nomen-1.20.3.zip",
+      "sha256": "<64 hex>",
+      "min_php": "8.1",
+      "notes": "https://nomenid.org/w/version/1.20.3",
+      "min_supported": "1.11.0"
+    }
+  ],
+  "support": {
+    "1.20": {
+      "status": "active",
+      "active_until": "2027-01-14",
+      "security_until": "2027-06-14"
+    }
+  }
 }
 ```
+
+`releases` নতুন থেকে পুরনো ক্রমে; `support` মাইনর সংস্করণ অনুযায়ী সাজানো।
 
 `priority` হলো `security` / `critical` / `normal` / `feature`। স্বয়ংক্রিয় আপডেটের নিয়ম দেখুন [স্বয়ংক্রিয় আপডেট](ops/auto-update.nomen)।
 

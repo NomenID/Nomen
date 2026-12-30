@@ -1,7 +1,7 @@
 <h1>Site-API</h1>
 
 {code}/nomen-api{/code} ist eine schreibgeschützte Schnittstelle zum Abrufen von Daten für externe Programme; die Parameter folgen der MediaWiki-Konvention: {code}action=query{/code} plus {code}meta{/code} / {code}list{/code} / {code}titles{/code}.
-Der Kern stellt nur Site-Informationen bereit; die seitenbezogenen Module werden vom Pages-Plugin selbst registriert — andere Plugins können ihre eigenen Module ebenfalls in {code}boot{/code} einhängen.
+Der Kern bringt die Module Site-Informationen und Version mit; seitenbezogene Module registriert das Pages-Plugin selbst — andere Plugins können ihre eigenen Module genauso in {code}boot{/code} einhängen.
 
 :: Registrierung
 
@@ -10,14 +10,17 @@ use Nomen\Src\Api;
 
 public static function boot(): void
 {
-    Api::list('bookmarks', [Modules::class, 'bookmarks'], 'public', 'List bookmarks (limit / offset)');
+    Api::list('bookmarks', [Modules::class, 'bookmarks'], 'public', 'List bookmarks (limit / offset)', [
+        'limit' => 'Maximum results per page (1-50, default 20)',
+        'offset' => 'Number of results to skip',
+    ]);
     Api::prop('bookmark', [Modules::class, 'fields'], 'public', 'Bookmark fields (titles)');
     Api::meta('bookmarks', [Modules::class, 'summary'], 'public', 'Bookmark count for siteinfo');
     Api::action('bookmark-count', [Modules::class, 'count'], 'public', 'Total bookmarks');
 }
 ::end
 
-Die vier Registrierungsmethoden haben dieselbe Signatur: {code}(Name, Callback, Berechtigung, Beschreibung){/code}. Die Berechtigung hat drei Werte:
+Alle vier Registrierungsmethoden haben dieselbe Signatur: {code}(name, callback, access, description, parameters){/code}. {code}parameters{/code} ordnet einen Parameternamen einer englischen Beschreibung zu und wird in {code}action=help{/code} angezeigt; Beschreibungen und Fehlermeldungen immer auf Englisch schreiben — die API-Ausgabe wird nicht übersetzt. Die Berechtigung hat drei Werte:
 
 ::table
 | Wert | Wer lesen kann |
@@ -118,7 +121,7 @@ Wird auf derselben Ebene in {code}query{/code} zusammengeführt; geeignet für �
 
 :: Parameter
 
-{code}$params{/code} sind die geparsten Query-Parameter: Neben {code}action{/code} / {code}format{/code} werden {code}limit{/code}, {code}offset{/code}, {code}titles{/code} usw. bereits aufgeteilt übergeben; {code}titles{/code} ist ein Array (durch {code}|{/code} getrennt). {b}Nimm nicht an, dass nicht übergebene Schlüssel existieren{/b} — gib allen einen Standardwert.
+{code}$params{/code} enthält die zusammengeführten rohen String-Parameter ({code}$_GET{/code} + {code}$_POST{/code}); {code}limit{/code}, {code}offset{/code} usw. musst du selbst parsen und begrenzen. {b}Nimm nicht an, dass nicht übergebene Schlüssel existieren{/b} — gib allen einen Standardwert. Nur ein {code}prop{/code}-Callback erhält das aufgeteilte {code}titles{/code}-Array (durch {code}|{/code} getrennt).
 
 Begrenze {code}limit{/code} selbst nach oben. Lass nicht einen einzigen Request die ganze Tabelle ziehen — die API ist öffentlich und wird abgescannt.
 
@@ -150,7 +153,7 @@ Für Schreiboperationen ist meist eine separate normale Route klarer.
 
 In den „Einstellungen" des Admin-Bereichs gibt es {code}api.nomen_api{/code}, standardmäßig aktiviert. Ist er deaktiviert, antwortet das gesamte {code}/nomen-api{/code} mit 404, einschließlich deiner registrierten Module.
 
-{code}action=help{/code} listet alle aktuell installierten Module — {b}schreibe die Beschreibung (viertes Argument) klar genug{/b}, sie ist der einzige Weg, über den andere dein Modul entdecken.
+{code}action=help{/code} listet jedes installierte Modul mit Beschreibung, Berechtigung und Parameterdoku — {b}schreibe Beschreibung (viertes Argument) und Parameterdoku (fünftes Argument) auf Englisch{/b}; Beschreibungen und Fehlermeldungen laufen nicht durch {code}t(){/code}.
 
 :: Ausprobieren
 

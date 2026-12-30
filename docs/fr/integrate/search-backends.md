@@ -89,7 +89,7 @@ Le point de montage est `/search` par défaut et se modifie dans les "Points de 
 Vous pouvez aussi utiliser l'API du site :
 
 ```
-GET /nomen-api?action=query&list=search&srsearch=<mot-clé>
+GET /nomen-api?action=query&list=search&q=<mot-clé>
 ```
 
 Les résultats portent un champ `engine` qui indique quel backend a répondu cette fois — utile pour résoudre les problèmes.

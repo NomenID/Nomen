@@ -10,7 +10,7 @@ La ricerca è un plugin incluso nel pacchetto (`plugins/search/`) e **non è att
 ```
 
 ```json
-// config/plugins/search.json（不写也能用，全走默认值）
+// config/plugins/search.json(optional; defaults apply)
 {
     "base_path": "/search",
     "engine": "db",
@@ -44,7 +44,7 @@ php bin/nomen plugins search:reindex --fresh
 ## Interfaccia
 
 ```
-GET /nomen-api?action=query&list=search&q=安装&page=1&limit=10
+GET /nomen-api?action=query&list=search&q=install&page=1&limit=10
 ```
 
 Restituisce `total`, `engine`, `results` da `query.search` (`slug` / `title` / `summary` / `excerpt` / `url`).

@@ -1,7 +1,7 @@
 <h1>واجهة برمجة تطبيقات الموقع</h1>
 
 {code}/nomen-api{/code} واجهة للقراءة فقط يجلب منها البرامج الخارجية البيانات، وبارامتراتها تتبع اصطلاح MediaWiki: {code}action=query{/code} مع {code}meta{/code} / {code}list{/code} / {code}titles{/code}.
-لا يوفّر النواة سوى معلومات الموقع؛ أما الوحدات المتعلقة بالصفحات فيسجّلها إضافة Pages بنفسها — ويمكن للإضافات الأخرى أيضًا تعليق وحداتها الخاصة في {code}boot{/code}.
+يتضمن النواة وحدتي معلومات الموقع والإصدار؛ ووحدات الصفحات تسجّلها إضافة Pages بنفسها — ويمكن للإضافات الأخرى إرفاق وحداتها في {code}boot{/code} بالطريقة نفسها.
 
 :: التسجيل
 
@@ -10,14 +10,17 @@ use Nomen\Src\Api;
 
 public static function boot(): void
 {
-    Api::list('bookmarks', [Modules::class, 'bookmarks'], 'public', 'List bookmarks (limit / offset)');
+    Api::list('bookmarks', [Modules::class, 'bookmarks'], 'public', 'List bookmarks (limit / offset)', [
+        'limit' => 'Maximum results per page (1-50, default 20)',
+        'offset' => 'Number of results to skip',
+    ]);
     Api::prop('bookmark', [Modules::class, 'fields'], 'public', 'Bookmark fields (titles)');
     Api::meta('bookmarks', [Modules::class, 'summary'], 'public', 'Bookmark count for siteinfo');
     Api::action('bookmark-count', [Modules::class, 'count'], 'public', 'Total bookmarks');
 }
 ::end
 
-طرق التسجيل الأربع لها نفس التوقيع: {code}(الاسم، الاستدعاء، الصلاحية، الوصف){/code}. للصلاحية ثلاث قيم:
+طرق التسجيل الأربع لها التوقيع نفسه: {code}(name, callback, access, description, parameters){/code}. تربط {code}parameters{/code} اسم المعامل بوصف إنجليزي قصير وتظهر كما هي في {code}action=help{/code}؛ اكتب الأوصاف ورسائل الخطأ بالإنجليزية — مخرجات API لا تُترجم. للوصول ثلاث قيم:
 
 ::table
 | القيمة | من يمكنه القراءة |
@@ -118,7 +121,7 @@ GET /nomen-api?action=query&meta=bookmarks
 
 :: البارامترات
 
-{code}$params{/code} هي بارامترات الاستعلام بعد تحليلها: إلى جانب {code}action{/code} / {code}format{/code}، تُمرَّر {code}limit{/code} و{code}offset{/code} و{code}titles{/code} وغيرها مفكَّكة جاهزة؛ {code}titles{/code} مصفوفة (مفصولة بـ {code}|{/code}). {b}لا تفترض وجود مفاتيح لم تُمرَّر{/b}، أعطِ جميعها قيمة افتراضية.
+تحتوي {code}$params{/code} على المعاملات النصية الخام المدمجة ({code}$_GET{/code} + {code}$_POST{/code})؛ عليك تحليل {code}limit{/code} و{code}offset{/code} وتحديد حدودهما بنفسك. {b}لا تفترض وجود المفاتيح غير المُرسلة{/b}؛ قدّم قيمًا افتراضية لكل منها. فقط دالة {code}prop{/code} تتلقى مصفوفة {code}titles{/code} المقسمة (على {code}|{/code}).
 
 ضع سقفًا لـ {code}limit{/code} بنفسك. لا تدع طلبًا واحدًا يسحب الجدول كاملًا — الواجهة عامة وسيتم فحصها.
 
@@ -150,7 +153,7 @@ Api::error(400, 'badvalue', 'limit must be between 1 and 50');
 
 في «الإعدادات» بلوحة الإدارة يوجد {code}api.nomen_api{/code}، وهو مفعّل افتراضيًا. بعد إغلاقه، يعيد {code}/nomen-api{/code} بأكمله 404، بما فيه الوحدات التي سجلتها.
 
-{code}action=help{/code} يسرد كل الوحدات المثبتة حاليًا — {b}اكتب نص الوصف (المعامل الرابع) بوضوح{/b}، فهو السبيل الوحيد لاكتشاف الآخرين لوحدتك.
+تسرد {code}action=help{/code} كل وحدة مثبتة مع وصفها وصلاحيتها ووصف معاملاتها — {b}اكتب الوصف (المعامل الرابع) ووصف المعاملات (المعامل الخامس) بالإنجليزية{/b}؛ الأوصاف ورسائل الخطأ لا تمر عبر {code}t(){/code}.
 
 :: جرّبها
 

@@ -1,11 +1,11 @@
 <h1>站点 API</h1>
 
-`/nomen-api` 是给程序读数据的只读接口，参数照 MediaWiki 的习惯：`action=query` 加 `meta` / `list` / `titles`。 返回的永远是 JSON，形状固定成 `{...}`，不跟请求头协商。
+`/nomen-api` 是给程序读数据的只读接口，参数照 MediaWiki 的习惯：`action=query` 加 `meta` / `list` / `titles`。 返回的永远是 JSON，形状固定成 `{...}`，不跟请求头协商。help 里的说明、模块描述和错误信息固定是英文，不随站点语言变化。
 
 ## 基本用法
 
 ```bash
-# 列出所有模块
+# 列出所有模块和参数
 curl -s 'https://你的站点/nomen-api?action=help'
 
 # 站点信息
@@ -14,8 +14,11 @@ curl -s 'https://你的站点/nomen-api?action=query&meta=siteinfo'
 # 列出页面
 curl -s 'https://你的站点/nomen-api?action=query&list=allpages&limit=20'
 
-# 取页面内容
+# 取页面正文
 curl -s 'https://你的站点/nomen-api?action=query&titles=start&prop=content'
+
+# 取页面历史
+curl -s 'https://你的站点/nomen-api?action=query&titles=start&prop=revisions&limit=10'
 ```
 
 | 参数 | 说明 |
@@ -26,24 +29,32 @@ curl -s 'https://你的站点/nomen-api?action=query&titles=start&prop=content'
 | `list` | 列表模块，支持 `limit` / `offset` |
 | `titles` / `prop` | 按标题取字段，多个用 `\|` 分隔 |
 
+`action=help` 列出每个模块的权限、说明和参数；参数的具体写法看模块自己的条目。
+
 **数组参数会被丢掉**（`?x[]=1` 这种），所有值按字符串处理。
 
-## 核心模块
+## 模块
 
 | 模块 | 形状 | 内容 |
 | --- | --- | --- |
-| `meta=siteinfo` | query | 站点名、地址、语言、版本、皮肤、插件清单 |
-| `meta=version` | query | 程序版本、PHP 版本、数据库类型 |
+| `meta=siteinfo` | query | 站点名、地址、语言、版本、logo |
+| `meta=version` | query | 程序版本（`product` / `version` / `url`） |
 | `list=allpages` | query | 已发布的 Pages 页面（需要 Pages 插件） |
+| `list=search` | query | 搜索已发布的页面（需要 Search 插件） |
 | `prop=info` | titles | 页面元信息 |
-| `prop=content` | titles | 页面正文（Markdown） |
+| `prop=content` | titles | 页面正文，带 `contentmodel`（`markdown` 或 `nomencode`） |
+| `prop=revisions` | titles | 页面历史（需要 Pages 插件） |
 
-`allpages` / `info` / `content` 是 Pages 插件注册的，没装 Pages 就没有这三个。
+`allpages` / `info` / `content` / `revisions` 由 Pages 插件注册，`search` 由 Search 插件注册；没装对应插件就没有这些模块。 `meta=siteinfo` 的 `siprop` 认 `general` / `extensions` / `skins` / `rights`，`rights` 会一起给出 `groups`。
+
+## 页面字段
+
+`allpages` 和 `info` 的每个页面条目包含 `slug`、`title`、`summary`、`url`、`status`、`sort_order`、`created_at`、`updated_at`。 `prop=content` 返回 `content` 和 `contentmodel`；`prop=revisions` 按新到旧返回版本，带 `content=1` 时附上每版正文和格式。 页面历史是否公开跟着 Pages 的 `history` 设置走：不公开时非管理员拿 403，非编辑只能看到已通过的版本。
 
 ## 限流与权限
 
 - **全站 120 次 / 分钟 / IP**，超了 429 + `Retry-After`。
-- 模块两级权限：`public`（匿名）和 `admin`（管理员会话，或管理员 OAuth Bearer 令牌）。
+- 权限可以是 `public`（匿名）、`admin`（管理员会话，或管理员 OAuth Bearer 令牌），或一个能力名（如 `users.manage`，会话或 OAuth 令牌对应的账号要持有这个能力）。
 - 写错权限名的插件模块会**直接 500**，不会默认放行。
 
 ## 总开关
@@ -58,13 +69,19 @@ curl -s 'https://你的站点/nomen-api?action=query&titles=start&prop=content'
 {"error": {"code": "nosuchaction", "info": "Unknown action: foo"}}
 ```
 
+`info` 固定是英文。
+
 | code | 含义 |
 | --- | --- |
 | `badvalue` | 参数不合法（比如 `format=xml`） |
+| `missingparam` | 缺少必填参数 |
 | `nosuchaction` | 没有这个 action |
+| `unknownmodule` | 没有这个 meta / list / prop 模块 |
+| `toomanyvalues` | 一次给的标题太多 |
 | `ratelimited` | 触发限流 |
 | `api-disabled` | 总开关关着 |
-| `permissiondenied` | 需要管理员 |
+| `permissiondenied` | 权限不够 |
+| `internalerror` | 插件写错了权限名或访问级别 |
 
 ## 自己加模块
 
@@ -93,19 +110,30 @@ curl -s 'https://你的站点/nomen-api?action=query&titles=start&prop=content'
 
 ```json
 {
-  "product": "Nomen",
-  "version": "1.7.1",
-  "priority": "normal",
-  "released_at": "2026-11-20T00:00:00Z",
-  "download": "https://dl.caellab.com/file/nomen/nomen-1.7.1.zip",
-  "sha256": "<64 位>",
-  "min_php": "8.1",
-  "min_supported": "1.7.0",
-  "notes": "https://nomenid.org/w/changelog"
+  "releases": [
+    {
+      "version": "1.20.3",
+      "branch": "1.20",
+      "priority": "security",
+      "released_at": "2026-12-19T23:35:32Z",
+      "download": "https://dl.caellab.com/file/nomen/nomen-1.20.3.zip",
+      "sha256": "<64 hex>",
+      "min_php": "8.1",
+      "notes": "https://nomenid.org/w/version/1.20.3",
+      "min_supported": "1.11.0"
+    }
+  ],
+  "support": {
+    "1.20": {
+      "status": "active",
+      "active_until": "2027-01-14",
+      "security_until": "2027-06-14"
+    }
+  }
 }
 ```
 
-`priority` 是 `security` / `critical` / `normal` / `feature`。自动更新的规则见 [自动更新](ops/auto-update.nomen)。
+`releases` 新的在前，`support` 按次版本号列支持期。`priority` 是 `security` / `critical` / `normal` / `feature`。自动更新的规则见 [自动更新](ops/auto-update.nomen)。
 
 ## 坑
 
@@ -116,7 +144,7 @@ curl -s 'https://你的站点/nomen-api?action=query&titles=start&prop=content'
 
 ## 检查清单
 
-- [ ] `action=help` 能列出模块
+- [ ] `action=help` 能列出模块和参数
 - [ ] 外部程序用的是 `/nomen-api` 而不是直接读库
 - [ ] 限流够不够用（120 次/分钟/IP）
 - [ ] 关掉总开关之前沟通过
