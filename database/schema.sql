@@ -84,6 +84,7 @@ CREATE TABLE `developers` (
   `icon` varchar(255) COLLATE utf8mb4_general_ci DEFAULT NULL,
   `api_token_hash` varchar(128) COLLATE utf8mb4_general_ci DEFAULT NULL,
   `status` tinyint(1) NOT NULL DEFAULT '1',
+  `max_apps` int unsigned NOT NULL DEFAULT '15',
   `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),

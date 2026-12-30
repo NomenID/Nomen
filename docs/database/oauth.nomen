@@ -101,6 +101,7 @@ OAuth 应用。`client_id` / `client_secret`、回调白名单、允许的 scope
 | `icon` | VARCHAR(255) | 是 | NULL | — |
 | `api_token_hash` | VARCHAR(128) | 是 | NULL | — |
 | `status` | TINYINT(1) | 否 | 1 | 状态标记 |
+| `max_apps` | INT | 否 | 15 | 每个开发者可创建的应用数上限，默认 15，后台开发者页可逐个调整 |
 | `created_at` | DATETIME | 否 | CURRENT_TIMESTAMP | 创建时间 |
 | `updated_at` | DATETIME | 否 | CURRENT_TIMESTAMP | 最后修改时间 |
 

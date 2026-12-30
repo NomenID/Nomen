@@ -70,6 +70,7 @@ CREATE TABLE developers (
   icon TEXT DEFAULT NULL,
   api_token_hash TEXT DEFAULT NULL,
   status INTEGER NOT NULL DEFAULT 1,
+  max_apps INTEGER NOT NULL DEFAULT 15,
   created_at TEXT NOT NULL DEFAULT '',
   updated_at TEXT NOT NULL DEFAULT '',
   FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
