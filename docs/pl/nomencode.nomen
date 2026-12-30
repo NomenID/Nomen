@@ -1,8 +1,9 @@
-<h1>NomenCode 3.0</h1>
+<h1>NomenCode 3.7</h1>
 
 Implementacja PHP NomenCode jest dostarczana wraz z rdzeniem (core) i nie można jej zainstalować osobno; parser C to opcjonalny demon lub plik wykonywalny.
 Rdzeń rozumie tylko natywne formy {code}{}{/code} / {code}::{/code}; zgodność z Markdown obsługuje wtyczka Pages, a HTML można pisać bezpośrednio po przejściu przez filtr listy białej.
 Wersja 2.0 dodała rozwijanie szablonów i natywne tabele; wersja 3.0 dodała bezpieczny HTML. Domyślnie parsowanie wykonuje PHP, a administratorzy witryny mogą także zainstalować demon lub plik wykonywalny NomenCode, aby przełączyć się na szybszy parser C.
+3.7: nierozwiązane linki zachowują cel jako href ze znacznikiem {code}?nc-redlink=1{/code}, {code}@redirect{/code} ma domyślnie 301, a nieznane znaczniki i funkcje emitują ostrzeżenie; warstwy języka są w <a href="https://nomenid.org/w/nomencode/profiles">Profiles</a>, a pełne różnice w <a href="https://nomenid.org/w/nomencode/language">Language versions</a>.
 
 :: W tekście
 
@@ -153,7 +154,7 @@ W treści szablonu {code}{{{name}}}{/code} czyta argument wywołania, a {code}{{
 
 - Treść szablonu dostarcza hak {code}nomencode.template{/code}; sam rdzeń nie czyta plików i niczego nie wykonuje.
 - Wtyczka Pages traktuje opublikowane strony pod {code}templates/{/code} jako szablony: {code}{{Notice}}{/code} czyta stronę {code}templates/notice{/code}.
-- Szablony mogą wywoływać inne szablony, ale maksymalnie 16 poziomów i 512 rozwinięć na wywołanie; powyżej tego zachowywany jest oryginalny tekst i zapisywany wpis dziennika.
+- Szablony mogą wywoływać inne szablony; głębokość wynosi 1–32 (domyślnie 16), wejście i wyjście są ograniczone do 1 MiB, dozwolone jest maksymalnie 512 rozwinięć, a całkowity budżet rozwinięć to 4 MiB; powyżej tego zachowywany jest oryginalny tekst i zapisywany wpis dziennika.
 - Argumenty szablonu są obliczane podczas rozwijania; dyrektywy takie jak {code}@redirect{/code} zapisane w szablonie również są najpierw generowane, a potem parsowane.
 - {code}{{{name}}}{/code} ma znaczenie tylko wewnątrz treści szablonu; w zwykłej treści pozostaje dosłowne.
 
@@ -195,8 +196,8 @@ return [
 W systemie Windows lub gdy demon działa na innej maszynie, użyj {code}endpoint{/code} z {code}host:port{/code}; {code}socket{/code} ma pierwszeństwo.
 Gdy {code}engine{/code} ma wartość {code}auto{/code}, obecność któregokolwiek z {code}socket{/code} / {code}endpoint{/code} / {code}binary{/code} aktywuje C.
 
-- Strona wersji pokazuje bieżącą implementację: edycja PHP podaje wersję języka, np. {code}3.0 (PHP Edition){/code}; edycja C odczytuje wersję bezpośrednio z demona lub binarnego pliku,
-  np. {code}3.4 (C Edition){/code}, podążając za zmianami, a wynik jest buforowany przez jeden dzień.
+- Strona wersji pokazuje bieżącą implementację: edycja PHP podaje wersję języka, np. {code}3.7 (PHP Edition){/code}; edycja C odczytuje wersję bezpośrednio z demona lub binarnego pliku,
+  np. {code}3.7 (C Edition){/code}, podążając za zmianami, a wynik jest buforowany przez jeden dzień.
 - Jeśli demon nie może zostać połączony lub zwraca status 1 (błąd parsowania w treści), to wywołanie przechodzi na {code}binary{/code}; jeśli to również zawiedzie, wraca do PHP.
 - Na hostach takich jak panele BaoTa, które ograniczają {code}open_basedir{/code} do katalogu witryny, dodaj katalog zawierający socket lub katalog binarny do listy dozwolonych;
   w przeciwnym razie rdzeń nie widzi plików i traktuje wszystko jako PHP.

@@ -360,9 +360,29 @@ test('outline 和标题锚点保持一致', static function (): void {
 });
 
 test('NomenCode 版本', static function (): void {
-    assertSame('3.0', NomenCode::LANGUAGE_VERSION);
-    assertSame('3.0 (PHP Edition)', NomenCode::versionLabel());
+    assertSame('3.7', NomenCode::LANGUAGE_VERSION);
+    assertSame('3.7 (PHP Edition)', NomenCode::versionLabel());
     // 没有配 binary 时不该去问 C 版要版本号
     assertSame(null, \Nomen\Src\NomenCode\Engine::version());
+});
+
+test('NomenCode 未知标签和函数发出警告', static function (): void {
+    $log = tempnam(sys_get_temp_dir(), 'nomencode-warning-');
+    assertTrue($log !== false);
+    $previous = ini_get('error_log');
+    ini_set('error_log', $log);
+    try {
+        $html = NomenCode::render('{unknown} {foo:bar} {b}未闭合');
+        $text = (string)file_get_contents($log);
+    } finally {
+        ini_set('error_log', $previous === false ? '' : $previous);
+        @unlink($log);
+    }
+
+    assertTrue(str_contains($html, '{unknown}'));
+    assertTrue(str_contains($html, '{foo:bar}'));
+    assertTrue(str_contains($text, '未知标签'));
+    assertTrue(str_contains($text, '未知函数'));
+    assertTrue(str_contains($text, '未闭合标签'));
 });
 

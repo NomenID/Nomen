@@ -1,8 +1,9 @@
-<h1>NomenCode 3.0</h1>
+<h1>NomenCode 3.7</h1>
 
 NomenCode の PHP 実装はコアと一緒に配布され、単独ではインストールできません。C パーサーはオプションのデーモンまたは実行ファイルです。
 コアが認識するのは以下のネイティブな書き方 {code}{}{/code} / {code}::{/code} だけです。Markdown 互換は Pages プラグインが処理し、HTML はホワイトリストのフィルタを通せば直接書けます。
 2.0 でテンプレート展開とネイティブテーブルが追加され、3.0 で安全な HTML が追加されました。解析は既定で PHP が行い、サイト管理者は NomenCode のデーモンまたは実行ファイルをインストールして、より高速な C パーサーに切り替えることもできます。
+3.7：未解決のリンクは {code}?nc-redlink=1{/code} マーカー付きの href でリンク先を保持し、{code}@redirect{/code} の既定は 301、未知のタグと関数は警告を出します。言語の層は <a href="https://nomenid.org/w/nomencode/profiles">Profiles</a>、完全な差分は <a href="https://nomenid.org/w/nomencode/language">Language versions</a> にあります。
 
 :: インライン
 
@@ -153,7 +154,7 @@ NomenCode::registerDirective('notice', ['bare' => true]);
 
 - テンプレート本文は {code}nomencode.template{/code} フックが提供します。コア自体はファイルを読まず、何も実行しません。
 - Pages プラグインは {code}templates/{/code} 以下の公開ページをテンプレートとして扱います: {code}{{Notice}}{/code} は {code}templates/notice{/code} ページを取得します。
-- テンプレートは別のテンプレートを呼べますが、最大 16 階層、1 回の呼び出しにつき 512 回の展開までです。超える場合は原文を保持し、ログを書きます。
+- テンプレートは別のテンプレートを呼べますが、深さは 1–32（既定 16）、入出力は 1 MiB、展開は最大 512 回、展開の合計予算は 4 MiB です。超える場合は原文を保持し、ログを書きます。
 - テンプレート引数は展開時に評価されます。テンプレートに書かれた {code}@redirect{/code} などのディレクティブも、まず生成されてから解析されます。
 - {code}{{{name}}}{/code} はテンプレート本文内でのだけ意味を持ちます。通常の本文ではリテラルとして残ります。
 
@@ -195,8 +196,8 @@ return [
 Windows の場合、またはデーモンが別のマシンで動いている場合は、{code}endpoint{/code} で {code}host:port{/code} を指定します。{code}socket{/code} が優先されます。
 {code}engine{/code} が {code}auto{/code} の場合、{code}socket{/code} / {code}endpoint{/code} / {code}binary{/code} のいずれかがあれば C を使います。
 
-- バージョンページには現在の実装が表示されます: PHP 版は言語バージョンを表示し、例えば {code}3.0 (PHP Edition){/code} です。C 版はデーモンまたはバイナリからバージョンを直接読み取り、
-  例えば {code}3.4 (C Edition){/code} で、変更に追従し、結果は 1 日キャッシュされます。
+- バージョンページには現在の実装が表示されます: PHP 版は言語バージョンを表示し、例えば {code}3.7 (PHP Edition){/code} です。C 版はデーモンまたはバイナリからバージョンを直接読み取り、
+  例えば {code}3.7 (C Edition){/code} で、変更に追従し、結果は 1 日キャッシュされます。
 - デーモンに接続できない場合、または status 1 (本文に解析エラー) を返した場合、その呼び出しは {code}binary{/code} を使います。それも失敗した場合は PHP にフォールバックします。
 - 宝塔 (BaoTa) パネルのように {code}open_basedir{/code} をサイトディレクトリに制限しているホストでは、socket のあるディレクトリまたはバイナリディレクトリを許可リストに追加してください。
   そうしないと、コアがファイルを見られず、すべて PHP として処理します。

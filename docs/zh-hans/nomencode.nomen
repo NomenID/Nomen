@@ -1,8 +1,9 @@
-<h1>NomenCode 3.0</h1>
+<h1>NomenCode 3.7</h1>
 
 NomenCode 的 PHP 实现随核心发布，不能单独安装；C 解析器是可选的守护进程或可执行文件。
 核心只认下面的原生 `{}` / `::` 写法；Markdown 兼容由 Pages 插件处理，HTML 按白名单过滤后可以直接写。
 2.0 加了模板展开和原生表格，3.0 加了安全 HTML；默认由 PHP 解析，站长也可以安装 NomenCode 守护进程或可执行文件切到更快的 C 解析。
+3.7：未解析的链接保留目标为 href 并加 {code}?nc-redlink=1{/code} 标记，{code}@redirect{/code} 默认 301，未知标签和函数发出警告；语言分层见 <a href="https://nomenid.org/w/nomencode/profiles">Profiles</a>，完整差异见 <a href="https://nomenid.org/w/nomencode/language">Language versions</a>。
 
 :: 行内
 
@@ -153,7 +154,7 @@ NomenCode::registerDirective('notice', ['bare' => true]);
 
 - 模板正文由 {code}nomencode.template{/code} 钩子提供；核心本身不读文件、不执行任何东西。
 - Pages 插件把 {code}templates/{/code} 下的已发布页面当模板：{code}{{Notice}}{/code} 取 {code}templates/notice{/code} 页面。
-- 模板可以再调用模板，但最多 16 层、单次展开 512 次；超了保留原文并写日志。
+- 模板可以再调用模板，深度 1–32（默认 16），输入输出各 1 MiB，单次展开 512 次，总预算 4 MiB；超了保留原文并写日志。
 - 模板参数在展开时求值，模板里写 {code}@redirect{/code} 这类指令也会先生成再解析。
 - {code}{{{name}}}{/code} 只在模板正文里有意义；正常正文里保持字面量。
 
@@ -195,8 +196,8 @@ return [
 Windows 或守护进程在另一台机器上时，用 {code}endpoint{/code} 写 {code}host:port{/code}；{code}socket{/code} 优先。
 {code}engine{/code} 是 {code}auto{/code} 时，有 {code}socket{/code} / {code}endpoint{/code} / {code}binary{/code} 任意一种就走 C。
 
-- 版本页显示当前实现：PHP 版写语言版本，如 {code}3.0 (PHP Edition){/code}；C 版直接读守护进程或二进制的版本，
-  如 {code}3.4 (C Edition){/code}，换了就跟着变，结果缓存一天。
+- 版本页显示当前实现：PHP 版写语言版本，如 {code}3.7 (PHP Edition){/code}；C 版直接读守护进程或二进制的版本，
+  如 {code}3.7 (C Edition){/code}，换了就跟着变，结果缓存一天。
 - 守护进程连不上，或返回 status 1（正文有解析错误），当次改用 {code}binary{/code}；再不行回退 PHP。
 - 宝塔这类把 {code}open_basedir{/code} 限制在站点目录的主机，要把 socket 所在目录或二进制目录加进允许列表，
   否则核心看不到文件、直接按 PHP 处理。

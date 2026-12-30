@@ -168,6 +168,10 @@ final class Inline
 
         if (preg_match('/^([a-z][a-z0-9-]*)\s*:\s*(.*)$/is', $body, $m)) {
             $name = strtolower($m[1]);
+            if (!$this->hasFunction($name)) {
+                error_log('[nomencode] 未知函数：' . $name);
+                return null;
+            }
             $html = $this->nativeFunction($name, $this->args($m[2]));
             if ($html === null) {
                 return null;
@@ -184,6 +188,7 @@ final class Inline
 
         if (!$this->isNativeTag($name)) {
             if (NomenCode::function($name) === null) {
+                error_log('[nomencode] 未知标签：' . $name);
                 return null;
             }
             $html = $this->nativeFunction($name, []);
@@ -197,6 +202,7 @@ final class Inline
         if ($end === null) {
             // 没有闭合标签时，允许同名函数按零参数调用
             if (NomenCode::function($name) === null) {
+                error_log('[nomencode] 未闭合标签：' . $name);
                 return null;
             }
             $html = $this->nativeFunction($name, []);
@@ -373,6 +379,11 @@ final class Inline
         }
 
         return $target . (str_contains($target, '?') ? '&' : '?') . 'nc-redlink=1';
+    }
+
+    private function hasFunction(string $name): bool
+    {
+        return in_array($name, ['link', 'url', 'img'], true) || NomenCode::function($name) !== null;
     }
 
     private function isNativeTag(string $name): bool

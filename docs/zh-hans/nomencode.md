@@ -1,6 +1,6 @@
-<h1>NomenCode 3.0</h1>
+<h1>NomenCode 3.7</h1>
 
-NomenCode 的 PHP 实现随核心发布，不能单独安装；C 解析器是可选的守护进程或可执行文件。 核心只认下面的原生 \`{}\` / \`::\` 写法；Markdown 兼容由 Pages 插件处理，HTML 按白名单过滤后可以直接写。 2.0 加了模板展开和原生表格，3.0 加了安全 HTML；默认由 PHP 解析，站长也可以安装 NomenCode 守护进程或可执行文件切到更快的 C 解析。
+NomenCode 的 PHP 实现随核心发布，不能单独安装；C 解析器是可选的守护进程或可执行文件。 核心只认下面的原生 \`{}\` / \`::\` 写法；Markdown 兼容由 Pages 插件处理，HTML 按白名单过滤后可以直接写。 2.0 加了模板展开和原生表格，3.0 加了安全 HTML；默认由 PHP 解析，站长也可以安装 NomenCode 守护进程或可执行文件切到更快的 C 解析。 3.7：未解析的链接保留目标为 href 并加 `?nc-redlink=1` 标记，`@redirect` 默认 301，未知标签和函数发出警告；语言分层见 <a href="https://nomenid.org/w/nomencode/profiles" rel="noopener nofollow">Profiles</a>，完整差异见 <a href="https://nomenid.org/w/nomencode/language" rel="noopener nofollow">Language versions</a>。
 
 ## 行内
 
@@ -119,7 +119,7 @@ NomenCode::registerDirective('notice', ['bare' => true]);
 {{{body|还没有正文。}}}
 ```
 
-- 模板正文由 `nomencode.template` 钩子提供；核心本身不读文件、不执行任何东西。 - Pages 插件把 `templates/` 下的已发布页面当模板：`{{Notice}}` 取 `templates/notice` 页面。 - 模板可以再调用模板，但最多 16 层、单次展开 512 次；超了保留原文并写日志。 - 模板参数在展开时求值，模板里写 `@redirect` 这类指令也会先生成再解析。 - `{{{name}}}` 只在模板正文里有意义；正常正文里保持字面量。
+- 模板正文由 `nomencode.template` 钩子提供；核心本身不读文件、不执行任何东西。 - Pages 插件把 `templates/` 下的已发布页面当模板：`{{Notice}}` 取 `templates/notice` 页面。 - 模板可以再调用模板，深度 1–32（默认 16），输入输出各 1 MiB，单次展开 512 次，总预算 4 MiB；超了保留原文并写日志。 - 模板参数在展开时求值，模板里写 `@redirect` 这类指令也会先生成再解析。 - `{{{name}}}` 只在模板正文里有意义；正常正文里保持字面量。
 
 ## 在 Pages 里整页使用
 
@@ -155,7 +155,7 @@ return [
 
 Windows 或守护进程在另一台机器上时，用 `endpoint` 写 `host:port`；`socket` 优先。 `engine` 是 `auto` 时，有 `socket` / `endpoint` / `binary` 任意一种就走 C。
 
-- 版本页显示当前实现：PHP 版写语言版本，如 `3.0 (PHP Edition)`；C 版直接读守护进程或二进制的版本， 如 `3.4 (C Edition)`，换了就跟着变，结果缓存一天。 - 守护进程连不上，或返回 status 1（正文有解析错误），当次改用 `binary`；再不行回退 PHP。 - 宝塔这类把 `open_basedir` 限制在站点目录的主机，要把 socket 所在目录或二进制目录加进允许列表， 否则核心看不到文件、直接按 PHP 处理。 - C 进程只用于解析和渲染；模板、链接解析、缓存仍由 PHP 负责。 - 有插件注册了标签或函数时自动走 PHP，因为 C 进程执行不了 PHP 回调。 - 裸 HTML 和 \`::html\` 块始终由 PHP 处理，保证白名单过滤生效。 - 守护进程和子进程都带 \`--safe\`：不读站点配置、不展开文件模板、不执行 Module。 - 核心不提供 Module。需要 Module 的站点自己用 NomenCode 命令行，并在配置里写 \`"modules\_enabled": true\`，或者运行时加 \`--allow-modules\`；两者都没有时 Module 不启动。
+- 版本页显示当前实现：PHP 版写语言版本，如 `3.7 (PHP Edition)`；C 版直接读守护进程或二进制的版本， 如 `3.7 (C Edition)`，换了就跟着变，结果缓存一天。 - 守护进程连不上，或返回 status 1（正文有解析错误），当次改用 `binary`；再不行回退 PHP。 - 宝塔这类把 `open_basedir` 限制在站点目录的主机，要把 socket 所在目录或二进制目录加进允许列表， 否则核心看不到文件、直接按 PHP 处理。 - C 进程只用于解析和渲染；模板、链接解析、缓存仍由 PHP 负责。 - 有插件注册了标签或函数时自动走 PHP，因为 C 进程执行不了 PHP 回调。 - 裸 HTML 和 \`::html\` 块始终由 PHP 处理，保证白名单过滤生效。 - 守护进程和子进程都带 \`--safe\`：不读站点配置、不展开文件模板、不执行 Module。 - 核心不提供 Module。需要 Module 的站点自己用 NomenCode 命令行，并在配置里写 \`"modules\_enabled": true\`，或者运行时加 \`--allow-modules\`；两者都没有时 Module 不启动。
 
 ## 插件扩展
 

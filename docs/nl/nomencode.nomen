@@ -1,8 +1,9 @@
-<h1>NomenCode 3.0</h1>
+<h1>NomenCode 3.7</h1>
 
 De PHP-implementatie van NomenCode wordt met de kern (core) meegeleverd en kan niet apart worden geïnstalleerd; de C-parser is een optionele daemon of executable.
 De kern begrijpt alleen de onderstaande native notaties {code}{}{/code} / {code}::{/code}; Markdown-compatibiliteit wordt afgehandeld door de Pages-plugin, en HTML kan direct worden geschreven nadat het door het whitelist-filter is gegaan.
 2.0 voegde template-expansie en native tabellen toe; 3.0 voegde veilig HTML toe. Standaard wordt er geparset door PHP, en site-eigenaren kunnen ook de NomenCode-daemon of executable installeren om over te schakelen naar de snellere C-parser.
+3.7: niet-opgeloste links behouden het doel als href met de markering {code}?nc-redlink=1{/code}, {code}@redirect{/code} is standaard 301 en onbekende tags en functies geven een waarschuwing; de taallagen staan in <a href="https://nomenid.org/w/nomencode/profiles">Profiles</a> en de volledige verschillen in <a href="https://nomenid.org/w/nomencode/language">Language versions</a>.
 
 :: Inline
 
@@ -153,7 +154,7 @@ In de template-inhoud leest {code}{{{name}}}{/code} het aanroepargument, en {cod
 
 - De template-inhoud wordt geleverd door de hook {code}nomencode.template{/code}; de kern zelf leest geen bestanden en voert niets uit.
 - De Pages-plugin behandelt gepubliceerde pagina's onder {code}templates/{/code} als templates: {code}{{Notice}}{/code} leest de pagina {code}templates/notice{/code}.
-- Templates kunnen andere templates aanroepen, maar maximaal 16 niveaus en 512 expansies per aanroep; daarboven wordt de originele tekst behouden en een logboekvermelding geschreven.
+- Templates kunnen andere templates aanroepen; de diepte is 1–32 (standaard 16), invoer en uitvoer zijn beperkt tot 1 MiB, maximaal 512 expansies, en het totale expansiebudget is 4 MiB; daarboven wordt de originele tekst behouden en een logboekvermelding geschreven.
 - Template-argumenten worden geëvalueerd tijdens expansie; directieven zoals {code}@redirect{/code} die in een template staan, worden ook eerst gegenereerd en daarna geparset.
 - {code}{{{name}}}{/code} heeft alleen betekenis binnen template-inhoud; in gewone inhoud blijft het letterlijk.
 
@@ -195,8 +196,8 @@ return [
 Op Windows, of wanneer de daemon op een andere machine draait, gebruik je {code}endpoint{/code} met {code}host:port{/code}; {code}socket{/code} heeft voorrang.
 Wanneer {code}engine{/code} {code}auto{/code} is, activeert het hebben van een van {code}socket{/code} / {code}endpoint{/code} / {code}binary{/code} C.
 
-- De versiepagina toont de huidige implementatie: de PHP-editie meldt de taalversie, bijv. {code}3.0 (PHP Edition){/code}; de C-editie leest de versie direct uit de daemon of binary,
-  bijv. {code}3.4 (C Edition){/code}, volgt wijzigingen, en het resultaat wordt één dag gecached.
+- De versiepagina toont de huidige implementatie: de PHP-editie meldt de taalversie, bijv. {code}3.7 (PHP Edition){/code}; de C-editie leest de versie direct uit de daemon of binary,
+  bijv. {code}3.7 (C Edition){/code}, volgt wijzigingen, en het resultaat wordt één dag gecached.
 - Als de daemon niet kan worden verbonden, of status 1 teruggeeft (een parsefout in de inhoud), schakelt die aanroep over op {code}binary{/code}; als dat ook faalt, valt het terug op PHP.
 - Op hosts zoals BaoTa-panelen die {code}open_basedir{/code} beperken tot de sitedirectory, voeg je de directory met de socket of de binarydirectory toe aan de toegestane lijst;
   anders kan de kern de bestanden niet zien en behandelt alles als PHP.

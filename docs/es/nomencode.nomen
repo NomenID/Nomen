@@ -1,8 +1,9 @@
-<h1>NomenCode 3.0</h1>
+<h1>NomenCode 3.7</h1>
 
 La implementación en PHP de NomenCode se distribuye con el núcleo y no se puede instalar por separado; el analizador C es un daemon o ejecutable opcional.
 El núcleo solo entiende las formas nativas {code}{}{/code} / {code}::{/code}; la compatibilidad con Markdown la gestiona el plugin Pages, y el HTML se puede escribir directamente tras pasar por el filtro de lista blanca.
 La 2.0 añadió la expansión de plantillas y las tablas nativas; la 3.0 añadió el HTML seguro. El análisis lo realiza PHP por defecto, y los administradores del sitio también pueden instalar el daemon o ejecutable de NomenCode para cambiar al analizador C más rápido.
+3.7: los enlaces sin resolver conservan el destino como href con la marca {code}?nc-redlink=1{/code}, {code}@redirect{/code} usa 301 por defecto y las etiquetas y funciones desconocidas emiten una advertencia; las capas del lenguaje están en <a href="https://nomenid.org/w/nomencode/profiles">Profiles</a> y las diferencias completas en <a href="https://nomenid.org/w/nomencode/language">Language versions</a>.
 
 :: En línea
 
@@ -153,7 +154,7 @@ En el cuerpo de la plantilla, {code}{{{name}}}{/code} lee el argumento de la lla
 
 - El cuerpo de la plantilla lo proporciona el hook {code}nomencode.template{/code}; el núcleo en sí no lee archivos ni ejecuta nada.
 - El plugin Pages trata las páginas publicadas bajo {code}templates/{/code} como plantillas: {code}{{Notice}}{/code} lee la página {code}templates/notice{/code}.
-- Las plantillas pueden llamar a otras plantillas, pero como máximo 16 niveles y 512 expansiones por invocación; más allá de eso, se conserva el texto original y se escribe una entrada de registro.
+- Las plantillas pueden llamar a otras plantillas; la profundidad es de 1–32 (16 por defecto), la entrada y la salida están limitadas a 1 MiB, se permiten como máximo 512 expansiones y el presupuesto total de expansión es de 4 MiB; más allá de eso, se conserva el texto original y se escribe una entrada de registro.
 - Los argumentos de plantilla se evalúan durante la expansión; las directivas como {code}@redirect{/code} escritas en una plantilla también se generan primero y se analizan después.
 - {code}{{{name}}}{/code} solo tiene sentido dentro del cuerpo de una plantilla; en el texto normal permanece literal.
 
@@ -195,8 +196,8 @@ return [
 En Windows, o cuando el daemon se ejecuta en otra máquina, usa {code}endpoint{/code} con {code}host:port{/code}; {code}socket{/code} tiene prioridad.
 Cuando {code}engine{/code} es {code}auto{/code}, tener cualquiera de {code}socket{/code} / {code}endpoint{/code} / {code}binary{/code} activa C.
 
-- La página de versiones muestra la implementación actual: la edición PHP informa de la versión del lenguaje, p. ej. {code}3.0 (PHP Edition){/code}; la edición C lee la versión directamente del daemon o del binario,
-  p. ej. {code}3.4 (C Edition){/code}, siguiendo los cambios, y el resultado se almacena en caché durante un día.
+- La página de versiones muestra la implementación actual: la edición PHP informa de la versión del lenguaje, p. ej. {code}3.7 (PHP Edition){/code}; la edición C lee la versión directamente del daemon o del binario,
+  p. ej. {code}3.7 (C Edition){/code}, siguiendo los cambios, y el resultado se almacena en caché durante un día.
 - Si no se puede conectar con el daemon, o devuelve el estado 1 (un error de análisis en el cuerpo), esa llamada pasa a {code}binary{/code}; si eso también falla, recurre a PHP.
 - En hosts como los paneles BaoTa que restringen {code}open_basedir{/code} al directorio del sitio, añade el directorio del socket o el directorio del binario a la lista permitida;
   de lo contrario, el núcleo no ve los archivos y lo trata todo como PHP.

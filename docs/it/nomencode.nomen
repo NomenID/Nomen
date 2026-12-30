@@ -1,8 +1,9 @@
-<h1>NomenCode 3.0</h1>
+<h1>NomenCode 3.7</h1>
 
 L'implementazione PHP di NomenCode viene distribuita con il core e non può essere installata separatamente; l'analizzatore C è un daemon o un eseguibile opzionale.
 Il core comprende solo le forme native {code}{}{/code} / {code}::{/code}; la compatibilità con Markdown è gestita dal plugin Pages, e l'HTML può essere scritto direttamente dopo aver superato il filtro della lista bianca.
 La 2.0 ha aggiunto l'espansione dei template e le tabelle native; la 3.0 ha aggiunto l'HTML sicuro. L'analisi è eseguita da PHP per impostazione predefinita, e gli amministratori del sito possono anche installare il daemon o l'eseguibile NomenCode per passare all'analizzatore C più veloce.
+3.7: i collegamenti non risolti mantengono la destinazione come href con il marcatore {code}?nc-redlink=1{/code}, {code}@redirect{/code} è 301 per impostazione predefinita e tag e funzioni sconosciuti emettono un avviso; i livelli del linguaggio sono in <a href="https://nomenid.org/w/nomencode/profiles">Profiles</a> e le differenze complete in <a href="https://nomenid.org/w/nomencode/language">Language versions</a>.
 
 :: Inline
 
@@ -153,7 +154,7 @@ Nel contenuto del template, {code}{{{name}}}{/code} legge l'argomento della chia
 
 - Il contenuto del template è fornito dall'hook {code}nomencode.template{/code}; il core stesso non legge file e non esegue nulla.
 - Il plugin Pages tratta le pagine pubblicate sotto {code}templates/{/code} come template: {code}{{Notice}}{/code} legge la pagina {code}templates/notice{/code}.
-- I template possono chiamare altri template, ma al massimo 16 livelli e 512 espansioni per invocazione; oltre, viene conservato il testo originale e viene scritta una voce di log.
+- I template possono chiamare altri template; la profondità è 1–32 (predefinita 16), input e output sono limitati a 1 MiB, sono consentite al massimo 512 espansioni e il budget totale di espansione è di 4 MiB; oltre, viene conservato il testo originale e viene scritta una voce di log.
 - Gli argomenti dei template vengono valutati durante l'espansione; le direttive come {code}@redirect{/code} scritte in un template vengono anch'esse prima generate e poi analizzate.
 - {code}{{{name}}}{/code} ha significato solo all'interno del contenuto di un template; nel testo normale resta letterale.
 
@@ -195,8 +196,8 @@ return [
 Su Windows, o quando il daemon gira su un'altra macchina, usa {code}endpoint{/code} con {code}host:port{/code}; {code}socket{/code} ha la precedenza.
 Quando {code}engine{/code} è {code}auto{/code}, la presenza di uno qualsiasi tra {code}socket{/code} / {code}endpoint{/code} / {code}binary{/code} attiva C.
 
-- La pagina delle versioni mostra l'implementazione attuale: l'edizione PHP riporta la versione del linguaggio, ad es. {code}3.0 (PHP Edition){/code}; l'edizione C legge la versione direttamente da daemon o binario,
-  ad es. {code}3.4 (C Edition){/code}, seguendo i cambiamenti, e il risultato viene memorizzato in cache per un giorno.
+- La pagina delle versioni mostra l'implementazione attuale: l'edizione PHP riporta la versione del linguaggio, ad es. {code}3.7 (PHP Edition){/code}; l'edizione C legge la versione direttamente da daemon o binario,
+  ad es. {code}3.7 (C Edition){/code}, seguendo i cambiamenti, e il risultato viene memorizzato in cache per un giorno.
 - Se il daemon non può essere contattato, o restituisce lo stato 1 (un errore di analisi nel contenuto), quella chiamata passa a {code}binary{/code}; se fallisce anche questo, ripiega su PHP.
 - Su host come i pannelli BaoTa che limitano {code}open_basedir{/code} alla directory del sito, aggiungi la directory contenente il socket o la directory del binario alla lista consentita;
   altrimenti il core non vede i file e tratta tutto come PHP.

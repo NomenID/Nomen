@@ -1,8 +1,9 @@
-<h1>NomenCode 3.0</h1>
+<h1>NomenCode 3.7</h1>
 
 Implementasi PHP NomenCode dikirim bersama inti (core) dan tidak dapat dipasang terpisah; parser C adalah daemon atau berkas eksekusi opsional.
 Inti hanya memahami bentuk asli {code}{}{/code} / {code}::{/code}; kompatibilitas Markdown ditangani oleh plugin Pages, dan HTML dapat ditulis langsung setelah melewati filter daftar putih.
 2.0 menambahkan ekspansi templat dan tabel asli; 3.0 menambahkan HTML yang aman. Penguraian dilakukan oleh PHP secara default, dan pemilik situs juga dapat memasang daemon atau berkas eksekusi NomenCode untuk beralih ke parser C yang lebih cepat.
+3.7: tautan yang tidak terselesaikan mempertahankan target sebagai href dengan penanda {code}?nc-redlink=1{/code}, {code}@redirect{/code} bawaannya 301, dan tag serta fungsi yang tidak dikenal mengeluarkan peringatan; lapisan bahasa ada di <a href="https://nomenid.org/w/nomencode/profiles">Profiles</a> dan perbedaan lengkap di <a href="https://nomenid.org/w/nomencode/language">Language versions</a>.
 
 :: Sebaris
 
@@ -153,7 +154,7 @@ Di isi templat, {code}{{{name}}}{/code} membaca argumen panggilan, dan {code}{{{
 
 - Isi templat disediakan oleh hook {code}nomencode.template{/code}; inti sendiri tidak membaca berkas atau mengeksekusi apa pun.
 - Plugin Pages memperlakukan halaman yang diterbitkan di bawah {code}templates/{/code} sebagai templat: {code}{{Notice}}{/code} membaca halaman {code}templates/notice{/code}.
-- Templat dapat memanggil templat lain, tetapi maksimal 16 tingkat dan 512 ekspansi per pemanggilan; lebih dari itu, teks asli dipertahankan dan entri log ditulis.
+- Templat dapat memanggil templat lain; kedalaman 1–32 (bawaan 16), input dan output dibatasi 1 MiB, maksimal 512 ekspansi, dan anggaran ekspansi total 4 MiB; lebih dari itu, teks asli dipertahankan dan entri log ditulis.
 - Argumen templat dievaluasi selama ekspansi; arahan seperti {code}@redirect{/code} yang ditulis di templat juga dibuat dahulu lalu diurai.
 - {code}{{{name}}}{/code} hanya bermakna di dalam isi templat; di teks biasa ia tetap literal.
 
@@ -195,8 +196,8 @@ return [
 Di Windows, atau saat daemon berjalan di mesin lain, gunakan {code}endpoint{/code} dengan {code}host:port{/code}; {code}socket{/code} diutamakan.
 Saat {code}engine{/code} adalah {code}auto{/code}, memiliki salah satu dari {code}socket{/code} / {code}endpoint{/code} / {code}binary{/code} mengaktifkan C.
 
-- Halaman versi menampilkan implementasi saat ini: edisi PHP melaporkan versi bahasa, mis. {code}3.0 (PHP Edition){/code}; edisi C membaca versi langsung dari daemon atau biner,
-  mis. {code}3.4 (C Edition){/code}, mengikuti perubahan, dan hasilnya di-cache selama satu hari.
+- Halaman versi menampilkan implementasi saat ini: edisi PHP melaporkan versi bahasa, mis. {code}3.7 (PHP Edition){/code}; edisi C membaca versi langsung dari daemon atau biner,
+  mis. {code}3.7 (C Edition){/code}, mengikuti perubahan, dan hasilnya di-cache selama satu hari.
 - Jika daemon tidak dapat dihubungkan, atau mengembalikan status 1 (kesalahan penguraian di isi), panggilan itu beralih ke {code}binary{/code}; jika itu juga gagal, kembali ke PHP.
 - Di host seperti panel BaoTa yang membatasi {code}open_basedir{/code} ke direktori situs, tambahkan direktori yang berisi socket atau direktori biner ke daftar yang diizinkan;
   jika tidak, inti tidak dapat melihat berkas dan menangani semuanya sebagai PHP.

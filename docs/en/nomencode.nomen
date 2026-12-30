@@ -1,8 +1,9 @@
-<h1>NomenCode 3.0</h1>
+<h1>NomenCode 3.7</h1>
 
 The PHP implementation of NomenCode ships with the core and cannot be installed separately; the C parser is an optional daemon or executable.
 The core only understands the native {code}{}{/code} / {code}::{/code} forms; Markdown compatibility is handled by the Pages plugin, and HTML can be written directly after passing the whitelist filter.
 2.0 added template expansion and native tables; 3.0 added safe HTML. Parsing is done by PHP by default, and site owners can also install the NomenCode daemon or executable to switch to the faster C parser.
+3.7: unresolved links keep the target as the href with the {code}?nc-redlink=1{/code} marker, {code}@redirect{/code} defaults to 301, and unknown tags and functions emit a warning; the language layers are in <a href="https://nomenid.org/w/nomencode/profiles">Profiles</a> and the full differences in <a href="https://nomenid.org/w/nomencode/language">Language versions</a>.
 
 :: Inline
 
@@ -153,7 +154,7 @@ In the template body, {code}{{{name}}}{/code} reads the call argument, and {code
 
 - The template body is provided by the {code}nomencode.template{/code} hook; the core itself does not read files or execute anything.
 - The Pages plugin treats published pages under {code}templates/{/code} as templates: {code}{{Notice}}{/code} reads the {code}templates/notice{/code} page.
-- Templates can call other templates, but at most 16 levels and 512 expansions per invocation; beyond that, the original text is kept and a log entry is written.
+- Templates can call other templates; the depth is 1–32 (default 16), input and output are limited to 1 MiB, at most 512 expansions are allowed, and the total expansion budget is 4 MiB; beyond that, the original text is kept and a log entry is written.
 - Template arguments are evaluated during expansion; directives like {code}@redirect{/code} written in a template are also generated first and parsed afterwards.
 - {code}{{{name}}}{/code} only has meaning inside a template body; in ordinary body text it stays literal.
 
@@ -195,8 +196,8 @@ return [
 On Windows, or when the daemon runs on another machine, use {code}endpoint{/code} with {code}host:port{/code}; {code}socket{/code} takes precedence.
 When {code}engine{/code} is {code}auto{/code}, having any of {code}socket{/code} / {code}endpoint{/code} / {code}binary{/code} enables C.
 
-- The version page shows the current implementation: the PHP edition reports the language version, e.g. {code}3.0 (PHP Edition){/code}; the C edition reads the version from the daemon or binary directly,
-  e.g. {code}3.4 (C Edition){/code}, following changes, and the result is cached for a day.
+- The version page shows the current implementation: the PHP edition reports the language version, e.g. {code}3.7 (PHP Edition){/code}; the C edition reads the version from the daemon or binary directly,
+  e.g. {code}3.7 (C Edition){/code}, following changes, and the result is cached for a day.
 - If the daemon cannot be connected, or returns status 1 (a parse error in the body), that call switches to {code}binary{/code}; if that fails too, it falls back to PHP.
 - On hosts like BaoTa panels that restrict {code}open_basedir{/code} to the site directory, add the directory containing the socket or the binary directory to the allowed list;
   otherwise the core cannot see the files and handles everything as PHP.

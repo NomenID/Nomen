@@ -1,8 +1,9 @@
-<h1>NomenCode 3.0</h1>
+<h1>NomenCode 3.7</h1>
 
 Die PHP-Implementierung von NomenCode wird mit dem Kern ausgeliefert und kann nicht separat installiert werden; der C-Parser ist ein optionaler Daemon oder ein Programm (ausführbare Datei).
 Der Kern versteht nur die nativen Schreibweisen {code}{}{/code} / {code}::{/code}; die Markdown-Kompatibilität übernimmt das Pages-Plugin, und HTML kann direkt geschrieben werden, nachdem es den Whitelist-Filter durchlaufen hat.
 2.0 fügte Template-Expansion und native Tabellen hinzu; 3.0 fügte sicheres HTML hinzu. Standardmäßig übernimmt PHP das Parsen; Site-Betreiber können außerdem den NomenCode-Daemon oder das Programm installieren, um auf den schnelleren C-Parser umzusteigen.
+3.7: Unaufgelöste Links behalten das Ziel als href mit der Markierung {code}?nc-redlink=1{/code}, {code}@redirect{/code} ist standardmäßig 301, und unbekannte Tags und Funktionen geben eine Warnung aus; die Sprachschichten stehen in <a href="https://nomenid.org/w/nomencode/profiles">Profiles</a>, die vollständigen Unterschiede in <a href="https://nomenid.org/w/nomencode/language">Language versions</a>.
 
 :: Inline
 
@@ -153,7 +154,7 @@ Im Vorlageninhalt liest {code}{{{name}}}{/code} das Aufrufargument, und {code}{{
 
 - Den Vorlageninhalt liefert der {code}nomencode.template{/code}-Hook; der Kern selbst liest keine Dateien und führt nichts aus.
 - Das Pages-Plugin behandelt veröffentlichte Seiten unter {code}templates/{/code} als Vorlagen: {code}{{Notice}}{/code} liest die Seite {code}templates/notice{/code}.
-- Vorlagen können andere Vorlagen aufrufen, aber höchstens 16 Ebenen und 512 Expansionen pro Aufruf; darüber hinaus bleibt der Originaltext erhalten und ein Logeintrag wird geschrieben.
+- Vorlagen können andere Vorlagen aufrufen; die Tiefe liegt bei 1–32 (Standard 16), Eingabe und Ausgabe bei 1 MiB, höchstens 512 Expansionen, das Gesamtbudget bei 4 MiB; darüber hinaus bleibt der Originaltext erhalten und ein Logeintrag wird geschrieben.
 - Vorlagenargumente werden bei der Expansion ausgewertet; Direktiven wie {code}@redirect{/code}, die in einer Vorlage stehen, werden ebenfalls erst erzeugt und danach geparst.
 - {code}{{{name}}}{/code} hat nur innerhalb eines Vorlageninhalts eine Bedeutung; in normalem Text bleibt es wörtlich.
 
@@ -195,8 +196,8 @@ return [
 Unter Windows oder wenn der Daemon auf einem anderen Rechner läuft, verwende {code}endpoint{/code} mit {code}host:port{/code}; {code}socket{/code} hat Vorrang.
 Wenn {code}engine{/code} gleich {code}auto{/code} ist, aktiviert das Vorhandensein von {code}socket{/code} / {code}endpoint{/code} / {code}binary{/code} C.
 
-- Die Versionsseite zeigt die aktuelle Implementierung: Die PHP-Version meldet die Sprachversion, z. B. {code}3.0 (PHP Edition){/code}; die C-Version liest die Version direkt aus Daemon oder Programm,
-  z. B. {code}3.4 (C Edition){/code}, und folgt Änderungen; das Ergebnis wird einen Tag lang gecacht.
+- Die Versionsseite zeigt die aktuelle Implementierung: Die PHP-Version meldet die Sprachversion, z. B. {code}3.7 (PHP Edition){/code}; die C-Version liest die Version direkt aus Daemon oder Programm,
+  z. B. {code}3.7 (C Edition){/code}, und folgt Änderungen; das Ergebnis wird einen Tag lang gecacht.
 - Wenn der Daemon nicht erreichbar ist oder Status 1 zurückgibt (ein Parse-Fehler im Inhalt), wechselt dieser Aufruf auf {code}binary{/code}; schlägt auch das fehl, fällt er auf PHP zurück.
 - Auf Hosts wie BaoTa-Panels, die {code}open_basedir{/code} auf das Site-Verzeichnis einschränken, nimm das Verzeichnis des Sockets oder das Programmverzeichnis in die erlaubte Liste auf;
   sonst sieht der Kern die Dateien nicht und behandelt alles als PHP.

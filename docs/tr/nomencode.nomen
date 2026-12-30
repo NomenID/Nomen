@@ -1,8 +1,9 @@
-<h1>NomenCode 3.0</h1>
+<h1>NomenCode 3.7</h1>
 
 NomenCode'un PHP uygulaması çekirdekle (core) birlikte dağıtılır ve ayrıca kurulamaz; C ayrıştırıcısı isteğe bağlı bir daemon veya çalıştırılabilir dosyadır.
 Çekirdek yalnızca aşağıdaki yerel biçimleri {code}{}{/code} / {code}::{/code} anlar; Markdown uyumluluğu Pages eklentisi tarafından sağlanır ve HTML, beyaz liste filtresinden geçtikten sonra doğrudan yazılabilir.
 2.0 şablon genişletme ve yerel tabloları ekledi; 3.0 güvenli HTML'i ekledi. Ayrıştırma varsayılan olarak PHP tarafından yapılır ve site sahipleri daha hızlı C ayrıştırıcısına geçmek için NomenCode daemon'unu veya çalıştırılabilir dosyasını da kurabilir.
+3.7: çözülemeyen bağlantılar hedefi {code}?nc-redlink=1{/code} işaretiyle href olarak korur, {code}@redirect{/code} varsayılanı 301'dir ve bilinmeyen etiketler ile işlevler uyarı verir; dil katmanları <a href="https://nomenid.org/w/nomencode/profiles">Profiles</a> içinde, tam farklar <a href="https://nomenid.org/w/nomencode/language">Language versions</a> içindedir.
 
 :: Satır içi
 
@@ -153,7 +154,7 @@ NomenCode::registerDirective('notice', ['bare' => true]);
 
 - Şablon içeriği {code}nomencode.template{/code} kancası tarafından sağlanır; çekirdeğin kendisi dosya okumaz ve hiçbir şey çalıştırmaz.
 - Pages eklentisi, {code}templates/{/code} altındaki yayınlanmış sayfaları şablon olarak kabul eder: {code}{{Notice}}{/code}, {code}templates/notice{/code} sayfasını okur.
-- Şablonlar başka şablonları çağırabilir, ancak en fazla 16 düzey ve çağrı başına 512 genişletme; bunun ötesinde orijinal metin korunur ve bir günlük kaydı yazılır.
+- Şablonlar başka şablonları çağırabilir; derinlik 1–32 (varsayılan 16), giriş ve çıkış 1 MiB ile sınırlıdır, en fazla 512 genişletmeye izin verilir ve toplam genişletme bütçesi 4 MiB'dir; bunun ötesinde orijinal metin korunur ve bir günlük kaydı yazılır.
 - Şablon bağımsız değişkenleri genişletme sırasında değerlendirilir; bir şablonda yazılan {code}@redirect{/code} gibi yönergeler de önce üretilir, sonra ayrıştırılır.
 - {code}{{{name}}}{/code} yalnızca bir şablon içeriğinde anlamlıdır; normal içerikte değişmez olarak kalır.
 
@@ -195,8 +196,8 @@ return [
 Windows'ta veya daemon başka bir makinede çalışıyorsa {code}endpoint{/code} ile {code}host:port{/code} kullanın; {code}socket{/code} önceliklidir.
 {code}engine{/code} değeri {code}auto{/code} olduğunda, {code}socket{/code} / {code}endpoint{/code} / {code}binary{/code} öğelerinden herhangi birinin bulunması C'yi etkinleştirir.
 
-- Sürüm sayfası geçerli uygulamayı gösterir: PHP sürümü dil sürümünü bildirir, örn. {code}3.0 (PHP Edition){/code}; C sürümü sürümü doğrudan daemon'dan veya ikili dosyadan okur,
-  örn. {code}3.4 (C Edition){/code}, değişiklikleri izler ve sonuç bir gün önbelleğe alınır.
+- Sürüm sayfası geçerli uygulamayı gösterir: PHP sürümü dil sürümünü bildirir, örn. {code}3.7 (PHP Edition){/code}; C sürümü sürümü doğrudan daemon'dan veya ikili dosyadan okur,
+  örn. {code}3.7 (C Edition){/code}, değişiklikleri izler ve sonuç bir gün önbelleğe alınır.
 - Daemon'a bağlanılamazsa veya status 1 (içerikte ayrıştırma hatası) döndürürse, o çağrı {code}binary{/code} öğesine geçer; o da başarısız olursa PHP'ye geri döner.
 - {code}open_basedir{/code} öğesini site diziniyle sınırlayan BaoTa panelleri gibi ana bilgisayarlarda, socket içeren dizini veya ikili dosya dizinini izin verilen listeye ekleyin;
   aksi halde çekirdek dosyaları göremez ve her şeyi PHP olarak ele alır.

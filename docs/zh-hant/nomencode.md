@@ -1,6 +1,6 @@
-<h1>NomenCode 3.0</h1>
+<h1>NomenCode 3.7</h1>
 
-NomenCode 的 PHP 實作隨核心發布，不能單獨安裝；C 解析器是選用的守護程式或可執行檔。 核心只認得下列原生 `{}` / `::` 寫法；Markdown 相容由 Pages 外掛處理，HTML 經過白名單過濾後可以直接撰寫。 2.0 加入了模板展開與原生表格，3.0 加入了安全 HTML；預設由 PHP 解析，站長也可以安裝 NomenCode 守護程式或可執行檔，切換到更快的 C 解析。
+NomenCode 的 PHP 實作隨核心發布，不能單獨安裝；C 解析器是選用的守護程式或可執行檔。 核心只認得下列原生 `{}` / `::` 寫法；Markdown 相容由 Pages 外掛處理，HTML 經過白名單過濾後可以直接撰寫。 2.0 加入了模板展開與原生表格，3.0 加入了安全 HTML；預設由 PHP 解析，站長也可以安裝 NomenCode 守護程式或可執行檔，切換到更快的 C 解析。 3.7：未解析的連結保留目標為 href 並加 `?nc-redlink=1` 標記，`@redirect` 預設 301，未知標籤和函式發出警告；語言分層見 <a href="https://nomenid.org/w/nomencode/profiles" rel="noopener nofollow">Profiles</a>，完整差異見 <a href="https://nomenid.org/w/nomencode/language" rel="noopener nofollow">Language versions</a>。
 
 ## 行內
 
@@ -119,7 +119,7 @@ NomenCode::registerDirective('notice', ['bare' => true]);
 {{{body|還沒有正文。}}}
 ```
 
-- 模板內文由 `nomencode.template` 鉤子提供；核心本身不讀檔案、不執行任何東西。 - Pages 外掛把 `templates/` 下的已發布頁面當模板：`{{Notice}}` 取 `templates/notice` 頁面。 - 模板可以再呼叫模板，但最多 16 層、單次展開 512 次；超過就保留原文並寫日誌。 - 模板參數在展開時求值，模板裡寫 `@redirect` 這類指令也會先生成再解析。 - `{{{name}}}` 只在模板內文裡有意義；正常內文裡保持字面。
+- 模板內文由 `nomencode.template` 鉤子提供；核心本身不讀檔案、不執行任何東西。 - Pages 外掛把 `templates/` 下的已發布頁面當模板：`{{Notice}}` 取 `templates/notice` 頁面。 - 模板可以再呼叫模板，深度 1–32（預設 16），輸入輸出各 1 MiB，單次展開 512 次，總預算 4 MiB；超過就保留原文並寫日誌。 - 模板參數在展開時求值，模板裡寫 `@redirect` 這類指令也會先生成再解析。 - `{{{name}}}` 只在模板內文裡有意義；正常內文裡保持字面。
 
 ## 在 Pages 中整頁使用
 
@@ -155,7 +155,7 @@ return [
 
 Windows 或守護程式在另一台機器上時，用 `endpoint` 寫 `host:port`；`socket` 優先。 `engine` 是 `auto` 時，有 `socket` / `endpoint` / `binary` 任一種就走 C。
 
-- 版本頁面顯示目前實作：PHP 版寫語言版本，如 `3.0 (PHP Edition)`；C 版直接讀守護程式或二進位的版本， 如 `3.4 (C Edition)`，換了就跟著變，結果快取一天。 - 守護程式連不上，或回傳 status 1（內文有解析錯誤），當次改用 `binary`；再不行退回 PHP。 - 寶塔這類把 `open_basedir` 限制在站點目錄的主機，要把 socket 所在目錄或二進位目錄加進允許清單， 否則核心看不到檔案、直接按 PHP 處理。 - C 程序只用於解析和渲染；模板、連結解析、快取仍由 PHP 負責。 - 有外掛註冊了標籤或函式時自動走 PHP，因為 C 程序執行不了 PHP 回呼。 - 裸 HTML 和 `::html` 區塊始終由 PHP 處理，保證白名單過濾生效。 - 守護程式和子程序都帶 `--safe`：不讀站點設定、不展開檔案模板、不執行 Module。 - 核心不提供 Module。需要 Module 的站點自己用 NomenCode 命令列，並在設定裡寫 `"modules_enabled": true`，或者執行時加 `--allow-modules`；兩者都沒有時 Module 不啟動。
+- 版本頁面顯示目前實作：PHP 版寫語言版本，如 `3.7 (PHP Edition)`；C 版直接讀守護程式或二進位的版本， 如 `3.7 (C Edition)`，換了就跟著變，結果快取一天。 - 守護程式連不上，或回傳 status 1（內文有解析錯誤），當次改用 `binary`；再不行退回 PHP。 - 寶塔這類把 `open_basedir` 限制在站點目錄的主機，要把 socket 所在目錄或二進位目錄加進允許清單， 否則核心看不到檔案、直接按 PHP 處理。 - C 程序只用於解析和渲染；模板、連結解析、快取仍由 PHP 負責。 - 有外掛註冊了標籤或函式時自動走 PHP，因為 C 程序執行不了 PHP 回呼。 - 裸 HTML 和 `::html` 區塊始終由 PHP 處理，保證白名單過濾生效。 - 守護程式和子程序都帶 `--safe`：不讀站點設定、不展開檔案模板、不執行 Module。 - 核心不提供 Module。需要 Module 的站點自己用 NomenCode 命令列，並在設定裡寫 `"modules_enabled": true`，或者執行時加 `--allow-modules`；兩者都沒有時 Module 不啟動。
 
 ## 外掛擴充
 

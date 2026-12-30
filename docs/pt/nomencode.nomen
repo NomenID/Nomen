@@ -1,8 +1,9 @@
-<h1>NomenCode 3.0</h1>
+<h1>NomenCode 3.7</h1>
 
 A implementação em PHP do NomenCode é distribuída com o núcleo (core) e não pode ser instalada separadamente; o analisador C é um daemon ou executável opcional.
 O núcleo só entende as formas nativas {code}{}{/code} / {code}::{/code}; a compatibilidade com Markdown é tratada pelo plugin Pages, e o HTML pode ser escrito diretamente depois de passar pelo filtro de lista branca.
 A 2.0 adicionou a expansão de modelos e as tabelas nativas; a 3.0 adicionou HTML seguro. A análise é feita por PHP por padrão, e os administradores do site também podem instalar o daemon ou executável do NomenCode para mudar para o analisador C mais rápido.
+3.7: links não resolvidos mantêm o destino como href com o marcador {code}?nc-redlink=1{/code}, {code}@redirect{/code} tem 301 como padrão e tags e funções desconhecidas emitem um aviso; as camadas da linguagem estão em <a href="https://nomenid.org/w/nomencode/profiles">Profiles</a> e as diferenças completas em <a href="https://nomenid.org/w/nomencode/language">Language versions</a>.
 
 :: Em linha
 
@@ -153,7 +154,7 @@ No conteúdo do modelo, {code}{{{name}}}{/code} lê o argumento da chamada, e {c
 
 - O conteúdo do modelo é fornecido pelo hook {code}nomencode.template{/code}; o próprio núcleo não lê arquivos nem executa nada.
 - O plugin Pages trata páginas publicadas sob {code}templates/{/code} como modelos: {code}{{Notice}}{/code} lê a página {code}templates/notice{/code}.
-- Os modelos podem chamar outros modelos, mas no máximo 16 níveis e 512 expansões por invocação; além disso, o texto original é mantido e uma entrada de log é escrita.
+- Os modelos podem chamar outros modelos; a profundidade é 1–32 (padrão 16), a entrada e a saída são limitadas a 1 MiB, são permitidas no máximo 512 expansões e o orçamento total de expansão é 4 MiB; além disso, o texto original é mantido e uma entrada de log é escrita.
 - Os argumentos do modelo são avaliados durante a expansão; diretivas como {code}@redirect{/code} escritas em um modelo também são primeiro geradas e depois analisadas.
 - {code}{{{name}}}{/code} só tem significado dentro do conteúdo de um modelo; no conteúdo comum, permanece literal.
 
@@ -195,8 +196,8 @@ return [
 No Windows, ou quando o daemon roda em outra máquina, use {code}endpoint{/code} com {code}host:port{/code}; {code}socket{/code} tem prioridade.
 Quando {code}engine{/code} é {code}auto{/code}, ter qualquer um de {code}socket{/code} / {code}endpoint{/code} / {code}binary{/code} ativa C.
 
-- A página de versões mostra a implementação atual: a edição PHP informa a versão do idioma, ex. {code}3.0 (PHP Edition){/code}; a edição C lê a versão diretamente do daemon ou binário,
-  ex. {code}3.4 (C Edition){/code}, acompanhando mudanças, e o resultado é armazenado em cache por um dia.
+- A página de versões mostra a implementação atual: a edição PHP informa a versão do idioma, ex. {code}3.7 (PHP Edition){/code}; a edição C lê a versão diretamente do daemon ou binário,
+  ex. {code}3.7 (C Edition){/code}, acompanhando mudanças, e o resultado é armazenado em cache por um dia.
 - Se o daemon não puder ser conectado, ou retornar status 1 (um erro de análise no conteúdo), essa chamada muda para {code}binary{/code}; se isso também falhar, volta para PHP.
 - Em hosts como painéis BaoTa que restringem {code}open_basedir{/code} ao diretório do site, adicione o diretório que contém o socket ou o diretório do binário à lista permitida;
   caso contrário, o núcleo não vê os arquivos e trata tudo como PHP.

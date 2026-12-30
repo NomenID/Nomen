@@ -15,7 +15,7 @@ use Nomen\Src\NomenCode\Html;
 use Nomen\Src\NomenCode\Templates;
 
 /**
- * NomenCode 3.0：控制行、原生行内 / 块级语法、模板展开、安全 HTML。
+ * NomenCode 3.7：控制行、原生行内 / 块级语法、模板展开、安全 HTML、语言分层。
  *
  * 控制行一行一条，`@name|key=value|...`；插件登记过的名字才会被当成指令，其余 @ 开头的
  * 文本原样保留。`@redirect` 是核心自带的指令，状态码写法与 C 版一致，由 NomenCode::redirect() 归一。
@@ -27,7 +27,7 @@ use Nomen\Src\NomenCode\Templates;
  */
 class NomenCode
 {
-    public const LANGUAGE_VERSION = '3.0';
+    public const LANGUAGE_VERSION = '3.7';
 
     private const CACHE_VERSION = 5;
 

@@ -1,8 +1,9 @@
-<h1>NomenCode 3.0</h1>
+<h1>NomenCode 3.7</h1>
 
 Bản triển khai PHP của NomenCode được phân phối kèm theo lõi (core) và không thể cài đặt riêng; trình phân tích C là một daemon hoặc tệp thực thi tùy chọn.
 Lõi chỉ hiểu các dạng gốc {code}{}{/code} / {code}::{/code} bên dưới; khả năng tương thích Markdown do plugin Pages xử lý, và HTML có thể viết trực tiếp sau khi đi qua bộ lọc danh sách trắng.
 Phiên bản 2.0 thêm khai triển mẫu (template) và bảng gốc; phiên bản 3.0 thêm HTML an toàn. Theo mặc định, PHP thực hiện phân tích, và chủ sở hữu trang web cũng có thể cài đặt daemon hoặc tệp thực thi NomenCode để chuyển sang trình phân tích C nhanh hơn.
+3.7: liên kết chưa giải quyết giữ đích trong href với dấu {code}?nc-redlink=1{/code}, {code}@redirect{/code} mặc định 301, và thẻ cùng hàm không xác định sẽ cảnh báo; các lớp ngôn ngữ ở <a href="https://nomenid.org/w/nomencode/profiles">Profiles</a>, khác biệt đầy đủ ở <a href="https://nomenid.org/w/nomencode/language">Language versions</a>.
 
 :: Trong dòng
 
@@ -153,7 +154,7 @@ Trong nội dung mẫu, {code}{{{name}}}{/code} đọc đối số của lời g
 
 - Nội dung mẫu được cung cấp bởi hook {code}nomencode.template{/code}; bản thân lõi không đọc tệp và không thực thi gì.
 - Plugin Pages coi các trang đã xuất bản dưới {code}templates/{/code} là mẫu: {code}{{Notice}}{/code} đọc trang {code}templates/notice{/code}.
-- Mẫu có thể gọi mẫu khác, nhưng tối đa 16 cấp và 512 lần khai triển mỗi lời gọi; vượt quá thì giữ văn bản gốc và ghi nhật ký.
+- Mẫu có thể gọi mẫu khác; độ sâu 1–32 (mặc định 16), đầu vào và đầu ra giới hạn 1 MiB, tối đa 512 lần khai triển và tổng ngân sách khai triển 4 MiB; vượt quá thì giữ văn bản gốc và ghi nhật ký.
 - Đối số mẫu được đánh giá trong lúc khai triển; các chỉ thị như {code}@redirect{/code} viết trong mẫu cũng được tạo trước rồi mới phân tích.
 - {code}{{{name}}}{/code} chỉ có ý nghĩa bên trong nội dung mẫu; trong nội dung thông thường nó giữ nguyên nghĩa đen.
 
@@ -195,8 +196,8 @@ return [
 Trên Windows, hoặc khi daemon chạy trên máy khác, hãy dùng {code}endpoint{/code} với {code}host:port{/code}; {code}socket{/code} được ưu tiên.
 Khi {code}engine{/code} là {code}auto{/code}, có bất kỳ một trong {code}socket{/code} / {code}endpoint{/code} / {code}binary{/code} sẽ bật C.
 
-- Trang phiên bản hiển thị bản triển khai hiện tại: bản PHP báo phiên bản ngôn ngữ, ví dụ {code}3.0 (PHP Edition){/code}; bản C đọc phiên bản trực tiếp từ daemon hoặc tệp nhị phân,
-  ví dụ {code}3.4 (C Edition){/code}, theo sát thay đổi, và kết quả được lưu cache một ngày.
+- Trang phiên bản hiển thị bản triển khai hiện tại: bản PHP báo phiên bản ngôn ngữ, ví dụ {code}3.7 (PHP Edition){/code}; bản C đọc phiên bản trực tiếp từ daemon hoặc tệp nhị phân,
+  ví dụ {code}3.7 (C Edition){/code}, theo sát thay đổi, và kết quả được lưu cache một ngày.
 - Nếu không kết nối được daemon, hoặc nó trả về status 1 (lỗi phân tích trong nội dung), lời gọi đó chuyển sang {code}binary{/code}; nếu vẫn thất bại, quay lại PHP.
 - Trên các máy chủ như panel BaoTa giới hạn {code}open_basedir{/code} trong thư mục trang web, hãy thêm thư mục chứa socket hoặc thư mục tệp nhị phân vào danh sách cho phép;
   nếu không, lõi không thấy tệp và xử lý mọi thứ như PHP.

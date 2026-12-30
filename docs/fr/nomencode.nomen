@@ -1,8 +1,9 @@
-<h1>NomenCode 3.0</h1>
+<h1>NomenCode 3.7</h1>
 
 L'implémentation PHP de NomenCode est distribuée avec le noyau et ne peut pas être installée séparément ; l'analyseur C est un démon ou un exécutable facultatif.
 Le noyau ne reconnaît que les formes natives {code}{}{/code} / {code}::{/code} ; la compatibilité Markdown est gérée par le plugin Pages, et le HTML peut être écrit directement après avoir passé le filtre de liste blanche.
 La 2.0 a ajouté l'expansion des modèles et les tableaux natifs ; la 3.0 a ajouté le HTML sécurisé. L'analyse est effectuée par PHP par défaut, et les administrateurs de site peuvent également installer le démon ou l'exécutable NomenCode pour passer à l'analyseur C plus rapide.
+3.7 : les liens non résolus conservent la cible comme href avec le marqueur {code}?nc-redlink=1{/code}, {code}@redirect{/code} vaut 301 par défaut, et les balises et fonctions inconnues émettent un avertissement ; les couches du langage sont dans <a href="https://nomenid.org/w/nomencode/profiles">Profiles</a> et les différences complètes dans <a href="https://nomenid.org/w/nomencode/language">Language versions</a>.
 
 :: En ligne
 
@@ -153,7 +154,7 @@ Dans le contenu du modèle, {code}{{{name}}}{/code} lit l'argument de l'appel, e
 
 - Le contenu du modèle est fourni par le hook {code}nomencode.template{/code} ; le noyau lui-même ne lit pas de fichiers et n'exécute rien.
 - Le plugin Pages traite les pages publiées sous {code}templates/{/code} comme des modèles : {code}{{Notice}}{/code} lit la page {code}templates/notice{/code}.
-- Les modèles peuvent appeler d'autres modèles, mais au maximum 16 niveaux et 512 expansions par invocation ; au-delà, le texte d'origine est conservé et une entrée de journal est écrite.
+- Les modèles peuvent appeler d'autres modèles ; la profondeur est de 1–32 (16 par défaut), l'entrée et la sortie sont limitées à 1 MiB, au maximum 512 expansions sont autorisées et le budget total d'expansion est de 4 MiB ; au-delà, le texte d'origine est conservé et une entrée de journal est écrite.
 - Les arguments de modèle sont évalués pendant l'expansion ; les directives comme {code}@redirect{/code} écrites dans un modèle sont aussi d'abord générées puis analysées.
 - {code}{{{name}}}{/code} n'a de sens qu'à l'intérieur d'un contenu de modèle ; dans le texte ordinaire, il reste littéral.
 
@@ -195,8 +196,8 @@ return [
 Sous Windows, ou lorsque le démon tourne sur une autre machine, utilisez {code}endpoint{/code} avec {code}host:port{/code} ; {code}socket{/code} a la priorité.
 Lorsque {code}engine{/code} est {code}auto{/code}, la présence de l'un des {code}socket{/code} / {code}endpoint{/code} / {code}binary{/code} active C.
 
-- La page de version affiche l'implémentation actuelle : l'édition PHP rapporte la version du langage, p. ex. {code}3.0 (PHP Edition){/code} ; l'édition C lit la version directement depuis le démon ou le binaire,
-  p. ex. {code}3.4 (C Edition){/code}, en suivant les changements, et le résultat est mis en cache pendant un jour.
+- La page de version affiche l'implémentation actuelle : l'édition PHP rapporte la version du langage, p. ex. {code}3.7 (PHP Edition){/code} ; l'édition C lit la version directement depuis le démon ou le binaire,
+  p. ex. {code}3.7 (C Edition){/code}, en suivant les changements, et le résultat est mis en cache pendant un jour.
 - Si le démon ne peut pas être connecté, ou renvoie le statut 1 (une erreur d'analyse dans le contenu), cet appel bascule sur {code}binary{/code} ; si cela échoue aussi, il retombe sur PHP.
 - Sur les hébergeurs comme les panneaux BaoTa qui restreignent {code}open_basedir{/code} au répertoire du site, ajoutez le répertoire contenant le socket ou le répertoire du binaire à la liste autorisée ;
   sinon le noyau ne voit pas les fichiers et traite tout comme PHP.
