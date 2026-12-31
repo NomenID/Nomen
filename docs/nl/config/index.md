@@ -10,7 +10,7 @@ Eén pagina per configuratiebestand. De prioriteit bij het lezen van de configur
 | [autoupdate.php](autoupdate.md) | 25 |
 | [brand.php](brand.md) | 18 |
 | [consent-age.php](consent-age.md) | 46 |
-| [csp.php](csp.md) | 2 |
+| [csp.php](csp.md) | 4 |
 | [email-policy.php](email-policy.md) | 11 |
 | [email.php](email.md) | 7 |
 | [identity-providers.php](identity-providers.md) | 56 |

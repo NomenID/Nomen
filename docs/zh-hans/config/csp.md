@@ -6,7 +6,7 @@
 
 内容安全策略：默认只上报（Content-Security-Policy-Report-Only），站长看过 `/csp-report` 的日志再切 enforce。enforce 会拦掉皮肤 / 插件里没带 nonce 的内联脚本和 `onclick` 属性。
 
-共 2 项。
+共 4 项。
 
 ## 配置项
 
@@ -14,4 +14,6 @@
 |---|---|---|---|
 | `mode` | `NOMEN_CSP_MODE` | report | — |
 | `report_uri` | — | /csp-report | Violation report URL. Empty = no report-uri. |
+| `script_src` | — | 空数组 | 追加到 `script-src` 的额外来源，例如 `['https://verify.example.com']`。留空 = 只允许本站和带请求 nonce 的内联脚本。 |
+| `connect_src` | — | 空数组 | 追加到 `connect-src` 的额外来源，例如 `['https://api.example.com']`。留空 = 只允许同源请求。 |
 

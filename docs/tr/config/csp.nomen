@@ -7,7 +7,7 @@
 
 İçerik güvenliği ilkesi: varsayılan olarak yalnızca raporlar (Content-Security-Policy-Report-Only); site yöneticisi `/csp-report` günlüklerini inceledikten sonra enforce'a geçin. enforce, skin / eklentilerde nonce içermeyen satır içi betikleri ve `onclick` özniteliklerini engeller.
 
-Toplam 2 öğe.
+Toplam 4 öğe.
 
 ## Yapılandırma öğeleri
 
@@ -15,3 +15,5 @@ Toplam 2 öğe.
 |---|---|---|---|
 | `mode` | `NOMEN_CSP_MODE` | report | — |
 | `report_uri` | — | /csp-report | İhlal raporu URL'si. Boş = report-uri yok. |
+| `script_src` | — | boş dizi | `script-src` için ek kaynaklar, ör. `['https://verify.example.com']`. Boş = yalnızca bu site ve istek nonce'lu satır içi betikler. |
+| `connect_src` | — | boş dizi | `connect-src` için ek kaynaklar, ör. `['https://api.example.com']`. Boş = yalnızca aynı köken istekleri. |

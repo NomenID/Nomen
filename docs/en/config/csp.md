@@ -6,7 +6,7 @@
 
 Content security policy: report-only by default (Content-Security-Policy-Report-Only); switch to enforce after the site owner has reviewed the `/csp-report` logs. Enforce blocks inline scripts without a nonce and `onclick` attributes in skins / plugins.
 
-2 items in total.
+4 items in total.
 
 ## Configuration items
 
@@ -14,3 +14,5 @@ Content security policy: report-only by default (Content-Security-Policy-Report-
 |---|---|---|---|
 | `mode` | `NOMEN_CSP_MODE` | report | — |
 | `report_uri` | — | /csp-report | Violation report URL. Empty = no report-uri. |
+| `script_src` | — | empty array | Extra sources appended to `script-src`, e.g. `['https://verify.example.com']`. Empty = only this site and inline scripts with the request nonce. |
+| `connect_src` | — | empty array | Extra sources appended to `connect-src`, e.g. `['https://api.example.com']`. Empty = same-origin requests only. |

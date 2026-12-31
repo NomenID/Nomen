@@ -143,12 +143,14 @@ final class Loading
         }
         self::$rendered = true;
 
+        $nonce = ' nonce="' . htmlspecialchars(Csp::nonce(), ENT_QUOTES) . '"';
+
         return '<style>' . self::CSS . '</style>'
             . '<noscript><style>.nomen-splash{display:none}</style></noscript>'
-            . '<script>' . self::PRE . '</script>'
+            . '<script' . $nonce . '>' . self::PRE . '</script>'
             . '<div id="nomen-splash" class="nomen-splash" aria-hidden="true">' . self::logoMarkup() . '</div>'
             . '<div id="nomen-progress" class="nomen-progress" aria-hidden="true"></div>'
-            . '<script>' . self::BOOT . '</script>';
+            . '<script' . $nonce . '>' . self::BOOT . '</script>';
     }
 
     /**

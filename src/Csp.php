@@ -47,13 +47,13 @@ class Csp
         $parts = [
             "default-src 'self'",
             // 内联脚本必须带 nonce；带 nonce 的页面里 'unsafe-inline' 会被忽略，所以不写
-            "script-src 'self' 'nonce-" . self::nonce() . "'",
+            self::withExtra("script-src 'self' 'nonce-" . self::nonce() . "'", 'script_src'),
             // Vue 会写行内 style，收紧这块收益很小
             "style-src 'self' 'unsafe-inline'",
             "img-src 'self' data: https:",
             "font-src 'self' data:",
             "media-src 'self'",
-            "connect-src 'self'",
+            self::withExtra("connect-src 'self'", 'connect_src'),
             "frame-ancestors 'none'",
             "base-uri 'self'",
             "object-src 'none'",
@@ -81,7 +81,34 @@ class Csp
         header($header . ': ' . self::policy());
     }
 
-    /** @return array{mode?: string, report_uri?: string} */
+    /**
+     * 把站点配置里的额外来源接到指定指令后面。空白和分号会破坏策略，直接跳过。
+     */
+    private static function withExtra(string $directive, string $key): string
+    {
+        $list = self::config()[$key] ?? [];
+        if (!is_array($list)) {
+            return $directive;
+        }
+
+        $sources = [];
+        foreach ($list as $source) {
+            if (!is_string($source)) {
+                continue;
+            }
+            $source = trim($source);
+            if ($source === '' || preg_match('/[\s;\r\n]/', $source)) {
+                continue;
+            }
+            $sources[] = $source;
+        }
+
+        $sources = array_values(array_unique($sources));
+
+        return $sources === [] ? $directive : $directive . ' ' . implode(' ', $sources);
+    }
+
+    /** @return array{mode?: string, report_uri?: string, script_src?: array, connect_src?: array} */
     private static function config(): array
     {
         if (self::$config === null) {

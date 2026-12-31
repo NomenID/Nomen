@@ -15,4 +15,12 @@ return [
 
     // Violation report URL. Empty = no report-uri.
     'report_uri' => '/csp-report',
+
+    // Extra sources appended to script-src, e.g. ['https://verify.example.com'].
+    // Empty = only this site and inline scripts carrying the request nonce.
+    'script_src' => [],
+
+    // Extra sources appended to connect-src, e.g. ['https://api.example.com'].
+    // Empty = same-origin requests only.
+    'connect_src' => [],
 ];
