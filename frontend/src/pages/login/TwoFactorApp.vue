@@ -45,8 +45,8 @@ const selectedFactor = computed(() => (selected.value ? props.factors[selected.v
 
 const verifyLabel = computed(() => {
   if (!selected.value) return t('Verify and sign in')
-  if (selectedFactor.value?.oauth) {
-    return t('Continue with {:method}', { method: selectedFactor.value.label })
+  if (selectedFactor.value?.oauth || selectedFactor.value?.redirect) {
+    return t('Continue with {:method}', { method: t(selectedFactor.value.label) })
   }
   return {
     password: t('Verify password'),
@@ -115,6 +115,11 @@ async function verify() {
 
   if (selectedFactor.value?.oauth) {
     window.location.href = '/2fa/oauth/' + encodeURIComponent(selectedFactor.value.provider)
+    return
+  }
+
+  if (selectedFactor.value?.redirect) {
+    window.location.href = selectedFactor.value.redirect
     return
   }
 
@@ -198,7 +203,7 @@ onBeforeUnmount(() => {
 
       <template v-for="(factor, type) in factors" :key="'input-' + type">
         <div
-          v-if="!factor.oauth"
+          v-if="!factor.oauth && !factor.redirect"
           v-show="selected === type"
           class="form-group factor-input"
           :id="'factor-input-' + type"

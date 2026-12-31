@@ -9,6 +9,7 @@
 
 | 钩子 | 类型 | 参数 | 时机 |
 |---|---|---|---|
+| `auth.2fa.factors` | filter | factors, userId, firstFactor | 两步验证页和登录判定读取可用第二因素时；`factors` 是核心方式表，`firstFactor` 是已经通过的第一因素。插件可以追加自己的方式，追加项带 `redirect` 时由该地址接手确认，完成后调用 `TwoFactorController::completeSecondFactorFromPlugin()` |
 | `auth.human_check` | filter | check, context | 登录 / 注册页渲染和提交时的人机验证；`check` 是 `required`（要不要验证码）/ `verified`（是否已经通过），`context` 有 page（login / register）、stage（render / verify）、identifier、ip、user_agent。插件可以用 PoW 等方案替代核心算术验证码：`verified=true` 时不再要求验证码，`required=false` 时连输入框都不显示 |
 | `auth.login.accounts` | filter | accounts, identifier | 登录解析出候选账号之后、密码 / 验证码 / 临时密钥校验之前；`accounts` 只带公开字段（id / username / display_name / email / avatar / status / role / 邮箱验证与 2FA 状态 / locale / skin / as_primary，故意不给 password_hash）。插件可按 id 删掉或重排候选，未知 id 和重复 id 会被忽略，核心按原行回填 |
 | `auth.login.addresses` | filter | options, userId, context | 用户名登录需要用户从多个已绑定邮箱里选收信地址时；`options` 只有 id / 打码地址 / is_primary，`context` 有 is_ajax。返回数组替换候选列表 |
@@ -31,6 +32,14 @@
 | `user.registered` | run | userId, username, email（可能为 null） | 注册成功、邮箱记录同步之后 |
 
 ## 触发点
+
+### auth.2fa.factors
+
+- 类型：filter
+- 参数：factors, userId, firstFactor
+- 时机：两步验证页和登录判定读取可用第二因素时；`factors` 是核心方式表，`firstFactor` 是已经通过的第一因素。插件可以追加自己的方式，追加项带 `redirect` 时由该地址接手确认，完成后调用 `TwoFactorController::completeSecondFactorFromPlugin()`
+- 触发点：
+  - `controllers/TwoFactorController.php`（filter）
 
 ### auth.human_check
 

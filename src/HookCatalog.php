@@ -204,6 +204,11 @@ return array (
     'type' => 'filter',
     'args' => 'url, kind, path, context',
   ),
+  'auth.2fa.factors' => 
+  array (
+    'type' => 'filter',
+    'args' => 'factors, userId, firstFactor',
+  ),
   'auth.human_check' => 
   array (
     'type' => 'filter',

@@ -5,6 +5,7 @@
 
 | 钩子 | 类型 | 触发点 |
 |---|---|---|
+| [auth.2fa.factors](auth.md) | filter | 1 处 |
 | [auth.human_check](auth.md) | filter | 1 处 |
 | [auth.login.accounts](auth.md) | filter | 1 处 |
 | [auth.login.addresses](auth.md) | filter | 1 处 |

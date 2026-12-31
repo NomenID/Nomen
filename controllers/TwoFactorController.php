@@ -1,7 +1,7 @@
 <?php
 namespace Nomen\Controllers;
 
-use Nomen\Src\{ActivityLog, Database, Session, Csrf, Response, TOTP, Email, EmailTemplate, RateLimiter, GeoIP, I18n, RecoveryHelper, VerifyCode, FamilyHelper, EmailSet, Password, Time, SecondFactors, IdentityProviders, IdentityAuth};
+use Nomen\Src\{ActivityLog, Database, Session, Csrf, Response, TOTP, Email, EmailTemplate, RateLimiter, GeoIP, I18n, RecoveryHelper, VerifyCode, FamilyHelper, EmailSet, Password, Time, SecondFactors, IdentityProviders, IdentityAuth, Hooks};
 use Nomen\Controllers\DeviceController;
 use PDO;
 
@@ -75,7 +75,10 @@ class TwoFactorController
         $firstFactor = $pending['first_factor'] ?? null;
 
         // 去掉已使用过的第一因素
-        $factors = SecondFactors::withoutFirstFactor($this->getUserFactors($userId), (string)($firstFactor ?? ''));
+        $factors = SecondFactors::withoutFirstFactor(
+            $this->getUserFactors($userId, (string)($firstFactor ?? '')),
+            (string)($firstFactor ?? '')
+        );
 
         // 一个可用的第二因素都没有：不把用户锁在门外，直接完成登录
         if (empty($factors)) {
@@ -141,7 +144,7 @@ class TwoFactorController
         }
 
         // 只能选该账号真实拥有、且不同于第一因素的方式
-        $factors = SecondFactors::withoutFirstFactor($this->getUserFactors($userId), (string)$firstFactor);
+        $factors = SecondFactors::withoutFirstFactor($this->getUserFactors($userId, (string)$firstFactor), (string)$firstFactor);
         if (!isset($factors[$secondFactor])) {
             Response::json(['success' => false, 'message' => t('Invalid verification method')]);
         }
@@ -179,7 +182,7 @@ class TwoFactorController
         $firstFactor = $pending['first_factor'] ?? '';
 
         // 必须确实是该账号可用的候选，且不同于第一因素
-        $factors = SecondFactors::withoutFirstFactor($this->getUserFactors($userId), (string)$firstFactor);
+        $factors = SecondFactors::withoutFirstFactor($this->getUserFactors($userId, (string)$firstFactor), (string)$firstFactor);
         if (!isset($factors['email_code'])) {
             Response::json(['success' => false, 'message' => t('Email code verification is unavailable right now')]);
         }
@@ -241,7 +244,7 @@ class TwoFactorController
 
         $key = 'oauth:' . (string)$provider['slug'];
         $factors = SecondFactors::withoutFirstFactor(
-            $this->getUserFactors((int)$pending['user_id']),
+            $this->getUserFactors((int)$pending['user_id'], (string)($pending['first_factor'] ?? '')),
             (string)($pending['first_factor'] ?? '')
         );
         if (!isset($factors[$key])) {
@@ -279,7 +282,7 @@ class TwoFactorController
         $ownerId = (int)$stmt->fetchColumn();
 
         $factors = SecondFactors::withoutFirstFactor(
-            $this->getUserFactors($userId),
+            $this->getUserFactors($userId, (string)($pending['first_factor'] ?? '')),
             (string)($pending['first_factor'] ?? '')
         );
 
@@ -658,19 +661,24 @@ class TwoFactorController
     /**
      * 获取用户可用的验证因素
      */
-    public function getUserFactors(int $userId): array
+    public function getUserFactors(int $userId, ?string $firstFactor = null): array
     {
         $factors = [];
 
-        // 密码
+        // 密码：没有设过密码的账号不能把密码当第二因素，否则二验页会给一个永远填不对的选项
         if (SecondFactors::on('password')) {
-            $factors['password'] = [
-                'type' => 'password',
-                'label' => 'Account password',
-                'icon' => 'key',
-                'input_type' => 'password',
-                'placeholder' => 'Enter your password',
-            ];
+            $stmt = $this->db->prepare('SELECT password_hash FROM users WHERE id = :id');
+            $stmt->execute([':id' => $userId]);
+            $passwordHash = (string)($stmt->fetchColumn() ?: '');
+            if ($passwordHash !== '') {
+                $factors['password'] = [
+                    'type' => 'password',
+                    'label' => 'Account password',
+                    'icon' => 'key',
+                    'input_type' => 'password',
+                    'placeholder' => 'Enter your password',
+                ];
+            }
         }
 
         // 邮箱验证码（账号有任意一个已验证邮箱、且站点配了 SMTP 才算）
@@ -746,7 +754,13 @@ class TwoFactorController
             ];
         }
 
-        return $factors;
+        $filtered = Hooks::filter('auth.2fa.factors', $factors, $userId, $firstFactor);
+        if (!is_array($filtered)) {
+            error_log('[Hooks] auth.2fa.factors 的返回值不是数组，按核心方式处理');
+            return $factors;
+        }
+
+        return $filtered;
     }
 
     /**
@@ -802,6 +816,46 @@ class TwoFactorController
             default:
                 return false;
         }
+    }
+
+    /**
+     * 插件自己完成第二因素后调用：核心重新校验 pending，再走统一的收尾。
+     * 插件必须已经验证完自己的凭证（例如手机确认）。
+     */
+    public function completeSecondFactorFromPlugin(string $factorKey): void
+    {
+        $pending = $this->loadPending();
+        if (!$pending) {
+            Response::json([
+                'success' => false,
+                'state' => 'expired',
+                'message' => t('Verification session expired — sign in again'),
+            ]);
+        }
+
+        $factorKey = trim($factorKey);
+        $firstFactor = (string)($pending['first_factor'] ?? '');
+        if ($factorKey === '' || $factorKey === $firstFactor) {
+            Response::json([
+                'success' => false,
+                'state' => 'invalid',
+                'message' => t('Invalid verification method'),
+            ]);
+        }
+
+        $factors = SecondFactors::withoutFirstFactor(
+            $this->getUserFactors((int)$pending['user_id'], $firstFactor),
+            $firstFactor
+        );
+        if (!isset($factors[$factorKey])) {
+            Response::json([
+                'success' => false,
+                'state' => 'invalid',
+                'message' => t('Invalid verification method'),
+            ]);
+        }
+
+        $this->finishSecondFactor($pending, $factorKey, true);
     }
 
     /**

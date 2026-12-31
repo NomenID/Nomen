@@ -17,11 +17,13 @@
 $title = t('Two-step verification');
 
 $firstFactorLabels = [
-    'password'   => 'Password',
-    'email_code' => 'Email code',
-    'biometric'  => 'Biometric',
-    'temp_key'   => 'Temp key',
-    'social'     => 'Third-party sign-in',
+    'password'     => 'Password',
+    'email_code'   => 'Email code',
+    'biometric'    => 'Biometric',
+    'temp_key'     => 'Temp key',
+    'social'       => 'Third-party sign-in',
+    'qrlogin'      => 'QR code sign-in',
+    'device-login' => 'Sign in on your phone',
 ];
 $firstKey = (string)($firstFactor ?? '');
 $firstLabel = t($firstFactorLabels[str_starts_with($firstKey, 'social:') ? 'social' : $firstKey] ?? 'First step verification');

@@ -783,7 +783,7 @@ class AuthController
 
         // 候选 = 该账号真实拥有的、且与第一因素不同的方式
         $factors = SecondFactors::withoutFirstFactor(
-            (new TwoFactorController())->getUserFactors($userId),
+            (new TwoFactorController())->getUserFactors($userId, $firstFactor),
             $firstFactor
         );
 
