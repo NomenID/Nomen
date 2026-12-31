@@ -1158,7 +1158,6 @@
     "No data yet": "ยังไม่มีข้อมูล",
     "No date of birth on record for this account": "บัญชีไม่มีบันทึกวันเกิด",
     "No description yet": "ยังไม่มีคำอธิบาย",
-    "No email bound yet — notifications currently go to a parent's address.": "ยังไม่ได้ผูกอีเมล ตอนนี้ติดต่อผ่านอีเมลผู้ปกครอง",
     "No email of your own? Use a parent's": "หากไม่มีอีเมลของตัวเองให้กรอกอีเมลผู้ปกครอง",
     "No enabled plugin registers a mount point.": "No enabled plugin registers a mount point.",
     "No encryption": "ไม่เข้ารหัส",
@@ -2539,5 +2538,8 @@
     "The access token is missing a required permission": "access token ขาดสิทธิ์ที่จำเป็น",
     "Download SBOM": "ดาวน์โหลด SBOM",
     "Not supported": "ไม่รองรับ",
-    "This country or region is not supported": "ประเทศหรือภูมิภาคนี้ไม่รองรับ"
+    "This country or region is not supported": "ประเทศหรือภูมิภาคนี้ไม่รองรับ",
+    "Add a recovery email": "เพิ่มอีเมลสำหรับการกู้คืน",
+    "You can add an email later in settings.": "คุณสามารถเพิ่มอีเมลได้ภายหลังในการตั้งค่า",
+    "No email bound yet — add one to receive notifications and recover your account.": "ยังไม่ได้ผูกอีเมล — เพิ่มอีเมลเพื่อรับการแจ้งเตือนและกู้คืนบัญชีของคุณ"
 }

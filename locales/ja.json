@@ -1158,7 +1158,6 @@
     "No data yet": "データはまだありません",
     "No date of birth on record for this account": "このアカウントには生年月日の記録がありません",
     "No description yet": "説明はまだありません",
-    "No email bound yet — notifications currently go to a parent's address.": "まだメールアドレスが登録されていません。現在は保護者のアドレスで受信しています。",
     "No email of your own? Use a parent's": "自分のメールアドレスがなければ保護者のものを入力",
     "No enabled plugin registers a mount point.": "No enabled plugin registers a mount point.",
     "No encryption": "暗号化なし",
@@ -2539,5 +2538,8 @@
     "The access token is missing a required permission": "Access Token に必要な権限が不足しています",
     "Download SBOM": "SBOM をダウンロード",
     "Not supported": "対応していません",
-    "This country or region is not supported": "この国または地域には対応していません"
+    "This country or region is not supported": "この国または地域には対応していません",
+    "Add a recovery email": "復旧用のメールアドレスを追加",
+    "You can add an email later in settings.": "メールアドレスは後から設定で追加できます。",
+    "No email bound yet — add one to receive notifications and recover your account.": "メールアドレスはまだ登録されていません。通知の受け取りとアカウント復旧のため、追加してください。"
 }

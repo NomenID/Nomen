@@ -18,7 +18,7 @@ import Icon from '../../components/Icon.vue'
 import PasswordInput from '../../components/PasswordInput.vue'
 import PluginSlot from '../../components/PluginSlot.vue'
 import { copyText, generateStrongPassword, passwordStrength } from '../../composables/usePasswordTools.js'
-import { canSignUpWithoutPassword, minimumSignInMethods, resolveRegistrationMethods } from '../../lib/registration.js'
+import { canSignUpWithoutPassword, emailCanBeSkipped, minimumSignInMethods, resolveRegistrationMethods } from '../../lib/registration.js'
 import { toast } from '../../lib/toast.js'
 import RegisterProgress from './RegisterProgress.vue'
 import StepHero from './StepHero.vue'
@@ -228,7 +228,7 @@ async function generatePassword() {
 }
 
 const isChild = ref(false)
-const emailOptional = computed(() => !emailRequired.value && !isChild.value && !noPassword.value)
+const emailOptional = computed(() => emailCanBeSkipped(props.registration, { isChild: isChild.value, noPassword: noPassword.value }))
 const parentVisible = ref(false)
 const consentInfo = ref(null)
 const showCountryHint = ref(props.autoCountry)
@@ -590,7 +590,7 @@ onMounted(() => {
         </div>
 
         <div :class="['form-step', { active: currentStep === stepNo('email') }]" id="step-5">
-          <StepHero icon="mail" :title="t('Verify email')" :desc="t('For important notifications and account recovery')" />
+          <StepHero icon="mail" :title="emailOptional ? t('Add a recovery email') : t('Verify email')" :desc="t('For important notifications and account recovery')" />
 
           <div class="form-group">
             <label for="email" id="email-label">{{ isChild ? t('Your own email (optional)') : (emailOptional ? t('Email addresses') + ' (' + t('Optional') + ')' : t('Email addresses')) }}</label>
@@ -602,7 +602,7 @@ onMounted(() => {
               placeholder="you@domain.com"
               :required="(!isChild && emailRequired) || noPassword"
             >
-            <small class="form-hint" id="email-hint">{{ isChild ? t('Use your own if you have one; otherwise leave empty and fill in the parent email below') : t('For important notifications and account recovery') }}</small>
+            <small class="form-hint" id="email-hint">{{ isChild ? t('Use your own if you have one; otherwise leave empty and fill in the parent email below') : (emailOptional ? t('You can add an email later in settings.') : t('For important notifications and account recovery')) }}</small>
           </div>
 
           <div v-if="featureGuardians && parentVisible" class="form-group" id="parent-email-group">
@@ -653,7 +653,7 @@ onMounted(() => {
         <div class="form-navigation">
           <BaseButton v-if="currentStep > 1" id="btn-prev" variant="secondary" @click="prevStep">{{ t('Previous') }}</BaseButton>
           <BaseButton v-if="currentStep < totalSteps" id="btn-next" @click="nextStep">{{ t('Next') }}</BaseButton>
-          <BaseButton v-if="currentStep === totalSteps" id="btn-submit" type="submit" block>{{ t('Finish sign-up') }}</BaseButton>
+          <BaseButton v-if="currentStep === totalSteps" id="btn-submit" type="submit" block>{{ emailOptional && !form.email.trim() ? t('Skip for now') : t('Finish sign-up') }}</BaseButton>
         </div>
       </form>
 

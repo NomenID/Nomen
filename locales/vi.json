@@ -1158,7 +1158,6 @@
     "No data yet": "Chưa có dữ liệu",
     "No date of birth on record for this account": "Tài khoản không có bản ghi ngày sinh",
     "No description yet": "Chưa có mô tả",
-    "No email bound yet — notifications currently go to a parent's address.": "Chưa liên kết email, hiện liên hệ qua email phụ huynh.",
     "No email of your own? Use a parent's": "Không có email riêng thì điền email phụ huynh",
     "No enabled plugin registers a mount point.": "No enabled plugin registers a mount point.",
     "No encryption": "Không mã hóa",
@@ -2539,5 +2538,8 @@
     "The access token is missing a required permission": "Access token thiếu quyền cần thiết",
     "Download SBOM": "Tải xuống SBOM",
     "Not supported": "Không được hỗ trợ",
-    "This country or region is not supported": "Quốc gia hoặc khu vực này không được hỗ trợ"
+    "This country or region is not supported": "Quốc gia hoặc khu vực này không được hỗ trợ",
+    "Add a recovery email": "Thêm email khôi phục",
+    "You can add an email later in settings.": "Bạn có thể thêm email sau trong Cài đặt.",
+    "No email bound yet — add one to receive notifications and recover your account.": "Chưa liên kết email nào — thêm một email để nhận thông báo và khôi phục tài khoản."
 }

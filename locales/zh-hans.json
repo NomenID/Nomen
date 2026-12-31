@@ -1155,7 +1155,6 @@
     "No data yet": "暂无数据",
     "No date of birth on record for this account": "账号没有出生日期记录",
     "No description yet": "还没有说明",
-    "No email bound yet — notifications currently go to a parent's address.": "还没有绑定邮箱，现在收信走的是家长的邮箱。",
     "No email of your own? Use a parent's": "没有自己的邮箱就填家长的",
     "No enabled plugin registers a mount point.": "没有已启用的插件注册挂载点。",
     "No encryption": "不加密",
@@ -2532,5 +2531,8 @@
     "The access token is missing a required permission": "访问令牌缺少所需权限",
     "Download SBOM": "下载 SBOM",
     "Not supported": "不支持",
-    "This country or region is not supported": "暂不支持该国家或地区"
+    "This country or region is not supported": "暂不支持该国家或地区",
+    "Add a recovery email": "添加辅助邮箱",
+    "You can add an email later in settings.": "之后可以在设置里添加。",
+    "No email bound yet — add one to receive notifications and recover your account.": "还没有绑定邮箱，添加一个后就能接收通知、找回账号。"
 }

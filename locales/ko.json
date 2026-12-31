@@ -1158,7 +1158,6 @@
     "No data yet": "데이터가 아직 없습니다",
     "No date of birth on record for this account": "이 계정에는 생년월일 기록이 없어요",
     "No description yet": "설명이 아직 없습니다",
-    "No email bound yet — notifications currently go to a parent's address.": "아직 이메일을 연결하지 않았어요. 지금은 보호자 이메일로 받고 있어요.",
     "No email of your own? Use a parent's": "내 이메일이 없으면 보호자 이메일을 입력하세요",
     "No enabled plugin registers a mount point.": "No enabled plugin registers a mount point.",
     "No encryption": "암호화 없음",
@@ -2539,5 +2538,8 @@
     "The access token is missing a required permission": "Access Token에 필요한 권한이 없습니다",
     "Download SBOM": "SBOM 다운로드",
     "Not supported": "지원되지 않음",
-    "This country or region is not supported": "이 국가 또는 지역은 지원되지 않습니다"
+    "This country or region is not supported": "이 국가 또는 지역은 지원되지 않습니다",
+    "Add a recovery email": "복구용 이메일 추가",
+    "You can add an email later in settings.": "나중에 설정에서 이메일을 추가할 수 있어요.",
+    "No email bound yet — add one to receive notifications and recover your account.": "아직 연결된 이메일이 없어요. 알림을 받고 계정을 찾으려면 이메일을 추가해 주세요."
 }

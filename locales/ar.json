@@ -1158,7 +1158,6 @@
     "No data yet": "لا بيانات بعد",
     "No date of birth on record for this account": "لا يوجد تاريخ ميلاد مسجّل لهذا الحساب",
     "No description yet": "لا وصف بعد",
-    "No email bound yet — notifications currently go to a parent's address.": "لم يُربط بريد بعد — الإشعارات تصل حاليًا إلى عنوان أحد والديك.",
     "No email of your own? Use a parent's": "لا تملك بريدًا خاصًا؟ استخدم بريد الوالد",
     "No enabled plugin registers a mount point.": "No enabled plugin registers a mount point.",
     "No encryption": "بلا تشفير",
@@ -2539,5 +2538,8 @@
     "The access token is missing a required permission": "رمز الوصول يفتقد إذنًا مطلوبًا",
     "Download SBOM": "تنزيل SBOM",
     "Not supported": "غير مدعوم",
-    "This country or region is not supported": "هذه الدولة أو المنطقة غير مدعومة"
+    "This country or region is not supported": "هذه الدولة أو المنطقة غير مدعومة",
+    "Add a recovery email": "أضف بريدًا للاستعادة",
+    "You can add an email later in settings.": "يمكنك إضافة بريد لاحقًا من الإعدادات.",
+    "No email bound yet — add one to receive notifications and recover your account.": "لم يتم ربط أي بريد بعد — أضف بريدًا لتلقي الإشعارات واستعادة حسابك."
 }

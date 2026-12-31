@@ -1158,7 +1158,6 @@
     "No data yet": "Henüz veri yok",
     "No date of birth on record for this account": "Hesapta doğum tarihi kaydı yok",
     "No description yet": "Henüz açıklama yok",
-    "No email bound yet — notifications currently go to a parent's address.": "Henüz e-posta bağlanmadı — bildirimler şu anda bir ebeveyn adresine gider.",
     "No email of your own? Use a parent's": "Kendi e-postanız yoksa ebeveyninkini kullanın",
     "No enabled plugin registers a mount point.": "No enabled plugin registers a mount point.",
     "No encryption": "Şifreleme yok",
@@ -2539,5 +2538,8 @@
     "The access token is missing a required permission": "Access token'da gerekli bir izin eksik",
     "Download SBOM": "SBOM indir",
     "Not supported": "Desteklenmiyor",
-    "This country or region is not supported": "Bu ülke veya bölge desteklenmiyor"
+    "This country or region is not supported": "Bu ülke veya bölge desteklenmiyor",
+    "Add a recovery email": "Kurtarma e-postası ekle",
+    "You can add an email later in settings.": "E-postayı daha sonra Ayarlar'dan ekleyebilirsiniz.",
+    "No email bound yet — add one to receive notifications and recover your account.": "Henüz e-posta bağlı değil — bildirim almak ve hesabınızı kurtarmak için bir tane ekleyin."
 }

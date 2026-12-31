@@ -1155,7 +1155,6 @@
     "No data yet": "暫無資料",
     "No date of birth on record for this account": "帳號沒有出生日期紀錄",
     "No description yet": "還沒有說明",
-    "No email bound yet — notifications currently go to a parent's address.": "還沒有綁定信箱，現在收信走的是家長的信箱。",
     "No email of your own? Use a parent's": "沒有自己的信箱就填家長的",
     "No enabled plugin registers a mount point.": "沒有已啟用的外掛註冊掛載點。",
     "No encryption": "不加密",
@@ -2532,5 +2531,8 @@
     "The access token is missing a required permission": "Access Token 缺少必要權限",
     "Download SBOM": "下載 SBOM",
     "Not supported": "不支援",
-    "This country or region is not supported": "不支援此國家或地區"
+    "This country or region is not supported": "不支援此國家或地區",
+    "Add a recovery email": "新增輔助信箱",
+    "You can add an email later in settings.": "之後可以在設定裡新增。",
+    "No email bound yet — add one to receive notifications and recover your account.": "還沒有綁定信箱，新增一個後就能接收通知、找回帳號。"
 }

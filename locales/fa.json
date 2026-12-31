@@ -1158,7 +1158,6 @@
     "No data yet": "هنوز داده‌ای نیست",
     "No date of birth on record for this account": "برای این حساب تاریخ تولدی ثبت نشده است",
     "No description yet": "هنوز توضیحی نیست",
-    "No email bound yet — notifications currently go to a parent's address.": "هنوز ایمیلی متصل نیست — اعلان‌ها در حال حاضر به نشانی والدتان می‌رود.",
     "No email of your own? Use a parent's": "ایمیل خودتان را ندارید؟ از ایمیل والد استفاده کنید",
     "No enabled plugin registers a mount point.": "No enabled plugin registers a mount point.",
     "No encryption": "بدون رمزنگاری",
@@ -2539,5 +2538,8 @@
     "The access token is missing a required permission": "توکن دسترسی فاقد یک مجوز لازم است",
     "Download SBOM": "دانلود SBOM",
     "Not supported": "پشتیبانی نمی‌شود",
-    "This country or region is not supported": "این کشور یا منطقه پشتیبانی نمی‌شود"
+    "This country or region is not supported": "این کشور یا منطقه پشتیبانی نمی‌شود",
+    "Add a recovery email": "افزودن ایمیل بازیابی",
+    "You can add an email later in settings.": "می‌توانید بعداً از تنظیمات ایمیل اضافه کنید.",
+    "No email bound yet — add one to receive notifications and recover your account.": "هنوز ایمیلی متصل نشده — برای دریافت اعلان‌ها و بازیابی حساب، ایمیلی اضافه کنید."
 }

@@ -46,7 +46,7 @@ $recoveryMode = $recoveryMode ?? false;
     <?php endforeach; ?>
 
     <?php if (!$emails): ?>
-        <p class="text-muted" style="padding:8px 0;"><?= t('No email bound yet — notifications currently go to a parent\'s address.') ?></p>
+        <p class="text-muted" style="padding:8px 0;"><?= t('No email bound yet — add one to receive notifications and recover your account.') ?></p>
     <?php endif; ?>
 </div>
 

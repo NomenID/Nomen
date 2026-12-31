@@ -32,3 +32,8 @@ export function minimumSignInMethods(min) {
 export function canSignUpWithoutPassword(methods, min) {
   return Boolean(methods?.email) && minimumSignInMethods(min) <= 1
 }
+
+/** Email is optional only when the site allows it and another primary sign-in method remains. */
+export function emailCanBeSkipped(registration, { isChild = false, noPassword = false } = {}) {
+  return (registration?.emailRequired ?? true) === false && !isChild && !noPassword
+}

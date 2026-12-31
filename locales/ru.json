@@ -1158,7 +1158,6 @@
     "No data yet": "Данных пока нет",
     "No date of birth on record for this account": "Для аккаунта нет записи о дате рождения",
     "No description yet": "Описания пока нет",
-    "No email bound yet — notifications currently go to a parent's address.": "Почта ещё не привязана — сейчас уведомления идут на почту родителя.",
     "No email of your own? Use a parent's": "Нет своей почты? Укажите почту родителя",
     "No enabled plugin registers a mount point.": "No enabled plugin registers a mount point.",
     "No encryption": "Без шифрования",
@@ -2539,5 +2538,8 @@
     "The access token is missing a required permission": "У Access Token отсутствует необходимое разрешение",
     "Download SBOM": "Скачать SBOM",
     "Not supported": "Не поддерживается",
-    "This country or region is not supported": "Эта страна или регион не поддерживается"
+    "This country or region is not supported": "Эта страна или регион не поддерживается",
+    "Add a recovery email": "Добавить почту для восстановления",
+    "You can add an email later in settings.": "Почту можно добавить позже в настройках.",
+    "No email bound yet — add one to receive notifications and recover your account.": "Почта ещё не привязана — добавьте её, чтобы получать уведомления и восстанавливать аккаунт."
 }

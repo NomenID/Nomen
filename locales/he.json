@@ -1158,7 +1158,6 @@
     "No data yet": "אין עדיין נתונים",
     "No date of birth on record for this account": "לחשבון אין תאריך לידה רשום",
     "No description yet": "אין עדיין תיאור",
-    "No email bound yet — notifications currently go to a parent's address.": "עוד לא שויכה כתובת אימייל — הדואר מגיע כרגע לכתובת של הורה.",
     "No email of your own? Use a parent's": "אין לכם אימייל? השתמשו בזה של הורה",
     "No enabled plugin registers a mount point.": "No enabled plugin registers a mount point.",
     "No encryption": "ללא הצפנה",
@@ -2539,5 +2538,8 @@
     "The access token is missing a required permission": "ל-access token חסרה הרשאה נדרשת",
     "Download SBOM": "הורדת SBOM",
     "Not supported": "לא נתמך",
-    "This country or region is not supported": "המדינה או האזור הזה אינם נתמכים"
+    "This country or region is not supported": "המדינה או האזור הזה אינם נתמכים",
+    "Add a recovery email": "הוספת אימייל לשחזור",
+    "You can add an email later in settings.": "אפשר להוסיף אימייל מאוחר יותר בהגדרות.",
+    "No email bound yet — add one to receive notifications and recover your account.": "עדיין לא משויך אימייל — הוסיפו אחד כדי לקבל התראות ולשחזר את החשבון."
 }

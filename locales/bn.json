@@ -1158,7 +1158,6 @@
     "No data yet": "এখনো কোনো ডেটা নেই",
     "No date of birth on record for this account": "অ্যাকাউন্টে জন্মতারিখের কোনো রেকর্ড নেই",
     "No description yet": "এখনো বিবরণ নেই",
-    "No email bound yet — notifications currently go to a parent's address.": "এখনো কোনো ইমেইল যুক্ত হয়নি, বর্তমানে যোগাযোগ অভিভাবকের ইমেইলে হয়।",
     "No email of your own? Use a parent's": "নিজের ইমেইল না থাকলে অভিভাবকের ইমেইল দিন",
     "No enabled plugin registers a mount point.": "No enabled plugin registers a mount point.",
     "No encryption": "এনক্রিপশন নেই",
@@ -2539,5 +2538,8 @@
     "The access token is missing a required permission": "access token-এ একটি প্রয়োজনীয় অনুমতি নেই",
     "Download SBOM": "SBOM ডাউনলোড",
     "Not supported": "সমর্থিত নয়",
-    "This country or region is not supported": "এই দেশ বা অঞ্চলটি সমর্থিত নয়"
+    "This country or region is not supported": "এই দেশ বা অঞ্চলটি সমর্থিত নয়",
+    "Add a recovery email": "রিকভারি ইমেইল যোগ করুন",
+    "You can add an email later in settings.": "পরে সেটিংস থেকে ইমেইল যোগ করতে পারবেন।",
+    "No email bound yet — add one to receive notifications and recover your account.": "এখনও কোনো ইমেইল যুক্ত হয়নি — বিজ্ঞপ্তি পেতে ও অ্যাকাউন্ট উদ্ধার করতে একটি ইমেইল যোগ করুন।"
 }

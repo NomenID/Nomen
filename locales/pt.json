@@ -1158,7 +1158,6 @@
     "No data yet": "Ainda não há dados",
     "No date of birth on record for this account": "A conta não tem data de nascimento registrada",
     "No description yet": "Ainda sem descrição",
-    "No email bound yet — notifications currently go to a parent's address.": "Nenhum email vinculado ainda — os avisos vão hoje para o email de um responsável.",
     "No email of your own? Use a parent's": "Sem email seu? Use o de um responsável",
     "No enabled plugin registers a mount point.": "No enabled plugin registers a mount point.",
     "No encryption": "Sem encriptação",
@@ -2539,5 +2538,8 @@
     "The access token is missing a required permission": "O token de acesso não tem uma permissão necessária",
     "Download SBOM": "Baixar SBOM",
     "Not supported": "Não suportado",
-    "This country or region is not supported": "Este país ou região não é suportado"
+    "This country or region is not supported": "Este país ou região não é suportado",
+    "Add a recovery email": "Adicionar um email de recuperação",
+    "You can add an email later in settings.": "Você pode adicionar um email mais tarde nas configurações.",
+    "No email bound yet — add one to receive notifications and recover your account.": "Nenhum email vinculado ainda — adicione um para receber avisos e recuperar sua conta."
 }

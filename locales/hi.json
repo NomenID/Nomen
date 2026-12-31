@@ -1158,7 +1158,6 @@
     "No data yet": "अभी कोई डेटा नहीं",
     "No date of birth on record for this account": "इस खाते में जन्मतिथि दर्ज नहीं है",
     "No description yet": "अभी कोई विवरण नहीं",
-    "No email bound yet — notifications currently go to a parent's address.": "अभी कोई ईमेल नहीं जुड़ा — मेल फ़िलहाल अभिभावक के पते पर जाता है।",
     "No email of your own? Use a parent's": "अपना ईमेल नहीं है? अभिभावक का डालें",
     "No enabled plugin registers a mount point.": "No enabled plugin registers a mount point.",
     "No encryption": "बिना कूटबद्धता",
@@ -2539,5 +2538,8 @@
     "The access token is missing a required permission": "access token में एक आवश्यक अनुमति नहीं है",
     "Download SBOM": "SBOM डाउनलोड करें",
     "Not supported": "समर्थित नहीं",
-    "This country or region is not supported": "यह देश या क्षेत्र समर्थित नहीं है"
+    "This country or region is not supported": "यह देश या क्षेत्र समर्थित नहीं है",
+    "Add a recovery email": "रिकवरी ईमेल जोड़ें",
+    "You can add an email later in settings.": "आप बाद में सेटिंग्स में ईमेल जोड़ सकते हैं।",
+    "No email bound yet — add one to receive notifications and recover your account.": "अभी कोई ईमेल नहीं जुड़ा है — सूचनाएँ पाने और खाता वापस पाने के लिए ईमेल जोड़ें।"
 }
