@@ -74,6 +74,7 @@ final class PackageRules
         '.zcode',
         '.workbuddy',
         '.claude',
+        '.trae',
         'tests',
         // 本地解包出来的测试实例（gitignore 里是 test/），别跟着发布包走
         'test',

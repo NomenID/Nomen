@@ -8,6 +8,7 @@
  */
 
 use Nomen\Src\AutoUpdate;
+use Nomen\Src\PackageRules;
 use Nomen\Src\UpdateCheck;
 use Nomen\Src\UpdatePackage;
 
@@ -278,4 +279,8 @@ test('支持表按日期判状态后，停更分支给出升级目标', static f
     assertSame('eol_branch', $pick['reason']);
     assertSame('1.19.0', $pick['offer']['version']);
     assertSame(['1.19.0'], $pick['path']);
+});
+
+test('发布包排除本地编辑器目录', static function (): void {
+    assertTrue(in_array('.trae', PackageRules::packExcludes(), true), '本地编辑器目录不应进入发布包');
 });
