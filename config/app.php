@@ -20,7 +20,7 @@ $feature = static function (string $envKey, string $configKey) use ($appConf): b
 return [
     // Basics
     'name'         => $brand['name'],
-    'version'      => '1.21.0+qb.202612310746',
+    'version'      => '1.21.0+qb.202612311105',
     'base_url'     => $brand['base_url'],
 
     // Security
