@@ -248,6 +248,7 @@ namespace Nomen\Src {
         public static function unreadCount(int $userId): int { return 0; }
         public static function latestUnread(int $userId): ?array { return null; }
     }
+    class Gate { public static function mustBindEmail(int $userId): bool { return false; } }
     class Nav { public static function items(int $userId): array { return []; } }
     class Brand {
         public static function get(string $key, mixed $default = null): mixed {

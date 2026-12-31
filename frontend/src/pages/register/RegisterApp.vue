@@ -18,7 +18,7 @@ import Icon from '../../components/Icon.vue'
 import PasswordInput from '../../components/PasswordInput.vue'
 import PluginSlot from '../../components/PluginSlot.vue'
 import { copyText, generateStrongPassword, passwordStrength } from '../../composables/usePasswordTools.js'
-import { canSignUpWithoutPassword, emailCanBeSkipped, minimumSignInMethods, resolveRegistrationMethods } from '../../lib/registration.js'
+import { canSignUpWithoutPassword, emailCanBeSkipped, emailSkipConfirmEnabled, minimumSignInMethods, resolveRegistrationMethods } from '../../lib/registration.js'
 import { toast } from '../../lib/toast.js'
 import RegisterProgress from './RegisterProgress.vue'
 import StepHero from './StepHero.vue'
@@ -42,7 +42,7 @@ const props = defineProps({
   providers: { type: Array, default: () => [] },
   registration: {
     type: Object,
-    default: () => ({ emailRequired: true, minMethods: 1, methods: { password: true, email: true, oauth: false } }),
+    default: () => ({ emailRequired: true, emailSkipConfirm: true, minMethods: 1, methods: { password: true, email: true, oauth: false } }),
   },
   passwordRegistration: { type: Boolean, default: true },
   requireCaptcha: { type: Boolean, default: true },
@@ -87,6 +87,7 @@ const form = reactive({
   gender: old.gender || '',
   email: old.email || '',
   parent_email: old.parent_email || '',
+  ack_email_skip: false,
   captcha: '',
   agree_terms: !!old.agree_terms,
   agree_service: !!old.agree_service,
@@ -229,6 +230,8 @@ async function generatePassword() {
 
 const isChild = ref(false)
 const emailOptional = computed(() => emailCanBeSkipped(props.registration, { isChild: isChild.value, noPassword: noPassword.value }))
+const emailSkipConfirm = computed(() => emailSkipConfirmEnabled(props.registration))
+const skipEmail = computed(() => emailOptional.value && !form.email.trim())
 const parentVisible = ref(false)
 const consentInfo = ref(null)
 const showCountryHint = ref(props.autoCountry)
@@ -605,6 +608,21 @@ onMounted(() => {
             <small class="form-hint" id="email-hint">{{ isChild ? t('Use your own if you have one; otherwise leave empty and fill in the parent email below') : (emailOptional ? t('You can add an email later in settings.') : t('For important notifications and account recovery')) }}</small>
           </div>
 
+          <div v-if="skipEmail && emailSkipConfirm" class="register-email-skip">
+            <p class="register-email-skip__lead">{{ t('Without an email:') }}</p>
+            <ul class="register-email-skip__list">
+              <li>{{ t('You can\'t use email code sign-in.') }}</li>
+              <li>{{ t('You can\'t reset a forgotten password or use online account recovery.') }}</li>
+              <li>{{ t('You won\'t receive new-device alerts or email notifications; third-party apps may not get a verified email.') }}</li>
+              <li>{{ t('If you lose your password and passkey, the account can\'t be recovered.') }}</li>
+            </ul>
+            <label class="checkbox-label register-email-skip__ack">
+              <input v-model="form.ack_email_skip" type="checkbox" name="ack_email_skip" value="1" required>
+              <span class="checkmark"></span>
+              <span>{{ t('I understand that without an email this account may be unrecoverable.') }}</span>
+            </label>
+          </div>
+
           <div v-if="featureGuardians && parentVisible" class="form-group" id="parent-email-group">
             <label for="parent_email">{{ t('Parent\'s email') }}</label>
             <input
@@ -680,3 +698,30 @@ onMounted(() => {
       </div>
     </div>
 </template>
+
+<style scoped>
+.register-email-skip {
+    margin: 4px 0 18px;
+    padding: 14px 16px;
+    border: 1px solid var(--color-border);
+    border-inline-start: 3px solid var(--color-warning);
+    border-radius: 8px;
+    background: var(--color-warning-light);
+}
+.register-email-skip__lead {
+    margin: 0 0 8px;
+    font-size: 14px;
+    font-weight: 600;
+}
+.register-email-skip__list {
+    display: grid;
+    gap: 4px;
+    margin: 0 0 12px;
+    padding-inline-start: 20px;
+    color: var(--color-text-subtle);
+    font-size: 13px;
+}
+.register-email-skip__ack {
+    font-size: 13px;
+}
+</style>

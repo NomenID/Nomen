@@ -19,9 +19,10 @@ $featureCountry = \Nomen\Src\Features::country();
 $featureGuardians = \Nomen\Src\Features::guardians();
 
 $registration = $registration ?? [
-    'emailRequired' => true,
-    'minMethods'    => 1,
-    'methods'       => ['password' => true, 'email' => true, 'oauth' => false],
+    'emailRequired'    => true,
+    'emailSkipConfirm' => true,
+    'minMethods'       => 1,
+    'methods'          => ['password' => true, 'email' => true, 'oauth' => false],
 ];
 $providers = !empty($registration['methods']['oauth']) ? \Nomen\Src\IdentityProviders::publicList() : [];
 

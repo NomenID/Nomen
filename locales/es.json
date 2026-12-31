@@ -2541,5 +2541,22 @@
     "This country or region is not supported": "Este país o región no es compatible",
     "Add a recovery email": "Añadir un correo de recuperación",
     "You can add an email later in settings.": "Puedes añadir un correo más tarde en los ajustes.",
-    "No email bound yet — add one to receive notifications and recover your account.": "Aún no hay ningún correo vinculado — añade uno para recibir notificaciones y recuperar tu cuenta."
+    "No email bound yet — add one to receive notifications and recover your account.": "Aún no hay ningún correo vinculado — añade uno para recibir notificaciones y recuperar tu cuenta.",
+    "This account must bind and verify an email before it can be granted permission groups or the administrator role.": "Esta cuenta debe vincular y verificar un correo antes de recibir grupos de permisos o el rol de administrador.",
+    "Configure outgoing mail before turning on email code sign-in.": "Configura el envío de correo saliente antes de activar el inicio de sesión con código por correo.",
+    "Email code sign-in needs a verified email on the account. Sign in with your password first and bind one in settings.": "El inicio de sesión con código por correo requiere un correo verificado en la cuenta. Inicia sesión primero con tu contraseña y vincula uno en los ajustes.",
+    "Bind and verify an email before turning on email notifications.": "Vincula y verifica un correo antes de activar las notificaciones por correo.",
+    "Ask for confirmation before skipping the email": "Pedir confirmación antes de omitir el correo",
+    "Privileged accounts": "Cuentas privilegiadas",
+    "Applies to existing accounts. Accounts in any permission group must verify their own email before group permissions apply.": "También se aplica a cuentas existentes. Las cuentas de cualquier grupo de permisos deben verificar su propio correo antes de que se apliquen los permisos del grupo.",
+    "Require a verified email for administrators and privileged accounts": "Exigir un correo verificado para administradores y cuentas privilegiadas",
+    "Administrators and members of permission groups must bind and verify an email before using their permissions.": "Los administradores y miembros de grupos de permisos deben vincular y verificar un correo antes de usar sus permisos.",
+    "Only accounts with a verified email can use this method.": "Solo las cuentas con un correo verificado pueden usar este método.",
+    "Without an email:": "Sin correo:",
+    "You can't use email code sign-in.": "No podrás iniciar sesión con código por correo.",
+    "You can't reset a forgotten password or use online account recovery.": "No podrás restablecer una contraseña olvidada ni usar la recuperación de cuenta en línea.",
+    "You won't receive new-device alerts or email notifications; third-party apps may not get a verified email.": "No recibirás avisos de nuevos dispositivos ni notificaciones por correo; las aplicaciones de terceros pueden no recibir un correo verificado.",
+    "If you lose your password and passkey, the account can't be recovered.": "Si pierdes la contraseña y la llave de acceso, la cuenta no se podrá recuperar.",
+    "I understand that without an email this account may be unrecoverable.": "Entiendo que, sin correo, esta cuenta puede quedar irrecuperable.",
+    "No email bound yet — you can't use email code sign-in or recover the account. Add one below to receive notifications.": "Aún no hay ningún correo vinculado: no puedes iniciar sesión con código por correo ni recuperar la cuenta. Añade uno abajo para recibir notificaciones."
 }

@@ -2541,5 +2541,22 @@
     "This country or region is not supported": "Negara atau wilayah ini tidak disokong",
     "Add a recovery email": "Tambah e-mel pemulihan",
     "You can add an email later in settings.": "Anda boleh menambah e-mel kemudian dalam Tetapan.",
-    "No email bound yet — add one to receive notifications and recover your account.": "Belum ada e-mel dipautkan — tambah satu untuk menerima pemberitahuan dan memulihkan akaun anda."
+    "No email bound yet — add one to receive notifications and recover your account.": "Belum ada e-mel dipautkan — tambah satu untuk menerima pemberitahuan dan memulihkan akaun anda.",
+    "This account must bind and verify an email before it can be granted permission groups or the administrator role.": "Akaun ini mesti memautkan dan mengesahkan e-mel sebelum diberi kumpulan kebenaran atau peranan pentadbir.",
+    "Configure outgoing mail before turning on email code sign-in.": "Konfigurasikan mel keluar sebelum menghidupkan log masuk dengan kod e-mel.",
+    "Email code sign-in needs a verified email on the account. Sign in with your password first and bind one in settings.": "Log masuk dengan kod e-mel memerlukan e-mel disahkan pada akaun. Log masuk dahulu dengan kata laluan, kemudian pautkan e-mel dalam Tetapan.",
+    "Bind and verify an email before turning on email notifications.": "Pautkan dan sahkan e-mel sebelum menghidupkan pemberitahuan e-mel.",
+    "Ask for confirmation before skipping the email": "Minta pengesahan sebelum melangkau e-mel",
+    "Privileged accounts": "Akaun istimewa",
+    "Applies to existing accounts. Accounts in any permission group must verify their own email before group permissions apply.": "Terpakai juga pada akaun sedia ada. Akaun dalam mana-mana kumpulan kebenaran mesti mengesahkan e-mel sendiri sebelum kebenaran kumpulan berkuat kuasa.",
+    "Require a verified email for administrators and privileged accounts": "Wajibkan e-mel disahkan untuk pentadbir dan akaun istimewa",
+    "Administrators and members of permission groups must bind and verify an email before using their permissions.": "Pentadbir dan ahli kumpulan kebenaran mesti memautkan dan mengesahkan e-mel sebelum menggunakan kebenaran mereka.",
+    "Only accounts with a verified email can use this method.": "Hanya akaun dengan e-mel disahkan boleh menggunakan kaedah ini.",
+    "Without an email:": "Tanpa e-mel:",
+    "You can't use email code sign-in.": "Anda tidak boleh log masuk dengan kod e-mel.",
+    "You can't reset a forgotten password or use online account recovery.": "Anda tidak boleh menetapkan semula kata laluan yang terlupa atau menggunakan pemulihan akaun dalam talian.",
+    "You won't receive new-device alerts or email notifications; third-party apps may not get a verified email.": "Anda tidak akan menerima amaran peranti baharu atau pemberitahuan e-mel; aplikasi pihak ketiga mungkin tidak mendapat e-mel disahkan.",
+    "If you lose your password and passkey, the account can't be recovered.": "Jika anda kehilangan kata laluan dan kunci akses, akaun tidak boleh dipulihkan.",
+    "I understand that without an email this account may be unrecoverable.": "Saya faham bahawa tanpa e-mel akaun ini mungkin tidak dapat dipulihkan.",
+    "No email bound yet — you can't use email code sign-in or recover the account. Add one below to receive notifications.": "Belum ada e-mel dipautkan — anda tidak boleh log masuk dengan kod e-mel atau memulihkan akaun. Tambah e-mel di bawah untuk menerima pemberitahuan."
 }

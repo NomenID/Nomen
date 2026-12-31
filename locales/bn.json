@@ -2541,5 +2541,22 @@
     "This country or region is not supported": "এই দেশ বা অঞ্চলটি সমর্থিত নয়",
     "Add a recovery email": "রিকভারি ইমেইল যোগ করুন",
     "You can add an email later in settings.": "পরে সেটিংস থেকে ইমেইল যোগ করতে পারবেন।",
-    "No email bound yet — add one to receive notifications and recover your account.": "এখনও কোনো ইমেইল যুক্ত হয়নি — বিজ্ঞপ্তি পেতে ও অ্যাকাউন্ট উদ্ধার করতে একটি ইমেইল যোগ করুন।"
+    "No email bound yet — add one to receive notifications and recover your account.": "এখনও কোনো ইমেইল যুক্ত হয়নি — বিজ্ঞপ্তি পেতে ও অ্যাকাউন্ট উদ্ধার করতে একটি ইমেইল যোগ করুন।",
+    "This account must bind and verify an email before it can be granted permission groups or the administrator role.": "এই অ্যাকাউন্টকে অনুমতি গ্রুপ বা প্রশাসক ভূমিকা দেওয়ার আগে একটি ইমেইল সংযুক্ত করে যাচাই করতে হবে।",
+    "Configure outgoing mail before turning on email code sign-in.": "ইমেইল কোড সাইন-ইন চালু করার আগে আউটগোয়িং মেইল কনফিগার করুন।",
+    "Email code sign-in needs a verified email on the account. Sign in with your password first and bind one in settings.": "ইমেইল কোড সাইন-ইনের জন্য অ্যাকাউন্টে একটি যাচাইকৃত ইমেইল দরকার। আগে পাসওয়ার্ড দিয়ে সাইন-ইন করুন, তারপর সেটিংসে একটি ইমেইল সংযুক্ত করুন।",
+    "Bind and verify an email before turning on email notifications.": "ইমেইল বিজ্ঞপ্তি চালু করার আগে একটি ইমেইল সংযুক্ত করে যাচাই করুন।",
+    "Ask for confirmation before skipping the email": "ইমেইল এড়িয়ে যাওয়ার আগে নিশ্চিতকরণ চান",
+    "Privileged accounts": "বিশেষাধিকারপ্রাপ্ত অ্যাকাউন্ট",
+    "Applies to existing accounts. Accounts in any permission group must verify their own email before group permissions apply.": "বিদ্যমান অ্যাকাউন্টেও প্রযোজ্য। যেকোনো অনুমতি গ্রুপের অ্যাকাউন্টকে গ্রুপের অনুমতি প্রয়োগের আগে নিজের ইমেইল যাচাই করতে হবে।",
+    "Require a verified email for administrators and privileged accounts": "প্রশাসক ও বিশেষাধিকারপ্রাপ্ত অ্যাকাউন্টের জন্য যাচাইকৃত ইমেইল বাধ্যতামূলক করুন",
+    "Administrators and members of permission groups must bind and verify an email before using their permissions.": "প্রশাসক ও অনুমতি গ্রুপের সদস্যদের নিজের অনুমতি ব্যবহারের আগে একটি ইমেইল সংযুক্ত করে যাচাই করতে হবে।",
+    "Only accounts with a verified email can use this method.": "যেসব অ্যাকাউন্টে যাচাইকৃত ইমেইল আছে শুধু তারাই এই পদ্ধতি ব্যবহার করতে পারবে।",
+    "Without an email:": "ইমেইল ছাড়া:",
+    "You can't use email code sign-in.": "আপনি ইমেইল কোড সাইন-ইন ব্যবহার করতে পারবেন না।",
+    "You can't reset a forgotten password or use online account recovery.": "ভুলে যাওয়া পাসওয়ার্ড রিসেট করতে বা অনলাইন অ্যাকাউন্ট রিকভারি ব্যবহার করতে পারবেন না।",
+    "You won't receive new-device alerts or email notifications; third-party apps may not get a verified email.": "নতুন ডিভাইসের সতর্কতা বা ইমেইল বিজ্ঞপ্তি পাবেন না; তৃতীয় পক্ষের অ্যাপ যাচাইকৃত ইমেইল নাও পেতে পারে।",
+    "If you lose your password and passkey, the account can't be recovered.": "পাসওয়ার্ড ও পাসকি হারালে অ্যাকাউন্ট আর উদ্ধার করা যাবে না।",
+    "I understand that without an email this account may be unrecoverable.": "আমি বুঝতে পারছি, ইমেইল ছাড়া এই অ্যাকাউন্ট উদ্ধার করা নাও যেতে পারে।",
+    "No email bound yet — you can't use email code sign-in or recover the account. Add one below to receive notifications.": "এখনও কোনো ইমেইল যুক্ত হয়নি — ইমেইল কোড সাইন-ইন বা অ্যাকাউন্ট উদ্ধার করতে পারবেন না। বিজ্ঞপ্তি পেতে নিচে একটি ইমেইল যোগ করুন।"
 }

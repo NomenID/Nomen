@@ -2541,5 +2541,22 @@
     "This country or region is not supported": "Negara atau wilayah ini tidak didukung",
     "Add a recovery email": "Tambahkan email pemulihan",
     "You can add an email later in settings.": "Anda dapat menambahkan email nanti di Pengaturan.",
-    "No email bound yet — add one to receive notifications and recover your account.": "Belum ada email yang ditautkan — tambahkan satu untuk menerima notifikasi dan memulihkan akun Anda."
+    "No email bound yet — add one to receive notifications and recover your account.": "Belum ada email yang ditautkan — tambahkan satu untuk menerima notifikasi dan memulihkan akun Anda.",
+    "This account must bind and verify an email before it can be granted permission groups or the administrator role.": "Akun ini harus menautkan dan memverifikasi email sebelum diberi grup izin atau peran admin.",
+    "Configure outgoing mail before turning on email code sign-in.": "Konfigurasikan pengiriman email keluar sebelum mengaktifkan login dengan kode email.",
+    "Email code sign-in needs a verified email on the account. Sign in with your password first and bind one in settings.": "Login dengan kode email memerlukan email terverifikasi di akun. Masuk dulu dengan kata sandi, lalu tautkan email di Pengaturan.",
+    "Bind and verify an email before turning on email notifications.": "Tautkan dan verifikasi email sebelum mengaktifkan notifikasi email.",
+    "Ask for confirmation before skipping the email": "Minta konfirmasi sebelum melewati email",
+    "Privileged accounts": "Akun istimewa",
+    "Applies to existing accounts. Accounts in any permission group must verify their own email before group permissions apply.": "Berlaku juga untuk akun yang sudah ada. Akun di grup izin mana pun harus memverifikasi emailnya sendiri sebelum izin grup berlaku.",
+    "Require a verified email for administrators and privileged accounts": "Wajibkan email terverifikasi untuk admin dan akun istimewa",
+    "Administrators and members of permission groups must bind and verify an email before using their permissions.": "Admin dan anggota grup izin harus menautkan dan memverifikasi email sebelum menggunakan izinnya.",
+    "Only accounts with a verified email can use this method.": "Hanya akun dengan email terverifikasi yang dapat menggunakan metode ini.",
+    "Without an email:": "Tanpa email:",
+    "You can't use email code sign-in.": "Anda tidak dapat login dengan kode email.",
+    "You can't reset a forgotten password or use online account recovery.": "Anda tidak dapat mengatur ulang kata sandi yang lupa atau memakai pemulihan akun online.",
+    "You won't receive new-device alerts or email notifications; third-party apps may not get a verified email.": "Anda tidak akan menerima peringatan perangkat baru atau notifikasi email; aplikasi pihak ketiga mungkin tidak mendapat email terverifikasi.",
+    "If you lose your password and passkey, the account can't be recovered.": "Jika kehilangan kata sandi dan passkey, akun tidak dapat dipulihkan.",
+    "I understand that without an email this account may be unrecoverable.": "Saya memahami bahwa tanpa email akun ini mungkin tidak dapat dipulihkan.",
+    "No email bound yet — you can't use email code sign-in or recover the account. Add one below to receive notifications.": "Belum ada email yang ditautkan — Anda tidak dapat login dengan kode email atau memulihkan akun. Tambahkan email di bawah untuk menerima notifikasi."
 }

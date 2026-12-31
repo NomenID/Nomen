@@ -22,6 +22,7 @@ const currentLocale = computed(() => data.value.currentLocale || '')
 const skins = computed(() => data.value.skins || [])
 const currentSkin = computed(() => data.value.currentSkin || '')
 const timeZone = computed(() => data.value.timeZone || null)
+const contactVerified = computed(() => !!data.value.user?.contactVerified)
 
 const notif = reactive({
   system_important: !!data.value.notifSettings?.notify_system_important,
@@ -108,8 +109,12 @@ async function saveNotif() {
 
   <div class="settings-section" id="sec-notifications">
     <h2>{{ t('Email notification preferences') }}</h2>
-    <p class="form-hint" style="margin-bottom:16px;">{{ t('Checked categories are also emailed to you. In-site messages (the bell, top right) always arrive regardless of these switches') }}</p>
-    <form @submit.prevent="saveNotif">
+    <p v-if="!contactVerified" class="form-hint" style="margin-bottom:16px;">
+      {{ t('Bind and verify an email before turning on email notifications.') }}
+      <a :href="url('/settings/security') + '#sec-emails'">{{ t('Email addresses') }}</a>
+    </p>
+    <p v-else class="form-hint" style="margin-bottom:16px;">{{ t('Checked categories are also emailed to you. In-site messages (the bell, top right) always arrive regardless of these switches') }}</p>
+    <form v-if="contactVerified" @submit.prevent="saveNotif">
       <label class="notif-pref-item">
         <input v-model="notif.system_important" type="checkbox" value="1">
         <span class="notif-pref-item__text">

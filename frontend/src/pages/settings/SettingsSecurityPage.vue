@@ -189,7 +189,7 @@ async function savePolicy() {
     <p class="form-hint" style="margin-bottom:16px;">
       {{ t('You can bind up to {:n} emails. Notifications and account recovery use the primary one; any verified address works for signing in.', { n: maxEmails }) }}
     </p>
-    <EmailSetSection :csrf="csrf" :emails="emails" :max-emails="maxEmails" />
+    <EmailSetSection :csrf="csrf" :emails="emails" :max-emails="maxEmails" :contact-verified="!!user.contactVerified" />
   </div>
 
   <div class="settings-section" id="sec-password">

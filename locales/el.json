@@ -2541,5 +2541,22 @@
     "This country or region is not supported": "Αυτή η χώρα ή περιοχή δεν υποστηρίζεται",
     "Add a recovery email": "Προσθήκη email ανάκτησης",
     "You can add an email later in settings.": "Μπορείτε να προσθέσετε email αργότερα στις ρυθμίσεις.",
-    "No email bound yet — add one to receive notifications and recover your account.": "Δεν έχει συνδεθεί ακόμη email — προσθέστε ένα για να λαμβάνετε ειδοποιήσεις και να ανακτάτε τον λογαριασμό σας."
+    "No email bound yet — add one to receive notifications and recover your account.": "Δεν έχει συνδεθεί ακόμη email — προσθέστε ένα για να λαμβάνετε ειδοποιήσεις και να ανακτάτε τον λογαριασμό σας.",
+    "This account must bind and verify an email before it can be granted permission groups or the administrator role.": "Αυτός ο λογαριασμός πρέπει να συνδέσει και να επαληθεύσει ένα email πριν του χορηγηθούν ομάδες δικαιωμάτων ή ο ρόλος διαχειριστή.",
+    "Configure outgoing mail before turning on email code sign-in.": "Ρυθμίστε την εξερχόμενη αποστολή email πριν ενεργοποιήσετε τη σύνδεση με κωδικό email.",
+    "Email code sign-in needs a verified email on the account. Sign in with your password first and bind one in settings.": "Η σύνδεση με κωδικό email απαιτεί ένα επαληθευμένο email στον λογαριασμό. Συνδεθείτε πρώτα με τον κωδικό πρόσβασής σας και μετά συνδέστε ένα email στις ρυθμίσεις.",
+    "Bind and verify an email before turning on email notifications.": "Συνδέστε και επαληθεύστε ένα email πριν ενεργοποιήσετε τις ειδοποιήσεις email.",
+    "Ask for confirmation before skipping the email": "Απαίτηση επιβεβαίωσης πριν παραλειφθεί το email",
+    "Privileged accounts": "Προνομιούχοι λογαριασμοί",
+    "Applies to existing accounts. Accounts in any permission group must verify their own email before group permissions apply.": "Ισχύει και για υπάρχοντες λογαριασμούς. Οι λογαριασμοί σε ομάδα δικαιωμάτων πρέπει να επαληθεύσουν το δικό τους email πριν ισχύσουν τα δικαιώματα της ομάδας.",
+    "Require a verified email for administrators and privileged accounts": "Απαίτηση επαληθευμένου email για διαχειριστές και προνομιούχους λογαριασμούς",
+    "Administrators and members of permission groups must bind and verify an email before using their permissions.": "Οι διαχειριστές και τα μέλη ομάδων δικαιωμάτων πρέπει να συνδέσουν και να επαληθεύσουν ένα email πριν χρησιμοποιήσουν τα δικαιώματά τους.",
+    "Only accounts with a verified email can use this method.": "Μόνο λογαριασμοί με επαληθευμένο email μπορούν να χρησιμοποιήσουν αυτή τη μέθοδο.",
+    "Without an email:": "Χωρίς email:",
+    "You can't use email code sign-in.": "Δεν μπορείτε να συνδεθείτε με κωδικό email.",
+    "You can't reset a forgotten password or use online account recovery.": "Δεν μπορείτε να επαναφέρετε ξεχασμένο κωδικό πρόσβασης ή να χρησιμοποιήσετε διαδικτυακή ανάκτηση λογαριασμού.",
+    "You won't receive new-device alerts or email notifications; third-party apps may not get a verified email.": "Δεν θα λαμβάνετε ειδοποιήσεις για νέες συσκευές ή ειδοποιήσεις email· οι εφαρμογές τρίτων μπορεί να μην λάβουν επαληθευμένο email.",
+    "If you lose your password and passkey, the account can't be recovered.": "Αν χάσετε τον κωδικό πρόσβασης και το κλειδί πρόσβασης, ο λογαριασμός δεν μπορεί να ανακτηθεί.",
+    "I understand that without an email this account may be unrecoverable.": "Καταλαβαίνω ότι χωρίς email αυτός ο λογαριασμός μπορεί να μην είναι ανακτήσιμος.",
+    "No email bound yet — you can't use email code sign-in or recover the account. Add one below to receive notifications.": "Δεν έχει συνδεθεί ακόμη email — δεν μπορείτε να συνδεθείτε με κωδικό email ή να ανακτήσετε τον λογαριασμό. Προσθέστε ένα email παρακάτω για να λαμβάνετε ειδοποιήσεις."
 }

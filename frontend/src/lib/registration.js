@@ -37,3 +37,8 @@ export function canSignUpWithoutPassword(methods, min) {
 export function emailCanBeSkipped(registration, { isChild = false, noPassword = false } = {}) {
   return (registration?.emailRequired ?? true) === false && !isChild && !noPassword
 }
+
+/** Whether the site asks for an explicit acknowledgement before an optional email is skipped. */
+export function emailSkipConfirmEnabled(registration) {
+  return (registration?.emailSkipConfirm ?? true) !== false
+}

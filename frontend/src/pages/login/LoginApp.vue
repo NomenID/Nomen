@@ -494,6 +494,7 @@ onBeforeUnmount(() => {
             @input="onEmailInput"
           >
           <p class="form-hint">{{ t('The code goes to whichever email you enter (any address bound to the account works). With a username you pick the mailbox; for child accounts it goes to the parent\'s email') }}</p>
+          <p class="form-hint">{{ t('Only accounts with a verified email can use this method.') }}</p>
         </div>
 
         <div v-show="pick.visible" class="login-account-pick" id="login-account-pick">

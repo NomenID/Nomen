@@ -2,7 +2,7 @@
 namespace Nomen\Controllers;
 
 use InvalidArgumentException;
-use Nomen\Src\{ActivityLog, Admin, Csrf, IconUpload, IdentityProviders, LoginMethods, Response, SecondFactors, SecurityPolicy, Settings};
+use Nomen\Src\{ActivityLog, Admin, Csrf, Email, I18n, IconUpload, IdentityProviders, LoginMethods, Response, SecondFactors, SecurityPolicy, Settings};
 
 class AdminIdentityController
 {
@@ -128,6 +128,13 @@ class AdminIdentityController
         }
 
         $on = !empty($_POST['on']);
+        if ($method === 'email_code' && $on && !Email::isConfigured()) {
+            Response::json([
+                'success' => false,
+                'message' => I18n::t('Configure outgoing mail before turning on email code sign-in.'),
+            ], 422);
+        }
+
         $next = LoginMethods::all();
         $next[$method] = $on;
 

@@ -2541,5 +2541,22 @@
     "This country or region is not supported": "Bu ülke veya bölge desteklenmiyor",
     "Add a recovery email": "Kurtarma e-postası ekle",
     "You can add an email later in settings.": "E-postayı daha sonra Ayarlar'dan ekleyebilirsiniz.",
-    "No email bound yet — add one to receive notifications and recover your account.": "Henüz e-posta bağlı değil — bildirim almak ve hesabınızı kurtarmak için bir tane ekleyin."
+    "No email bound yet — add one to receive notifications and recover your account.": "Henüz e-posta bağlı değil — bildirim almak ve hesabınızı kurtarmak için bir tane ekleyin.",
+    "This account must bind and verify an email before it can be granted permission groups or the administrator role.": "Bu hesaba izin grupları veya yönetici rolü vermeden önce bir e-posta bağlanıp doğrulanmalıdır.",
+    "Configure outgoing mail before turning on email code sign-in.": "E-posta koduyla girişi açmadan önce giden e-postayı yapılandırın.",
+    "Email code sign-in needs a verified email on the account. Sign in with your password first and bind one in settings.": "E-posta koduyla giriş için hesapta doğrulanmış bir e-posta gerekir. Önce parolanızla giriş yapın, ardından Ayarlar'da bir e-posta bağlayın.",
+    "Bind and verify an email before turning on email notifications.": "E-posta bildirimlerini açmadan önce bir e-posta bağlayıp doğrulayın.",
+    "Ask for confirmation before skipping the email": "E-postayı atlamadan önce onay isteyin",
+    "Privileged accounts": "Ayrıcalıklı hesaplar",
+    "Applies to existing accounts. Accounts in any permission group must verify their own email before group permissions apply.": "Mevcut hesaplar için de geçerlidir. Herhangi bir izin grubundaki hesaplar, grup izinleri uygulanmadan önce kendi e-postalarını doğrulamalıdır.",
+    "Require a verified email for administrators and privileged accounts": "Yöneticiler ve ayrıcalıklı hesaplar için doğrulanmış e-posta zorunlu olsun",
+    "Administrators and members of permission groups must bind and verify an email before using their permissions.": "Yöneticiler ve izin grubu üyeleri, izinlerini kullanmadan önce bir e-posta bağlayıp doğrulamalıdır.",
+    "Only accounts with a verified email can use this method.": "Yalnızca doğrulanmış e-postası olan hesaplar bu yöntemi kullanabilir.",
+    "Without an email:": "E-posta olmadan:",
+    "You can't use email code sign-in.": "E-posta koduyla giriş yapamazsınız.",
+    "You can't reset a forgotten password or use online account recovery.": "Unuttuğunuz parolayı sıfırlayamaz veya çevrimiçi hesap kurtarmayı kullanamazsınız.",
+    "You won't receive new-device alerts or email notifications; third-party apps may not get a verified email.": "Yeni cihaz uyarıları veya e-posta bildirimleri almayacaksınız; üçüncü taraf uygulamalar doğrulanmış e-posta almayabilir.",
+    "If you lose your password and passkey, the account can't be recovered.": "Parolanızı ve geçiş anahtarınızı kaybederseniz hesap kurtarılamaz.",
+    "I understand that without an email this account may be unrecoverable.": "E-posta olmadan bu hesabın kurtarılamayabileceğini anlıyorum.",
+    "No email bound yet — you can't use email code sign-in or recover the account. Add one below to receive notifications.": "Henüz e-posta bağlı değil — e-posta koduyla giriş yapamaz veya hesabı kurtaramazsınız. Bildirim almak için aşağıya bir e-posta ekleyin."
 }

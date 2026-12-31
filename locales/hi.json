@@ -2541,5 +2541,22 @@
     "This country or region is not supported": "यह देश या क्षेत्र समर्थित नहीं है",
     "Add a recovery email": "रिकवरी ईमेल जोड़ें",
     "You can add an email later in settings.": "आप बाद में सेटिंग्स में ईमेल जोड़ सकते हैं।",
-    "No email bound yet — add one to receive notifications and recover your account.": "अभी कोई ईमेल नहीं जुड़ा है — सूचनाएँ पाने और खाता वापस पाने के लिए ईमेल जोड़ें।"
+    "No email bound yet — add one to receive notifications and recover your account.": "अभी कोई ईमेल नहीं जुड़ा है — सूचनाएँ पाने और खाता वापस पाने के लिए ईमेल जोड़ें।",
+    "This account must bind and verify an email before it can be granted permission groups or the administrator role.": "इस खाते को अनुमति समूह या प्रशासक भूमिका दिए जाने से पहले ईमेल जोड़कर सत्यापित करना होगा।",
+    "Configure outgoing mail before turning on email code sign-in.": "ईमेल कोड साइन-इन चालू करने से पहले आउटगोइंग मेल कॉन्फ़िगर करें।",
+    "Email code sign-in needs a verified email on the account. Sign in with your password first and bind one in settings.": "ईमेल कोड साइन-इन के लिए खाते में सत्यापित ईमेल ज़रूरी है। पहले पासवर्ड से साइन-इन करें, फिर सेटिंग्स में एक ईमेल जोड़ें।",
+    "Bind and verify an email before turning on email notifications.": "ईमेल सूचनाएँ चालू करने से पहले ईमेल जोड़कर सत्यापित करें।",
+    "Ask for confirmation before skipping the email": "ईमेल छोड़ने से पहले पुष्टि माँगें",
+    "Privileged accounts": "विशेषाधिकार वाले खाते",
+    "Applies to existing accounts. Accounts in any permission group must verify their own email before group permissions apply.": "मौजूदा खातों पर भी लागू। किसी भी अनुमति समूह वाले खाते को समूह की अनुमतियाँ लागू होने से पहले अपना ईमेल सत्यापित करना होगा।",
+    "Require a verified email for administrators and privileged accounts": "प्रशासक और विशेषाधिकार वाले खातों के लिए सत्यापित ईमेल ज़रूरी करें",
+    "Administrators and members of permission groups must bind and verify an email before using their permissions.": "प्रशासकों और अनुमति समूहों के सदस्यों को अपनी अनुमतियों का उपयोग करने से पहले ईमेल जोड़कर सत्यापित करना होगा।",
+    "Only accounts with a verified email can use this method.": "केवल सत्यापित ईमेल वाले खाते ही यह तरीका उपयोग कर सकते हैं।",
+    "Without an email:": "ईमेल के बिना:",
+    "You can't use email code sign-in.": "आप ईमेल कोड साइन-इन नहीं कर पाएँगे।",
+    "You can't reset a forgotten password or use online account recovery.": "आप भूला हुआ पासवर्ड रीसेट नहीं कर पाएँगे या ऑनलाइन खाता रिकवरी उपयोग नहीं कर पाएँगे।",
+    "You won't receive new-device alerts or email notifications; third-party apps may not get a verified email.": "आपको नए डिवाइस की चेतावनियाँ या ईमेल सूचनाएँ नहीं मिलेंगी; तीसरे पक्ष के ऐप्स को सत्यापित ईमेल नहीं मिल सकता है।",
+    "If you lose your password and passkey, the account can't be recovered.": "पासवर्ड और पासकी खोने पर खाता वापस नहीं पाया जा सकेगा।",
+    "I understand that without an email this account may be unrecoverable.": "मुझे समझ आता है कि ईमेल के बिना यह खाता वापस नहीं पाया जा सकता।",
+    "No email bound yet — you can't use email code sign-in or recover the account. Add one below to receive notifications.": "अभी कोई ईमेल नहीं जुड़ा है — आप ईमेल कोड साइन-इन या खाता रिकवरी नहीं कर सकते। सूचनाएँ पाने के लिए नीचे एक ईमेल जोड़ें।"
 }

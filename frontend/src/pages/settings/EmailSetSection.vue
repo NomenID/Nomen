@@ -18,6 +18,7 @@ const props = defineProps({
   emails: { type: Array, default: () => [] },
   maxEmails: { type: Number, default: 5 },
   recoveryMode: { type: Boolean, default: false },
+  contactVerified: { type: Boolean, default: true },
   urls: { type: Object, default: () => ({}) },
 })
 
@@ -168,7 +169,8 @@ function promptPassword(title, message, danger, emailId, url) {
       </div>
     </div>
 
-    <p v-if="!list.length" class="text-muted" style="padding:8px 0;">{{ t('No email bound yet — add one to receive notifications and recover your account.') }}</p>
+    <p v-if="!list.length && contactVerified" class="text-muted" style="padding:8px 0;">{{ t('No email bound yet — add one to receive notifications and recover your account.') }}</p>
+    <p v-else-if="!list.length" class="text-muted" style="padding:8px 0; color: var(--color-warning);">{{ t('No email bound yet — you can\'t use email code sign-in or recover the account. Add one below to receive notifications.') }}</p>
   </div>
 
   <form v-if="canAdd" class="settings-form" style="margin-top:16px;" @submit.prevent="onAdd">

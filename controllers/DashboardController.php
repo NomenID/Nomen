@@ -852,7 +852,17 @@ class DashboardController
             return;
         }
 
-        $userId = Session::get('user_id');
+        $userId = (int)Session::get('user_id');
+        if (!EmailSet::contactVerified($userId)) {
+            $message = t('Bind and verify an email before turning on email notifications.');
+            if ($isAjax) {
+                Response::json(['success' => false, 'message' => $message]);
+            }
+            Session::flash('error', $message);
+            Response::redirect('/settings/prefs#sec-notifications');
+            return;
+        }
+
         // checkbox 未勾选时浏览器不提交该字段，按 0 处理
         $settings = [
             'notify_system_important' => (int)($_POST['notify_system_important'] ?? 0) === 1,

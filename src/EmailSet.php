@@ -96,6 +96,64 @@ class EmailSet
         return self::verified($userId) !== [];
     }
 
+    /** 该账号自己拥有已验证邮箱（不算家长代收的地址）。 */
+    public static function hasVerifiedOwn(int $userId): bool
+    {
+        if ($userId <= 0) {
+            return false;
+        }
+
+        try {
+            $stmt = self::db()->prepare('SELECT email, email_verified FROM users WHERE id = :id');
+            $stmt->execute([':id' => $userId]);
+            $user = $stmt->fetch();
+            if ($user && !empty($user['email_verified']) && trim((string)($user['email'] ?? '')) !== '') {
+                return true;
+            }
+        } catch (\Throwable $e) {
+            // 缺列时按未验证处理
+        }
+
+        try {
+            return self::hasVerified($userId);
+        } catch (\Throwable $e) {
+            return false;
+        }
+    }
+
+    /** 账号有已验证的联系邮箱：自己的已验证邮箱，或已确认的家长邮箱。 */
+    public static function contactVerified(int $userId): bool
+    {
+        if ($userId <= 0) {
+            return false;
+        }
+
+        try {
+            $stmt = self::db()->prepare('SELECT email_verified FROM users WHERE id = :id');
+            $stmt->execute([':id' => $userId]);
+            $user = $stmt->fetch();
+            if ($user && !empty($user['email_verified'])) {
+                return true;
+            }
+        } catch (\Throwable $e) {
+            // 缺列时继续看其它来源
+        }
+
+        try {
+            if (self::hasVerified($userId)) {
+                return true;
+            }
+        } catch (\Throwable $e) {
+            // 缺表时继续看监护人
+        }
+
+        try {
+            return Features::guardians() && FamilyHelper::guardianConfirmed($userId);
+        } catch (\Throwable $e) {
+            return false;
+        }
+    }
+
     /** 这个地址是不是这个账号的（含还没验证的） */
     public static function belongsTo(int $userId, string $email): bool
     {

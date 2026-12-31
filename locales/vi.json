@@ -2541,5 +2541,22 @@
     "This country or region is not supported": "Quốc gia hoặc khu vực này không được hỗ trợ",
     "Add a recovery email": "Thêm email khôi phục",
     "You can add an email later in settings.": "Bạn có thể thêm email sau trong Cài đặt.",
-    "No email bound yet — add one to receive notifications and recover your account.": "Chưa liên kết email nào — thêm một email để nhận thông báo và khôi phục tài khoản."
+    "No email bound yet — add one to receive notifications and recover your account.": "Chưa liên kết email nào — thêm một email để nhận thông báo và khôi phục tài khoản.",
+    "This account must bind and verify an email before it can be granted permission groups or the administrator role.": "Tài khoản này phải liên kết và xác minh email trước khi được cấp nhóm quyền hoặc vai trò quản trị viên.",
+    "Configure outgoing mail before turning on email code sign-in.": "Cấu hình gửi email trước khi bật đăng nhập bằng mã email.",
+    "Email code sign-in needs a verified email on the account. Sign in with your password first and bind one in settings.": "Đăng nhập bằng mã email cần một email đã xác minh trên tài khoản. Hãy đăng nhập bằng mật khẩu trước, rồi liên kết email trong Cài đặt.",
+    "Bind and verify an email before turning on email notifications.": "Liên kết và xác minh email trước khi bật thông báo email.",
+    "Ask for confirmation before skipping the email": "Yêu cầu xác nhận trước khi bỏ qua email",
+    "Privileged accounts": "Tài khoản đặc quyền",
+    "Applies to existing accounts. Accounts in any permission group must verify their own email before group permissions apply.": "Áp dụng cả cho tài khoản hiện có. Tài khoản trong bất kỳ nhóm quyền nào phải xác minh email của chính mình trước khi quyền của nhóm có hiệu lực.",
+    "Require a verified email for administrators and privileged accounts": "Yêu cầu email đã xác minh cho quản trị viên và tài khoản đặc quyền",
+    "Administrators and members of permission groups must bind and verify an email before using their permissions.": "Quản trị viên và thành viên nhóm quyền phải liên kết và xác minh email trước khi sử dụng quyền của mình.",
+    "Only accounts with a verified email can use this method.": "Chỉ tài khoản có email đã xác minh mới dùng được phương thức này.",
+    "Without an email:": "Không có email:",
+    "You can't use email code sign-in.": "Bạn không thể đăng nhập bằng mã email.",
+    "You can't reset a forgotten password or use online account recovery.": "Bạn không thể đặt lại mật khẩu đã quên hoặc dùng khôi phục tài khoản trực tuyến.",
+    "You won't receive new-device alerts or email notifications; third-party apps may not get a verified email.": "Bạn sẽ không nhận được cảnh báo thiết bị mới hoặc thông báo email; ứng dụng bên thứ ba có thể không nhận được email đã xác minh.",
+    "If you lose your password and passkey, the account can't be recovered.": "Nếu mất mật khẩu và khóa truy cập, tài khoản không thể khôi phục.",
+    "I understand that without an email this account may be unrecoverable.": "Tôi hiểu rằng nếu không có email, tài khoản này có thể không thể khôi phục.",
+    "No email bound yet — you can't use email code sign-in or recover the account. Add one below to receive notifications.": "Chưa liên kết email nào — bạn không thể đăng nhập bằng mã email hoặc khôi phục tài khoản. Thêm một email bên dưới để nhận thông báo."
 }

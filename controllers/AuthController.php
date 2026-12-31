@@ -1156,6 +1156,15 @@ class AuthController
             Response::redirect($loginUrl);
         }
 
+        if (!EmailSet::contactVerified((int)$user['id'])) {
+            $message = t('Email code sign-in needs a verified email on the account. Sign in with your password first and bind one in settings.');
+            if ($isAjax) {
+                Response::json(['success' => false, 'message' => $message]);
+            }
+            Session::flash('error', $message);
+            Response::redirect($loginUrl);
+        }
+
         // 填**用户名**时，输入里看不出该往哪个邮箱发：账号绑了多个已验证邮箱就问用户，
         // 别默认挑首选（2026-10-15 用户定的）。**填邮箱那条路不用问** —— 填哪个就发哪个。
         // 回传的是行 id 不是地址：这一页是未登录状态，把真实地址列出来等于
@@ -1327,6 +1336,14 @@ class AuthController
             $this->failLogin($loginUrl, false, '邮箱或验证码错误', 'email_code');
         }
 
+        if (!EmailSet::contactVerified((int)$user['id'])) {
+            $this->failLogin(
+                $loginUrl,
+                false,
+                t('Email code sign-in needs a verified email on the account. Sign in with your password first and bind one in settings.')
+            );
+        }
+
         // 这几个分支里的 failLogin 自己会 exit，不用再 return
         switch (VerifyCode::check(VerifyCode::LOGIN, (int)$user['id'], $code)) {
             case 'unavailable':
@@ -1482,9 +1499,10 @@ class AuthController
         $old = Session::getFlash('old', []);
         $passwordRegistration = Registration::allowed('password');
         $registration = [
-            'emailRequired' => Registration::emailRequired(),
-            'minMethods'    => Registration::minMethods(),
-            'methods'       => Registration::methods(),
+            'emailRequired'    => Registration::emailRequired(),
+            'emailSkipConfirm' => Registration::emailOptionalConfirm(),
+            'minMethods'       => Registration::minMethods(),
+            'methods'          => Registration::methods(),
         ];
 
         // GET 上的优先；失败回显时从 old 里捞回同一个目标，别让用户重填一遍表就丢了应用

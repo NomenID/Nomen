@@ -34,6 +34,8 @@ final class Gate
     private static array $cache = [];
     /** @var array<int, string[]|null> 用户组列表缓存（null 表示没查过） */
     private static array $groupCache = [];
+    /** @var array<int, bool> 特权账号是否因缺少已验证邮箱而被挡住 */
+    private static array $mustBindEmailCache = [];
 
     public static function can(string $ability, mixed ...$context): bool
     {
@@ -74,11 +76,41 @@ final class Gate
         return false;
     }
 
+    /**
+     * 特权账号（管理员、任何显式组的成员）是否还没绑定并验证自己的邮箱。
+     * 开启站点策略后，绑定前不给任何组能力；账号仍可正常登录、在设置里补邮箱。
+     */
+    public static function mustBindEmail(int $userId): bool
+    {
+        if ($userId <= 0) {
+            return false;
+        }
+        if (array_key_exists($userId, self::$mustBindEmailCache)) {
+            return self::$mustBindEmailCache[$userId];
+        }
+
+        $blocked = false;
+        if (Registration::emailRequiredForPrivileged()) {
+            foreach (self::userGroups($userId) as $group) {
+                if ($group !== '*' && $group !== 'user') {
+                    $blocked = !EmailSet::hasVerifiedOwn($userId);
+                    break;
+                }
+            }
+        }
+
+        return self::$mustBindEmailCache[$userId] = $blocked;
+    }
+
     public static function userCan(int $userId, string $ability, mixed ...$context): bool
     {
         $key = $userId . ':' . $ability . ':' . hash('sha256', serialize($context));
         if (array_key_exists($key, self::$cache)) {
             return self::$cache[$key];
+        }
+
+        if (self::mustBindEmail($userId)) {
+            return self::$cache[$key] = false;
         }
 
         $result = self::evaluate($userId, $ability, $context);
@@ -194,6 +226,7 @@ final class Gate
     {
         self::$cache = [];
         self::$groupCache = [];
+        self::$mustBindEmailCache = [];
         Permissions::flush();
     }
 

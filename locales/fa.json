@@ -2541,5 +2541,22 @@
     "This country or region is not supported": "این کشور یا منطقه پشتیبانی نمی‌شود",
     "Add a recovery email": "افزودن ایمیل بازیابی",
     "You can add an email later in settings.": "می‌توانید بعداً از تنظیمات ایمیل اضافه کنید.",
-    "No email bound yet — add one to receive notifications and recover your account.": "هنوز ایمیلی متصل نشده — برای دریافت اعلان‌ها و بازیابی حساب، ایمیلی اضافه کنید."
+    "No email bound yet — add one to receive notifications and recover your account.": "هنوز ایمیلی متصل نشده — برای دریافت اعلان‌ها و بازیابی حساب، ایمیلی اضافه کنید.",
+    "This account must bind and verify an email before it can be granted permission groups or the administrator role.": "این حساب باید پیش از دریافت گروه‌های مجوز یا نقش مدیر، یک ایمیل را متصل و تأیید کند.",
+    "Configure outgoing mail before turning on email code sign-in.": "پیش از روشن‌کردن ورود با کد ایمیل، ارسال ایمیل را پیکربندی کنید.",
+    "Email code sign-in needs a verified email on the account. Sign in with your password first and bind one in settings.": "ورود با کد ایمیل به ایمیل تأییدشده روی حساب نیاز دارد. ابتدا با گذرواژه وارد شوید و سپس در تنظیمات یک ایمیل متصل کنید.",
+    "Bind and verify an email before turning on email notifications.": "پیش از روشن‌کردن اعلان‌های ایمیل، یک ایمیل را متصل و تأیید کنید.",
+    "Ask for confirmation before skipping the email": "پیش از رد کردن ایمیل، تأیید بخواهید",
+    "Privileged accounts": "حساب‌های ممتاز",
+    "Applies to existing accounts. Accounts in any permission group must verify their own email before group permissions apply.": "برای حساب‌های موجود هم اعمال می‌شود. حساب‌های هر گروه مجوز باید پیش از اعمال مجوزهای گروه، ایمیل خودشان را تأیید کنند.",
+    "Require a verified email for administrators and privileged accounts": "برای مدیران و حساب‌های ممتاز، ایمیل تأییدشده الزامی باشد",
+    "Administrators and members of permission groups must bind and verify an email before using their permissions.": "مدیران و اعضای گروه‌های مجوز باید پیش از استفاده از مجوزهای خود، یک ایمیل را متصل و تأیید کنند.",
+    "Only accounts with a verified email can use this method.": "فقط حساب‌هایی که ایمیل تأییدشده دارند می‌توانند از این روش استفاده کنند.",
+    "Without an email:": "بدون ایمیل:",
+    "You can't use email code sign-in.": "نمی‌توانید با کد ایمیل وارد شوید.",
+    "You can't reset a forgotten password or use online account recovery.": "نمی‌توانید گذرواژه فراموش‌شده را بازنشانی کنید یا از بازیابی آنلاین حساب استفاده کنید.",
+    "You won't receive new-device alerts or email notifications; third-party apps may not get a verified email.": "اعلان دستگاه جدید یا اعلان ایمیل دریافت نمی‌کنید؛ برنامه‌های شخص ثالث ممکن است ایمیل تأییدشده دریافت نکنند.",
+    "If you lose your password and passkey, the account can't be recovered.": "اگر گذرواژه و کلید عبور را از دست بدهید، حساب قابل بازیابی نیست.",
+    "I understand that without an email this account may be unrecoverable.": "می‌دانم که بدون ایمیل، این حساب ممکن است قابل بازیابی نباشد.",
+    "No email bound yet — you can't use email code sign-in or recover the account. Add one below to receive notifications.": "هنوز ایمیلی متصل نشده — نمی‌توانید با کد ایمیل وارد شوید یا حساب را بازیابی کنید. برای دریافت اعلان‌ها، در زیر ایمیلی اضافه کنید."
 }

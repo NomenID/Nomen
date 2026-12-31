@@ -2541,5 +2541,22 @@
     "This country or region is not supported": "ประเทศหรือภูมิภาคนี้ไม่รองรับ",
     "Add a recovery email": "เพิ่มอีเมลสำหรับการกู้คืน",
     "You can add an email later in settings.": "คุณสามารถเพิ่มอีเมลได้ภายหลังในการตั้งค่า",
-    "No email bound yet — add one to receive notifications and recover your account.": "ยังไม่ได้ผูกอีเมล — เพิ่มอีเมลเพื่อรับการแจ้งเตือนและกู้คืนบัญชีของคุณ"
+    "No email bound yet — add one to receive notifications and recover your account.": "ยังไม่ได้ผูกอีเมล — เพิ่มอีเมลเพื่อรับการแจ้งเตือนและกู้คืนบัญชีของคุณ",
+    "This account must bind and verify an email before it can be granted permission groups or the administrator role.": "บัญชีนี้ต้องผูกและยืนยันอีเมลก่อนจึงจะได้รับกลุ่มสิทธิ์หรือบทบาทผู้ดูแลระบบ",
+    "Configure outgoing mail before turning on email code sign-in.": "ตั้งค่าการส่งอีเมลขาออกก่อนเปิดใช้การเข้าสู่ระบบด้วยรหัสอีเมล",
+    "Email code sign-in needs a verified email on the account. Sign in with your password first and bind one in settings.": "การเข้าสู่ระบบด้วยรหัสอีเมลต้องใช้บัญชีที่มีอีเมลที่ยืนยันแล้ว โปรดเข้าสู่ระบบด้วยรหัสผ่านก่อน แล้วผูกอีเมลในการตั้งค่า",
+    "Bind and verify an email before turning on email notifications.": "ผูกและยืนยันอีเมลก่อนเปิดใช้การแจ้งเตือนทางอีเมล",
+    "Ask for confirmation before skipping the email": "ขอการยืนยันก่อนข้ามอีเมล",
+    "Privileged accounts": "บัญชีที่มีสิทธิ์พิเศษ",
+    "Applies to existing accounts. Accounts in any permission group must verify their own email before group permissions apply.": "มีผลกับบัญชีที่มีอยู่ด้วย บัญชีในกลุ่มสิทธิ์ใดก็ตามต้องยืนยันอีเมลของตนเองก่อนจึงจะได้รับสิทธิ์ของกลุ่ม",
+    "Require a verified email for administrators and privileged accounts": "บังคับให้ผู้ดูแลระบบและบัญชีที่มีสิทธิ์พิเศษมีอีเมลที่ยืนยันแล้ว",
+    "Administrators and members of permission groups must bind and verify an email before using their permissions.": "ผู้ดูแลระบบและสมาชิกของกลุ่มสิทธิ์ต้องผูกและยืนยันอีเมลก่อนใช้สิทธิ์ของตน",
+    "Only accounts with a verified email can use this method.": "เฉพาะบัญชีที่มีอีเมลที่ยืนยันแล้วเท่านั้นจึงใช้วิธีนี้ได้",
+    "Without an email:": "หากไม่มีอีเมล:",
+    "You can't use email code sign-in.": "คุณจะไม่สามารถเข้าสู่ระบบด้วยรหัสอีเมล",
+    "You can't reset a forgotten password or use online account recovery.": "คุณจะไม่สามารถรีเซ็ตรหัสผ่านที่ลืมหรือใช้การกู้คืนบัญชีออนไลน์ได้",
+    "You won't receive new-device alerts or email notifications; third-party apps may not get a verified email.": "คุณจะไม่ได้รับการแจ้งเตือนอุปกรณ์ใหม่หรือการแจ้งเตือนทางอีเมล แอปของบุคคลที่สามอาจไม่ได้รับอีเมลที่ยืนยันแล้ว",
+    "If you lose your password and passkey, the account can't be recovered.": "หากคุณสูญเสียรหัสผ่านและพาสคีย์ จะไม่สามารถกู้คืนบัญชีได้",
+    "I understand that without an email this account may be unrecoverable.": "ฉันเข้าใจว่าหากไม่มีอีเมล บัญชีนี้อาจกู้คืนไม่ได้",
+    "No email bound yet — you can't use email code sign-in or recover the account. Add one below to receive notifications.": "ยังไม่ได้ผูกอีเมล — คุณไม่สามารถเข้าสู่ระบบด้วยรหัสอีเมลหรือกู้คืนบัญชีได้ เพิ่มอีเมลด้านล่างเพื่อรับการแจ้งเตือน"
 }

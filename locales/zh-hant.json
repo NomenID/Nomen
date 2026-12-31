@@ -2534,5 +2534,22 @@
     "This country or region is not supported": "不支援此國家或地區",
     "Add a recovery email": "新增輔助信箱",
     "You can add an email later in settings.": "之後可以在設定裡新增。",
-    "No email bound yet — add one to receive notifications and recover your account.": "還沒有綁定信箱，新增一個後就能接收通知、找回帳號。"
+    "No email bound yet — add one to receive notifications and recover your account.": "還沒有綁定信箱，新增一個後就能接收通知、找回帳號。",
+    "This account must bind and verify an email before it can be granted permission groups or the administrator role.": "這個帳號必須先綁定並驗證信箱，才能被授予權限群組或管理員角色。",
+    "Configure outgoing mail before turning on email code sign-in.": "先設定寄信，再開啟信箱驗證碼登入。",
+    "Email code sign-in needs a verified email on the account. Sign in with your password first and bind one in settings.": "信箱驗證碼登入需要帳號有已驗證的信箱。請先用密碼登入，然後在設定裡綁定信箱。",
+    "Bind and verify an email before turning on email notifications.": "先綁定並驗證信箱，再開啟郵件通知。",
+    "Ask for confirmation before skipping the email": "跳過信箱前要求確認",
+    "Privileged accounts": "特權帳號",
+    "Applies to existing accounts. Accounts in any permission group must verify their own email before group permissions apply.": "對既有帳號同樣有效。任何權限群組裡的帳號都必須先驗證自己的信箱，群組權限才會生效。",
+    "Require a verified email for administrators and privileged accounts": "要求管理員與特權帳號綁定已驗證信箱",
+    "Administrators and members of permission groups must bind and verify an email before using their permissions.": "管理員與權限群組成員必須先綁定並驗證信箱，才能使用其權限。",
+    "Only accounts with a verified email can use this method.": "只有綁定了已驗證信箱的帳號才能使用這種方式。",
+    "Without an email:": "不填信箱：",
+    "You can't use email code sign-in.": "無法使用信箱驗證碼登入。",
+    "You can't reset a forgotten password or use online account recovery.": "無法重設忘記的密碼，也無法使用線上帳號復原。",
+    "You won't receive new-device alerts or email notifications; third-party apps may not get a verified email.": "收不到新裝置登入提醒或郵件通知；第三方應用程式也可能拿不到已驗證信箱。",
+    "If you lose your password and passkey, the account can't be recovered.": "如果丟了密碼和通行金鑰，帳號將無法找回。",
+    "I understand that without an email this account may be unrecoverable.": "我明白：不填信箱的話，這個帳號可能無法找回。",
+    "No email bound yet — you can't use email code sign-in or recover the account. Add one below to receive notifications.": "還沒有綁定信箱——無法使用信箱驗證碼登入，也無法找回帳號。請在下方新增一個信箱來接收通知。"
 }

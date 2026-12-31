@@ -2541,5 +2541,22 @@
     "This country or region is not supported": "هذه الدولة أو المنطقة غير مدعومة",
     "Add a recovery email": "أضف بريدًا للاستعادة",
     "You can add an email later in settings.": "يمكنك إضافة بريد لاحقًا من الإعدادات.",
-    "No email bound yet — add one to receive notifications and recover your account.": "لم يتم ربط أي بريد بعد — أضف بريدًا لتلقي الإشعارات واستعادة حسابك."
+    "No email bound yet — add one to receive notifications and recover your account.": "لم يتم ربط أي بريد بعد — أضف بريدًا لتلقي الإشعارات واستعادة حسابك.",
+    "This account must bind and verify an email before it can be granted permission groups or the administrator role.": "يجب ربط بريد إلكتروني وتأكيده لهذا الحساب قبل منحه مجموعات الأذونات أو دور المدير.",
+    "Configure outgoing mail before turning on email code sign-in.": "اضبط البريد الصادر قبل تشغيل تسجيل الدخول برمز البريد.",
+    "Email code sign-in needs a verified email on the account. Sign in with your password first and bind one in settings.": "يحتاج تسجيل الدخول برمز البريد إلى بريد مؤكد على الحساب. سجّل الدخول بكلمة المرور أولاً ثم اربط بريدًا في الإعدادات.",
+    "Bind and verify an email before turning on email notifications.": "اربط بريدًا إلكترونيًا وأكّده قبل تشغيل إشعارات البريد.",
+    "Ask for confirmation before skipping the email": "اطلب تأكيدًا قبل تخطي البريد الإلكتروني",
+    "Privileged accounts": "الحسابات ذات الصلاحيات",
+    "Applies to existing accounts. Accounts in any permission group must verify their own email before group permissions apply.": "ينطبق على الحسابات الحالية. يجب على أي حساب في مجموعة أذونات تأكيد بريده الخاص قبل تطبيق أذونات المجموعة.",
+    "Require a verified email for administrators and privileged accounts": "اشترط بريدًا مؤكدًا للمديرين والحسابات ذات الصلاحيات",
+    "Administrators and members of permission groups must bind and verify an email before using their permissions.": "يجب على المديرين وأعضاء مجموعات الأذونات ربط بريد إلكتروني وتأكيده قبل استخدام أذوناتهم.",
+    "Only accounts with a verified email can use this method.": "الحسابات التي لديها بريد مؤكد فقط يمكنها استخدام هذه الطريقة.",
+    "Without an email:": "بدون بريد إلكتروني:",
+    "You can't use email code sign-in.": "لن تتمكن من تسجيل الدخول برمز البريد.",
+    "You can't reset a forgotten password or use online account recovery.": "لن تتمكن من إعادة تعيين كلمة مرور منسية أو استخدام استعادة الحساب عبر الإنترنت.",
+    "You won't receive new-device alerts or email notifications; third-party apps may not get a verified email.": "لن تتلقى تنبيهات الأجهزة الجديدة أو إشعارات البريد؛ وقد لا تحصل التطبيقات الخارجية على بريد مؤكد.",
+    "If you lose your password and passkey, the account can't be recovered.": "إذا فقدت كلمة المرور ومفتاح المرور، فلا يمكن استعادة الحساب.",
+    "I understand that without an email this account may be unrecoverable.": "أفهم أنه بدون بريد إلكتروني قد يتعذر استعادة هذا الحساب.",
+    "No email bound yet — you can't use email code sign-in or recover the account. Add one below to receive notifications.": "لم يتم ربط بريد بعد — لا يمكنك تسجيل الدخول برمز البريد أو استعادة الحساب. أضف بريدًا أدناه لتلقي الإشعارات."
 }

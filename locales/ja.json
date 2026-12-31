@@ -2541,5 +2541,22 @@
     "This country or region is not supported": "この国または地域には対応していません",
     "Add a recovery email": "復旧用のメールアドレスを追加",
     "You can add an email later in settings.": "メールアドレスは後から設定で追加できます。",
-    "No email bound yet — add one to receive notifications and recover your account.": "メールアドレスはまだ登録されていません。通知の受け取りとアカウント復旧のため、追加してください。"
+    "No email bound yet — add one to receive notifications and recover your account.": "メールアドレスはまだ登録されていません。通知の受け取りとアカウント復旧のため、追加してください。",
+    "This account must bind and verify an email before it can be granted permission groups or the administrator role.": "このアカウントに権限グループや管理者ロールを付与する前に、メールアドレスを登録して確認する必要があります。",
+    "Configure outgoing mail before turning on email code sign-in.": "メールコードでのログインを有効にする前に、メール送信を設定してください。",
+    "Email code sign-in needs a verified email on the account. Sign in with your password first and bind one in settings.": "メールコードでのログインには、アカウントに確認済みのメールアドレスが必要です。先にパスワードでログインし、設定でメールアドレスを登録してください。",
+    "Bind and verify an email before turning on email notifications.": "メール通知を有効にする前に、メールアドレスを登録して確認してください。",
+    "Ask for confirmation before skipping the email": "メールアドレスをスキップする前に確認を求める",
+    "Privileged accounts": "特権アカウント",
+    "Applies to existing accounts. Accounts in any permission group must verify their own email before group permissions apply.": "既存のアカウントにも適用されます。権限グループに所属するアカウントは、グループの権限が有効になる前に自分のメールアドレスを確認する必要があります。",
+    "Require a verified email for administrators and privileged accounts": "管理者と特権アカウントに確認済みメールアドレスを必須にする",
+    "Administrators and members of permission groups must bind and verify an email before using their permissions.": "管理者と権限グループのメンバーは、権限を使う前にメールアドレスを登録して確認する必要があります。",
+    "Only accounts with a verified email can use this method.": "確認済みメールアドレスを持つアカウントだけがこの方法を使えます。",
+    "Without an email:": "メールアドレスがない場合：",
+    "You can't use email code sign-in.": "メールコードでログインできません。",
+    "You can't reset a forgotten password or use online account recovery.": "忘れたパスワードの再設定やオンラインでのアカウント復旧ができません。",
+    "You won't receive new-device alerts or email notifications; third-party apps may not get a verified email.": "新しい端末の通知やメール通知を受け取れません。サードパーティのアプリには確認済みメールアドレスが渡らない場合があります。",
+    "If you lose your password and passkey, the account can't be recovered.": "パスワードとパスキーを失うと、アカウントを復旧できません。",
+    "I understand that without an email this account may be unrecoverable.": "メールアドレスがないと、このアカウントが復旧できなくなる可能性があることを理解しました。",
+    "No email bound yet — you can't use email code sign-in or recover the account. Add one below to receive notifications.": "メールアドレスがまだ登録されていません。メールコードでログインしたり、アカウントを復旧したりできません。通知を受け取るには、下でメールアドレスを追加してください。"
 }

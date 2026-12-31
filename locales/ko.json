@@ -2541,5 +2541,22 @@
     "This country or region is not supported": "이 국가 또는 지역은 지원되지 않습니다",
     "Add a recovery email": "복구용 이메일 추가",
     "You can add an email later in settings.": "나중에 설정에서 이메일을 추가할 수 있어요.",
-    "No email bound yet — add one to receive notifications and recover your account.": "아직 연결된 이메일이 없어요. 알림을 받고 계정을 찾으려면 이메일을 추가해 주세요."
+    "No email bound yet — add one to receive notifications and recover your account.": "아직 연결된 이메일이 없어요. 알림을 받고 계정을 찾으려면 이메일을 추가해 주세요.",
+    "This account must bind and verify an email before it can be granted permission groups or the administrator role.": "이 계정에 권한 그룹이나 관리자 역할을 부여하기 전에 이메일을 연결하고 인증해야 해요.",
+    "Configure outgoing mail before turning on email code sign-in.": "이메일 코드 로그인을 켜기 전에 발신 메일을 설정하세요.",
+    "Email code sign-in needs a verified email on the account. Sign in with your password first and bind one in settings.": "이메일 코드 로그인에는 계정에 인증된 이메일이 필요해요. 먼저 비밀번호로 로그인한 뒤 설정에서 이메일을 연결하세요.",
+    "Bind and verify an email before turning on email notifications.": "이메일 알림을 켜기 전에 이메일을 연결하고 인증하세요.",
+    "Ask for confirmation before skipping the email": "이메일을 건너뛰기 전에 확인받기",
+    "Privileged accounts": "권한 있는 계정",
+    "Applies to existing accounts. Accounts in any permission group must verify their own email before group permissions apply.": "기존 계정에도 적용돼요. 권한 그룹에 속한 계정은 그룹 권한이 적용되기 전에 자신의 이메일을 인증해야 해요.",
+    "Require a verified email for administrators and privileged accounts": "관리자와 권한 있는 계정에 인증된 이메일 요구",
+    "Administrators and members of permission groups must bind and verify an email before using their permissions.": "관리자와 권한 그룹 구성원은 권한을 사용하기 전에 이메일을 연결하고 인증해야 해요.",
+    "Only accounts with a verified email can use this method.": "인증된 이메일이 있는 계정만 이 방법을 사용할 수 있어요.",
+    "Without an email:": "이메일이 없다면:",
+    "You can't use email code sign-in.": "이메일 코드로 로그인할 수 없어요.",
+    "You can't reset a forgotten password or use online account recovery.": "잊어버린 비밀번호를 재설정하거나 온라인 계정 복구를 사용할 수 없어요.",
+    "You won't receive new-device alerts or email notifications; third-party apps may not get a verified email.": "새 기기 알림이나 이메일 알림을 받을 수 없고, 타사 앱은 인증된 이메일을 받지 못할 수 있어요.",
+    "If you lose your password and passkey, the account can't be recovered.": "비밀번호와 패스키를 잃으면 계정을 복구할 수 없어요.",
+    "I understand that without an email this account may be unrecoverable.": "이메일이 없으면 이 계정을 복구하지 못할 수 있다는 것을 이해해요.",
+    "No email bound yet — you can't use email code sign-in or recover the account. Add one below to receive notifications.": "아직 이메일이 연결되지 않았어요. 이메일 코드로 로그인하거나 계정을 복구할 수 없어요. 알림을 받으려면 아래에서 이메일을 추가하세요."
 }

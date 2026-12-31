@@ -11,6 +11,7 @@ import assert from 'node:assert/strict'
 import {
   canSignUpWithoutPassword,
   emailCanBeSkipped,
+  emailSkipConfirmEnabled,
   minimumSignInMethods,
   primaryMethodCount,
   resolveRegistrationMethods,
@@ -47,4 +48,11 @@ test('邮箱可跳过：只有站点不强制、不是未成年、也不靠邮�
   assert.equal(emailCanBeSkipped(undefined), false)
   assert.equal(emailCanBeSkipped({ emailRequired: false }, { isChild: true }), false)
   assert.equal(emailCanBeSkipped({ emailRequired: false }, { noPassword: true }), false)
+})
+
+test('邮箱跳过确认：默认要确认，站点显式关掉才不确认', () => {
+  assert.equal(emailSkipConfirmEnabled(undefined), true)
+  assert.equal(emailSkipConfirmEnabled({ emailRequired: false }), true)
+  assert.equal(emailSkipConfirmEnabled({ emailRequired: false, emailSkipConfirm: true }), true)
+  assert.equal(emailSkipConfirmEnabled({ emailRequired: false, emailSkipConfirm: false }), false)
 })

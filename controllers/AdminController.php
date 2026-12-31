@@ -1,7 +1,7 @@
 <?php
 namespace Nomen\Controllers;
 
-use Nomen\Src\{ActivityLog, Assets, AutoUpdate, Cache, Csrf, Database, Email, EmailPolicy, EmailSet, EmailTemplate, FamilyHelper, Features, Gate, Gender, Hooks, I18n, Password, Permissions, Plugins, RecoveryHelper, RedisClient, Response, SecurityScreen, Session, SiteHealth, TextDiff, Time, Unid, UpdateCheck, Upgrade, UserActivity, UserDeletion};
+use Nomen\Src\{ActivityLog, Assets, AutoUpdate, Cache, Csrf, Database, Email, EmailPolicy, EmailSet, EmailTemplate, FamilyHelper, Features, Gate, Gender, Hooks, I18n, Password, Permissions, Plugins, RecoveryHelper, RedisClient, Registration, Response, SecurityScreen, Session, SiteHealth, TextDiff, Time, Unid, UpdateCheck, Upgrade, UserActivity, UserDeletion};
 use PDO;
 
 /**
@@ -1502,6 +1502,15 @@ class AdminController
         $isAdminGroup = in_array(Permissions::ADMIN_GROUP, $assigned, true) || $target['role'] === 'admin';
         $newRole = $isAdminGroup ? 'user' : 'admin';
 
+        if ($newRole === 'admin'
+            && Registration::emailRequiredForPrivileged()
+            && !EmailSet::hasVerifiedOwn($userId)) {
+            Response::json([
+                'success' => false,
+                'message' => I18n::t('This account must bind and verify an email before it can be granted permission groups or the administrator role.'),
+            ], 422);
+        }
+
         if ($isAdminGroup) {
             if (!Permissions::removeGroup($userId, Permissions::ADMIN_GROUP, (int)$admin['id'])) {
                 Response::json(['success' => false, 'message' => I18n::t('Could not save these groups: the last super administrator must keep sudo access.')], 422);
@@ -1867,6 +1876,15 @@ class AdminController
             if (!Permissions::canGrantGroup($actorId, $group)) {
                 Response::json(['success' => false, 'message' => I18n::t('You do not have permission')], 403);
             }
+        }
+
+        if (Registration::emailRequiredForPrivileged()
+            && array_values(array_diff($groups, $oldGroups)) !== []
+            && !EmailSet::hasVerifiedOwn($userId)) {
+            Response::json([
+                'success' => false,
+                'message' => I18n::t('This account must bind and verify an email before it can be granted permission groups or the administrator role.'),
+            ], 422);
         }
 
         if (!Permissions::assignGroups($userId, $groups, $actorId)) {

@@ -69,12 +69,14 @@ class AdminSettingsController
             ],
             'login2faOptions'  => self::LOGIN_2FA_OPTIONS,
             'registration'     => [
-                'email_required'    => (bool)$registration['email_required'],
-                'min_methods'       => (int)$registration['min_methods'],
-                'min_options'       => range(1, Registration::MIN_METHODS_MAX),
-                'methods'           => $registrationMethods,
-                'trust_oauth_email' => (string)$registration['trust_oauth_email'],
-                'trust_options'     => Registration::TRUST_EMAIL,
+                'email_required'                => (bool)$registration['email_required'],
+                'email_optional_confirm'        => (bool)$registration['email_optional_confirm'],
+                'email_required_for_privileged' => (bool)$registration['email_required_for_privileged'],
+                'min_methods'                   => (int)$registration['min_methods'],
+                'min_options'                   => range(1, Registration::MIN_METHODS_MAX),
+                'methods'                       => $registrationMethods,
+                'trust_oauth_email'             => (string)$registration['trust_oauth_email'],
+                'trust_options'                 => Registration::TRUST_EMAIL,
             ],
             'backend'          => $backend,
             'cacheOptions'     => self::cacheOptions(),
@@ -111,6 +113,12 @@ class AdminSettingsController
         $regEmailRequired = array_key_exists('registration_email_required', $_POST)
             ? ((string)$_POST['registration_email_required'] === '1' ? '1' : '0')
             : ($oldReg['email_required'] ? '1' : '0');
+        $regEmailOptionalConfirm = array_key_exists('registration_email_optional_confirm', $_POST)
+            ? ((string)$_POST['registration_email_optional_confirm'] === '1' ? '1' : '0')
+            : (!empty($oldReg['email_optional_confirm']) ? '1' : '0');
+        $regEmailForPrivileged = array_key_exists('registration_email_required_for_privileged', $_POST)
+            ? ((string)$_POST['registration_email_required_for_privileged'] === '1' ? '1' : '0')
+            : (!empty($oldReg['email_required_for_privileged']) ? '1' : '0');
         $regMin = array_key_exists('registration_min_methods', $_POST)
             ? (string)(int)$_POST['registration_min_methods']
             : (string)$oldReg['min_methods'];
@@ -172,6 +180,8 @@ class AdminSettingsController
             'update.auto'        => $updateAuto,
             'update.notify_email' => $updateNotify,
             'registration.email_required' => $regEmailRequired,
+            'registration.email_optional_confirm' => $regEmailOptionalConfirm,
+            'registration.email_required_for_privileged' => $regEmailForPrivileged,
             'registration.min_methods' => $regMin,
             'registration.method_password' => $regMethods['password'],
             'registration.method_email' => $regMethods['email'],
@@ -216,6 +226,8 @@ class AdminSettingsController
                     'update_auto' => $oldAuto,
                     'update_notify_email' => $oldNotify,
                     'registration_email_required' => $oldReg['email_required'] ? '1' : '0',
+                    'registration_email_optional_confirm' => !empty($oldReg['email_optional_confirm']) ? '1' : '0',
+                    'registration_email_required_for_privileged' => !empty($oldReg['email_required_for_privileged']) ? '1' : '0',
                     'registration_min_methods' => (string)$oldReg['min_methods'],
                     'registration_method_password' => !empty($oldReg['methods']['password']) ? '1' : '0',
                     'registration_method_email' => !empty($oldReg['methods']['email']) ? '1' : '0',
@@ -229,6 +241,8 @@ class AdminSettingsController
                     'update_auto' => $updateAuto,
                     'update_notify_email' => $updateNotify,
                     'registration_email_required' => $regEmailRequired,
+                    'registration_email_optional_confirm' => $regEmailOptionalConfirm,
+                    'registration_email_required_for_privileged' => $regEmailForPrivileged,
                     'registration_min_methods' => $regMin,
                     'registration_method_password' => $regMethods['password'],
                     'registration_method_email' => $regMethods['email'],
@@ -237,7 +251,8 @@ class AdminSettingsController
                 ],
                 [
                     'login_2fa', 'cache_backend', 'api_nomen', 'update_auto', 'update_notify_email',
-                    'registration_email_required', 'registration_min_methods',
+                    'registration_email_required', 'registration_email_optional_confirm',
+                    'registration_email_required_for_privileged', 'registration_min_methods',
                     'registration_method_password', 'registration_method_email', 'registration_method_oauth',
                     'registration_trust_oauth_email',
                 ]

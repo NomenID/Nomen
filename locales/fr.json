@@ -2541,5 +2541,22 @@
     "This country or region is not supported": "Ce pays ou cette région n'est pas pris en charge",
     "Add a recovery email": "Ajouter une adresse e-mail de récupération",
     "You can add an email later in settings.": "Vous pourrez ajouter une adresse e-mail plus tard dans les paramètres.",
-    "No email bound yet — add one to receive notifications and recover your account.": "Aucune adresse e-mail associée pour l'instant — ajoutez-en une pour recevoir les notifications et récupérer votre compte."
+    "No email bound yet — add one to receive notifications and recover your account.": "Aucune adresse e-mail associée pour l'instant — ajoutez-en une pour recevoir les notifications et récupérer votre compte.",
+    "This account must bind and verify an email before it can be granted permission groups or the administrator role.": "Ce compte doit associer et vérifier une adresse e-mail avant d'obtenir des groupes de permissions ou le rôle d'administrateur.",
+    "Configure outgoing mail before turning on email code sign-in.": "Configurez l'envoi d'e-mails avant d'activer la connexion par code e-mail.",
+    "Email code sign-in needs a verified email on the account. Sign in with your password first and bind one in settings.": "La connexion par code e-mail nécessite une adresse e-mail vérifiée sur le compte. Connectez-vous d'abord avec votre mot de passe, puis associez-en une dans les paramètres.",
+    "Bind and verify an email before turning on email notifications.": "Associez et vérifiez une adresse e-mail avant d'activer les notifications par e-mail.",
+    "Ask for confirmation before skipping the email": "Demander une confirmation avant d'ignorer l'adresse e-mail",
+    "Privileged accounts": "Comptes privilégiés",
+    "Applies to existing accounts. Accounts in any permission group must verify their own email before group permissions apply.": "S'applique aussi aux comptes existants. Tout compte membre d'un groupe de permissions doit vérifier sa propre adresse e-mail avant que les permissions du groupe s'appliquent.",
+    "Require a verified email for administrators and privileged accounts": "Exiger un e-mail vérifié pour les administrateurs et les comptes privilégiés",
+    "Administrators and members of permission groups must bind and verify an email before using their permissions.": "Les administrateurs et les membres de groupes de permissions doivent associer et vérifier une adresse e-mail avant d'utiliser leurs permissions.",
+    "Only accounts with a verified email can use this method.": "Seuls les comptes avec une adresse e-mail vérifiée peuvent utiliser cette méthode.",
+    "Without an email:": "Sans adresse e-mail :",
+    "You can't use email code sign-in.": "Vous ne pourrez pas vous connecter par code e-mail.",
+    "You can't reset a forgotten password or use online account recovery.": "Vous ne pourrez pas réinitialiser un mot de passe oublié ni utiliser la récupération de compte en ligne.",
+    "You won't receive new-device alerts or email notifications; third-party apps may not get a verified email.": "Vous ne recevrez pas d'alertes de nouvel appareil ni de notifications par e-mail ; les applications tierces risquent de ne pas obtenir d'adresse e-mail vérifiée.",
+    "If you lose your password and passkey, the account can't be recovered.": "Si vous perdez votre mot de passe et votre clé d'accès, le compte ne pourra pas être récupéré.",
+    "I understand that without an email this account may be unrecoverable.": "Je comprends que sans adresse e-mail, ce compte risque d'être irrécupérable.",
+    "No email bound yet — you can't use email code sign-in or recover the account. Add one below to receive notifications.": "Aucune adresse e-mail associée — vous ne pouvez pas vous connecter par code e-mail ni récupérer le compte. Ajoutez-en une ci-dessous pour recevoir les notifications."
 }

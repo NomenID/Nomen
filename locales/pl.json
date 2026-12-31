@@ -2541,5 +2541,22 @@
     "This country or region is not supported": "Ten kraj lub region nie jest obsługiwany",
     "Add a recovery email": "Dodaj adres e-mail do odzyskiwania",
     "You can add an email later in settings.": "Możesz dodać adres e-mail później w ustawieniach.",
-    "No email bound yet — add one to receive notifications and recover your account.": "Brak podpiętego adresu e-mail — dodaj go, aby otrzymywać powiadomienia i odzyskiwać konto."
+    "No email bound yet — add one to receive notifications and recover your account.": "Brak podpiętego adresu e-mail — dodaj go, aby otrzymywać powiadomienia i odzyskiwać konto.",
+    "This account must bind and verify an email before it can be granted permission groups or the administrator role.": "To konto musi dodać i zweryfikować adres e-mail, zanim otrzyma grupy uprawnień lub rolę administratora.",
+    "Configure outgoing mail before turning on email code sign-in.": "Skonfiguruj wysyłkę e-maili, zanim włączysz logowanie kodem z e-maila.",
+    "Email code sign-in needs a verified email on the account. Sign in with your password first and bind one in settings.": "Logowanie kodem z e-maila wymaga zweryfikowanego adresu e-mail na koncie. Najpierw zaloguj się hasłem, a potem dodaj adres w ustawieniach.",
+    "Bind and verify an email before turning on email notifications.": "Dodaj i zweryfikuj adres e-mail, zanim włączysz powiadomienia e-mail.",
+    "Ask for confirmation before skipping the email": "Wymagaj potwierdzenia przed pominięciem adresu e-mail",
+    "Privileged accounts": "Konta uprzywilejowane",
+    "Applies to existing accounts. Accounts in any permission group must verify their own email before group permissions apply.": "Dotyczy też istniejących kont. Konto w dowolnej grupie uprawnień musi zweryfikować własny adres e-mail, zanim uprawnienia grupy zaczną działać.",
+    "Require a verified email for administrators and privileged accounts": "Wymagaj zweryfikowanego adresu e-mail dla administratorów i kont uprzywilejowanych",
+    "Administrators and members of permission groups must bind and verify an email before using their permissions.": "Administratorzy i członkowie grup uprawnień muszą dodać i zweryfikować adres e-mail, zanim zaczną korzystać ze swoich uprawnień.",
+    "Only accounts with a verified email can use this method.": "Tylko konta ze zweryfikowanym adresem e-mail mogą korzystać z tej metody.",
+    "Without an email:": "Bez adresu e-mail:",
+    "You can't use email code sign-in.": "Nie możesz zalogować się kodem z e-maila.",
+    "You can't reset a forgotten password or use online account recovery.": "Nie możesz zresetować zapomnianego hasła ani skorzystać z odzyskiwania konta online.",
+    "You won't receive new-device alerts or email notifications; third-party apps may not get a verified email.": "Nie będziesz otrzymywać alertów o nowych urządzeniach ani powiadomień e-mail; aplikacje zewnętrzne mogą nie otrzymać zweryfikowanego adresu e-mail.",
+    "If you lose your password and passkey, the account can't be recovered.": "Jeśli stracisz hasło i klucz dostępu, konta nie da się odzyskać.",
+    "I understand that without an email this account may be unrecoverable.": "Rozumiem, że bez adresu e-mail to konto może być niemożliwe do odzyskania.",
+    "No email bound yet — you can't use email code sign-in or recover the account. Add one below to receive notifications.": "Nie dodano jeszcze adresu e-mail — nie możesz zalogować się kodem z e-maila ani odzyskać konta. Dodaj go poniżej, aby otrzymywać powiadomienia."
 }

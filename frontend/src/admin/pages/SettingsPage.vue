@@ -39,6 +39,8 @@ const form = reactive({
   policies: [],
   additional_terms: [],
   registration_email_required: '1',
+  registration_email_optional_confirm: '1',
+  registration_email_required_for_privileged: '1',
   registration_min_methods: '1',
   registration_method_password: '1',
   registration_method_email: '1',
@@ -80,6 +82,8 @@ async function load() {
     form.additional_terms = (data.value.additionalTerms || []).map((term) => ({ label: term.label, url: term.url }))
     const reg = data.value.registration || {}
     form.registration_email_required = reg.email_required ? '1' : '0'
+    form.registration_email_optional_confirm = reg.email_optional_confirm !== false ? '1' : '0'
+    form.registration_email_required_for_privileged = reg.email_required_for_privileged !== false ? '1' : '0'
     form.registration_min_methods = String(reg.min_methods || 1)
     form.registration_method_password = reg.methods?.password?.allowed ? '1' : '0'
     form.registration_method_email = reg.methods?.email?.allowed ? '1' : '0'
@@ -126,6 +130,8 @@ async function save() {
       policies: JSON.stringify(form.policies.filter((policy) => policy.url.trim())),
       additional_terms: JSON.stringify(form.additional_terms.filter((term) => term.label.trim() && term.url.trim())),
       registration_email_required: form.registration_email_required,
+      registration_email_optional_confirm: form.registration_email_optional_confirm,
+      registration_email_required_for_privileged: form.registration_email_required_for_privileged,
       registration_min_methods: form.registration_min_methods,
       registration_method_password: form.registration_method_password,
       registration_method_email: form.registration_method_email,
@@ -438,6 +444,10 @@ onMounted(load)
             <input v-model="form.registration_email_required" type="checkbox" true-value="1" false-value="0">
             <span>{{ t('Require an email address at sign-up') }}</span>
           </label>
+          <label v-if="form.registration_email_required === '0'" class="a-check">
+            <input v-model="form.registration_email_optional_confirm" type="checkbox" true-value="1" false-value="0">
+            <span>{{ t('Ask for confirmation before skipping the email') }}</span>
+          </label>
 
           <div class="a-field">
             <span class="a-field__label">{{ t('Allowed sign-up methods') }}</span>
@@ -475,6 +485,14 @@ onMounted(load)
             </select>
             <span class="a-field__hint">{{ t('Automatic linking by email is off unless you trust the provider.') }}</span>
           </div>
+        </AdminCard>
+
+        <AdminCard :title="t('Privileged accounts')">
+          <p class="a-card__desc">{{ t('Applies to existing accounts. Accounts in any permission group must verify their own email before group permissions apply.') }}</p>
+          <label class="a-check">
+            <input v-model="form.registration_email_required_for_privileged" type="checkbox" true-value="1" false-value="0">
+            <span>{{ t('Require a verified email for administrators and privileged accounts') }}</span>
+          </label>
         </AdminCard>
 
         <AdminCard :title="t('Cache')">

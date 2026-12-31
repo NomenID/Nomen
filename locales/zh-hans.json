@@ -2534,5 +2534,22 @@
     "This country or region is not supported": "暂不支持该国家或地区",
     "Add a recovery email": "添加辅助邮箱",
     "You can add an email later in settings.": "之后可以在设置里添加。",
-    "No email bound yet — add one to receive notifications and recover your account.": "还没有绑定邮箱，添加一个后就能接收通知、找回账号。"
+    "No email bound yet — add one to receive notifications and recover your account.": "还没有绑定邮箱，添加一个后就能接收通知、找回账号。",
+    "This account must bind and verify an email before it can be granted permission groups or the administrator role.": "这个账号必须先绑定并验证邮箱，才能被授予权限组或管理员角色。",
+    "Configure outgoing mail before turning on email code sign-in.": "先配置发信，再开启邮箱验证码登录。",
+    "Email code sign-in needs a verified email on the account. Sign in with your password first and bind one in settings.": "邮箱验证码登录需要账号有已验证邮箱。先用密码登录，然后在设置里绑定邮箱。",
+    "Bind and verify an email before turning on email notifications.": "先绑定并验证邮箱，再开启邮件通知。",
+    "Ask for confirmation before skipping the email": "跳过邮箱前要求确认",
+    "Privileged accounts": "特权账号",
+    "Applies to existing accounts. Accounts in any permission group must verify their own email before group permissions apply.": "对已有账号同样生效。任何权限组里的账号都必须先验证自己的邮箱，组权限才会生效。",
+    "Require a verified email for administrators and privileged accounts": "要求管理员和特权账号绑定已验证邮箱",
+    "Administrators and members of permission groups must bind and verify an email before using their permissions.": "管理员和权限组成员必须先绑定并验证邮箱，才能使用其权限。",
+    "Only accounts with a verified email can use this method.": "只有绑定了已验证邮箱的账号才能使用这种方式。",
+    "Without an email:": "不填邮箱：",
+    "You can't use email code sign-in.": "无法使用邮箱验证码登录。",
+    "You can't reset a forgotten password or use online account recovery.": "无法重置忘记的密码，也无法使用在线账号恢复。",
+    "You won't receive new-device alerts or email notifications; third-party apps may not get a verified email.": "收不到新设备登录提醒或邮件通知；第三方应用也可能拿不到已验证邮箱。",
+    "If you lose your password and passkey, the account can't be recovered.": "如果丢了密码和通行密钥，账号将无法找回。",
+    "I understand that without an email this account may be unrecoverable.": "我明白：不填邮箱的话，这个账号可能无法找回。",
+    "No email bound yet — you can't use email code sign-in or recover the account. Add one below to receive notifications.": "还没有绑定邮箱——无法使用邮箱验证码登录，也无法找回账号。请在下方添加一个邮箱来接收通知。"
 }

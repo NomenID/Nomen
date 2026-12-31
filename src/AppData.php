@@ -67,6 +67,7 @@ final class AppData
             'avatarUrl' => \Nomen\Controllers\DashboardController::avatarUrlForUser($userId) ?? '',
             'nav' => Nav::items($userId),
             'isAdmin' => \Nomen\Controllers\AdminController::isAdminUser($userId),
+            'mustBindEmail' => Gate::mustBindEmail($userId),
             'unreadCount' => $unreadCount,
             'latestUnread' => $latest ? [
                 'id' => (int)$latest['id'],
@@ -214,9 +215,7 @@ final class AppData
                     'countryDisplay' => (string)($user['country'] ?: t('Not set')),
                     'createdAtDisplay' => Time::display((string)$user['created_at']),
                     'twoFactorPolicy' => (string)($user['two_factor_policy'] ?? 'new_device'),
-                    'contactVerified' => !empty($user['email_verified'])
-                        || EmailSet::hasVerified($userId)
-                        || (Features::guardians() && FamilyHelper::guardianConfirmed($userId)),
+                    'contactVerified' => EmailSet::contactVerified($userId),
                     'assistLabel' => t(RecoveryHelper::ASSIST_LABEL),
                     'error' => $flash['error'],
                     'success' => $flash['success'],

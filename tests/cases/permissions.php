@@ -28,6 +28,7 @@ $permFixture = static function (): PDO {
         unid TEXT NOT NULL,
         username TEXT NOT NULL,
         email TEXT,
+        email_verified INTEGER NOT NULL DEFAULT 1,
         status INTEGER NOT NULL DEFAULT 1,
         role TEXT NOT NULL DEFAULT "user"
     )');
@@ -87,6 +88,23 @@ test('组授权进门，撤权出门，都在同一请求内生效', static func
     Gate::flush();
 
     assertTrue(!Gate::userCan(1, 'users.manage'), '移出组后应立刻失去权限');
+});
+
+test('特权账号没验证自己的邮箱时组能力被挡住，验证后恢复', static function () use ($permFixture): void {
+    $pdo = $permFixture();
+
+    Permissions::setRule('support', 'users.manage', true);
+    Permissions::assignGroup(1, 'support');
+    Gate::flush();
+    assertTrue(Gate::userCan(1, 'users.manage'), '默认已验证：组能力应生效');
+
+    $pdo->exec('UPDATE users SET email_verified = 0 WHERE id = 1');
+    Gate::flush();
+    assertTrue(!Gate::userCan(1, 'users.manage'), '没验证邮箱的特权账号不应拿到组能力');
+
+    $pdo->exec('UPDATE users SET email_verified = 1 WHERE id = 1');
+    Gate::flush();
+    assertTrue(Gate::userCan(1, 'users.manage'), '验证邮箱后组能力应恢复');
 });
 
 test('deny 盖过其它任何组的 allow', static function () use ($permFixture): void {

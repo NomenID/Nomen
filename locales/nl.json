@@ -2541,5 +2541,22 @@
     "This country or region is not supported": "Dit land of deze regio wordt niet ondersteund",
     "Add a recovery email": "E-mailadres voor herstel toevoegen",
     "You can add an email later in settings.": "Je kunt later in de instellingen een e-mailadres toevoegen.",
-    "No email bound yet — add one to receive notifications and recover your account.": "Nog geen e-mailadres gekoppeld — voeg er een toe om meldingen te ontvangen en je account te herstellen."
+    "No email bound yet — add one to receive notifications and recover your account.": "Nog geen e-mailadres gekoppeld — voeg er een toe om meldingen te ontvangen en je account te herstellen.",
+    "This account must bind and verify an email before it can be granted permission groups or the administrator role.": "Dit account moet een e-mailadres koppelen en verifiëren voordat het permissiegroepen of de beheerdersrol kan krijgen.",
+    "Configure outgoing mail before turning on email code sign-in.": "Configureer uitgaande e-mail voordat je inloggen met e-mailcode inschakelt.",
+    "Email code sign-in needs a verified email on the account. Sign in with your password first and bind one in settings.": "Inloggen met e-mailcode vereist een geverifieerd e-mailadres op het account. Log eerst in met je wachtwoord en koppel er dan een in de instellingen.",
+    "Bind and verify an email before turning on email notifications.": "Koppel en verifieer een e-mailadres voordat je e-mailmeldingen inschakelt.",
+    "Ask for confirmation before skipping the email": "Vraag om bevestiging voordat de e-mail wordt overgeslagen",
+    "Privileged accounts": "Bevoorrechte accounts",
+    "Applies to existing accounts. Accounts in any permission group must verify their own email before group permissions apply.": "Geldt ook voor bestaande accounts. Accounts in een permissiegroep moeten hun eigen e-mailadres verifiëren voordat groepsrechten gelden.",
+    "Require a verified email for administrators and privileged accounts": "Vereis een geverifieerd e-mailadres voor beheerders en bevoorrechte accounts",
+    "Administrators and members of permission groups must bind and verify an email before using their permissions.": "Beheerders en leden van permissiegroepen moeten een e-mailadres koppelen en verifiëren voordat ze hun rechten kunnen gebruiken.",
+    "Only accounts with a verified email can use this method.": "Alleen accounts met een geverifieerd e-mailadres kunnen deze methode gebruiken.",
+    "Without an email:": "Zonder e-mailadres:",
+    "You can't use email code sign-in.": "Je kunt niet inloggen met een e-mailcode.",
+    "You can't reset a forgotten password or use online account recovery.": "Je kunt een vergeten wachtwoord niet opnieuw instellen en geen online accountherstel gebruiken.",
+    "You won't receive new-device alerts or email notifications; third-party apps may not get a verified email.": "Je ontvangt geen meldingen over nieuwe apparaten of e-mailmeldingen; externe apps krijgen mogelijk geen geverifieerd e-mailadres.",
+    "If you lose your password and passkey, the account can't be recovered.": "Als je je wachtwoord en passkey kwijtraakt, kan het account niet worden hersteld.",
+    "I understand that without an email this account may be unrecoverable.": "Ik begrijp dat dit account zonder e-mailadres mogelijk niet kan worden hersteld.",
+    "No email bound yet — you can't use email code sign-in or recover the account. Add one below to receive notifications.": "Nog geen e-mailadres gekoppeld — je kunt niet inloggen met een e-mailcode en het account niet herstellen. Voeg hieronder een e-mailadres toe om meldingen te ontvangen."
 }

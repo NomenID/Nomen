@@ -14,6 +14,8 @@ use Nomen\Src\Registration;
 test('注册策略默认值与 config/registration.php 一致', static function (): void {
     $defaults = Registration::defaults();
     assertSame(true, $defaults['email_required']);
+    assertSame(true, $defaults['email_optional_confirm']);
+    assertSame(true, $defaults['email_required_for_privileged']);
     assertSame(1, $defaults['min_methods']);
     assertSame(['password' => true, 'email' => true, 'oauth' => true], $defaults['methods']);
     assertSame('never', $defaults['trust_oauth_email']);

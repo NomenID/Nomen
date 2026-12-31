@@ -502,6 +502,13 @@ onBeforeUnmount(() => document.removeEventListener('click', onDocClick))
 
   <div v-if="is2027 && pageLoading" class="page-progress" role="progressbar" :aria-label="t('Loading…')"><span></span></div>
 
+  <div v-if="viewer.mustBindEmail" class="app-bind-email">
+    <div class="nomen-alert nomen-alert--warning">
+      {{ t('Administrators and members of permission groups must bind and verify an email before using their permissions.') }}
+      <a :href="url('/settings/security') + '#sec-emails'">{{ t('Email addresses') }}</a>
+    </div>
+  </div>
+
   <main class="main main--app" :class="{ 'is-page-loading': is2027 && showSkeleton }">
     <div v-if="is2027 && showSkeleton" class="page-skeleton" aria-hidden="true">
       <div class="page-skeleton__card">
@@ -626,3 +633,15 @@ onBeforeUnmount(() => document.removeEventListener('click', onDocClick))
     </div>
   </Teleport>
 </template>
+
+<style scoped>
+.app-bind-email {
+    width: 100%;
+    max-width: 900px;
+    margin: 24px auto 0;
+    padding: 0 24px;
+}
+.app-bind-email .nomen-alert {
+    margin-bottom: 0;
+}
+</style>

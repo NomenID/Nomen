@@ -8,6 +8,15 @@
  *     Require an email address to finish signing up. When false, an adult account
  *     may be created without an email address (and then has no mailbox recovery).
  *
+ * email_optional_confirm
+ *     When email_required is false, ask for an explicit confirmation before the
+ *     email is skipped, listing what the user loses. Turn off for a one-click skip.
+ *
+ * email_required_for_privileged
+ *     Administrators and members of any assigned group must own a verified email.
+ *     Without one, their group-derived abilities are denied until they verify one;
+ *     they can still sign in and add an email from their account settings.
+ *
  * min_methods
  *     How many primary sign-in methods a new account must set up at sign-up.
  *     Primary methods are password, email code and third-party accounts; the
@@ -26,6 +35,10 @@
 return [
     // Require an email address to finish signing up.
     'email_required'    => true,
+    // Confirm the consequences before an optional email is skipped.
+    'email_optional_confirm' => true,
+    // Require a verified email for administrators and privileged accounts.
+    'email_required_for_privileged' => true,
     // Minimum primary sign-in methods at sign-up (1-2).
     'min_methods'       => 1,
     'methods'           => [
