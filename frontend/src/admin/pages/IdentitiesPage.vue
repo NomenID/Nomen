@@ -238,7 +238,7 @@ onMounted(load)
                   <AdminBadge :tone="row.enabled ? 'success' : 'muted'">{{ row.enabled ? t('On') : t('Off') }}</AdminBadge>
                 </td>
                 <td class="a-td-actions">
-                  <button class="a-btn a-btn--ghost a-btn--sm" type="button" :disabled="secondFactorBusy === row.key" @click="toggleSecondFactor(row)">
+                  <button class="a-btn a-btn--ghost a-btn--sm" type="button" :disabled="data.second_factors_locked || secondFactorBusy === row.key" @click="toggleSecondFactor(row)">
                     {{ row.enabled ? t('Turn off') : t('Turn on') }}
                   </button>
                 </td>
@@ -248,6 +248,7 @@ onMounted(load)
         </div>
         <p class="a-text a-text--muted" style="margin-top:10px">
           {{ data.second_factors_any ? t('Third-party accounts appear only for users who have linked them. A method used as the first step is never offered again.') : t('No two-step verification method is on: accounts with none available will skip the second step.') }}
+          <template v-if="data.second_factors_locked"> · {{ t('Locked') }}</template>
         </p>
       </AdminCard>
 

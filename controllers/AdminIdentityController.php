@@ -2,7 +2,7 @@
 namespace Nomen\Controllers;
 
 use InvalidArgumentException;
-use Nomen\Src\{ActivityLog, Admin, Csrf, IconUpload, IdentityProviders, LoginMethods, Response, SecondFactors, Settings};
+use Nomen\Src\{ActivityLog, Admin, Csrf, IconUpload, IdentityProviders, LoginMethods, Response, SecondFactors, SecurityPolicy, Settings};
 
 class AdminIdentityController
 {
@@ -30,6 +30,7 @@ class AdminIdentityController
             'providers_enabled' => count(IdentityProviders::all(true)),
             'second_factors'    => self::secondFactorRows(),
             'second_factors_any' => SecondFactors::hasAnyEnabled(),
+            'second_factors_locked' => SecurityPolicy::locked(),
         ]);
     }
 
@@ -169,6 +170,10 @@ class AdminIdentityController
 
         if (!Csrf::validate($_POST['_csrf'] ?? null)) {
             Response::json(['success' => false, 'message' => '请求无效，请重试'], 422);
+        }
+
+        if (SecurityPolicy::locked()) {
+            Response::json(['success' => false, 'message' => '两步验证方式由 config/security.php 锁定，后台不能改'], 403);
         }
 
         $key = (string)($_POST['key'] ?? '');

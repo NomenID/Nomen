@@ -26,13 +26,24 @@ final class SecondFactors
     /** @return array<string, bool> 方式 => 是否开启；oauth 只列已启用的提供方 */
     public static function all(): array
     {
+        $policy = SecurityPolicy::effective();
+        $methods = $policy['methods'];
+
         $out = [];
         foreach (self::METHODS as $method) {
-            $out[$method] = Settings::get(self::settingKey($method), '1') === '1';
+            $out[$method] = (bool)($methods[$method] ?? true);
         }
         foreach (IdentityProviders::all(true) as $provider) {
             $slug = (string)$provider['slug'];
-            $out[self::OAUTH_PREFIX . $slug] = Settings::get(self::settingKey(self::OAUTH_PREFIX . $slug), '1') === '1';
+            $key = self::OAUTH_PREFIX . $slug;
+            $enabled = (bool)($methods[$key] ?? $methods['oauth'] ?? true);
+
+            // 后台的逐提供方开关只在策略没锁定时覆盖预设 / config。
+            if (!$policy['locked']) {
+                $enabled = Settings::get(self::settingKey($key), $enabled ? '1' : '0') === '1';
+            }
+
+            $out[$key] = $enabled;
         }
 
         return $out;
@@ -41,7 +52,7 @@ final class SecondFactors
     public static function on(string $key): bool
     {
         if (in_array($key, self::METHODS, true)) {
-            return Settings::get(self::settingKey($key), '1') === '1';
+            return self::all()[$key] ?? false;
         }
 
         if (!str_starts_with($key, self::OAUTH_PREFIX)) {
@@ -53,7 +64,7 @@ final class SecondFactors
 
         return $provider !== null
             && (int)$provider['enabled'] === 1
-            && Settings::get(self::settingKey($key), '1') === '1';
+            && (self::all()[$key] ?? false);
     }
 
     public static function exists(string $key): bool

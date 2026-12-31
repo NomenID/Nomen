@@ -1,7 +1,7 @@
 <?php
 namespace Nomen\Controllers;
 
-use Nomen\Src\{ActivityLog, Admin, AutoUpdate, Brand, Cache, Csrf, Email, Gate, Hooks, Registration, Response, Schedule, Settings};
+use Nomen\Src\{ActivityLog, Admin, AutoUpdate, Brand, Cache, Csrf, Email, Gate, Hooks, Registration, Response, Schedule, SecurityPolicy, Settings};
 use PDOException;
 
 class AdminSettingsController
@@ -40,10 +40,11 @@ class AdminSettingsController
     {
         $admin = Admin::requireAdmin();
 
-        $policy = (string)Settings::get('security.login_2fa', 'off');
+        $policy = SecurityPolicy::mode();
         if (!isset(self::LOGIN_2FA_OPTIONS[$policy])) {
             $policy = 'off';
         }
+        $securityPolicy = SecurityPolicy::effective();
 
         $backend = (string)Settings::get('cache.backend', 'auto');
         if (!isset(self::cacheOptions()[$backend])) {
@@ -62,6 +63,10 @@ class AdminSettingsController
         Response::json(Hooks::filter('admin.settings.data', [
             'success'          => true,
             'policy'           => $policy,
+            'securityPolicy'   => [
+                'preset' => (string)$securityPolicy['preset'],
+                'locked' => (bool)$securityPolicy['locked'],
+            ],
             'login2faOptions'  => self::LOGIN_2FA_OPTIONS,
             'registration'     => [
                 'email_required'    => (bool)$registration['email_required'],
@@ -135,7 +140,11 @@ class AdminSettingsController
             Response::json(['success' => false, 'message' => '最少登录方式数超过了当前可用的注册方式数量，请先把对应方式打开'], 422);
         }
 
-        $oldPolicy = (string)Settings::get('security.login_2fa', 'off');
+        $oldPolicy = SecurityPolicy::mode();
+        if (SecurityPolicy::locked()) {
+            // 站点用 config 把两步验证钉死时，后台表单只读，不能借保存其它设置绕过。
+            $policy = $oldPolicy;
+        }
         $oldBackend = (string)Settings::get('cache.backend', 'auto');
         $oldApi = (string)Settings::get('api.nomen_api', '1');
         $oldAuto = (string)Settings::get('update.auto', '1');

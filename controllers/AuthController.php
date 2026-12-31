@@ -1,7 +1,7 @@
 <?php
 namespace Nomen\Controllers;
 
-use Nomen\Src\{ActivityLog, Database, Session, Csrf, Response, RateLimiter, Email, EmailTemplate, Captcha, GeoIP, Gender, I18n, RecoveryHelper, VerifyCode, FamilyHelper, EmailPolicy, EmailSet, Settings, Skins, Hooks, Features, LoginMethods, Registration, Unid, Password, Oidc, SecondFactors, SecurityScreen};
+use Nomen\Src\{ActivityLog, Database, Session, Csrf, Response, RateLimiter, Email, EmailTemplate, Captcha, GeoIP, Gender, I18n, RecoveryHelper, VerifyCode, FamilyHelper, EmailPolicy, EmailSet, Settings, Skins, Hooks, Features, LoginMethods, Registration, Unid, Password, Oidc, SecondFactors, SecurityPolicy, SecurityScreen};
 use Nomen\Controllers\{DeviceController, DashboardController};
 use PDO;
 use Throwable;
@@ -768,10 +768,7 @@ class AuthController
         }
 
         // 站点级开关优先：默认关闭（开源版装完就能进后台），站长在后台按需开
-        $sitePolicy = (string)Settings::get('security.login_2fa', 'off');
-        if (!in_array($sitePolicy, ['off', 'new_device', 'every_login'], true)) {
-            $sitePolicy = 'off';
-        }
+        $sitePolicy = SecurityPolicy::mode();
         if ($sitePolicy === 'off') {
             return false;
         }

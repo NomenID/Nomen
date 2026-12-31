@@ -419,10 +419,13 @@ onMounted(load)
 
       <form @submit.prevent="save">
         <AdminCard :title="t('Two-step verification at sign-in')">
-          <p class="a-card__desc">{{ t('Ask users for a second step after the password. This is the site default; each user can override it.') }}</p>
+          <p class="a-card__desc">
+            {{ t('Ask users for a second step after the password. This is the site default; each user can override it.') }}
+            <AdminBadge v-if="data.securityPolicy && data.securityPolicy.locked" tone="muted">{{ t('Locked') }}</AdminBadge>
+          </p>
           <div class="a-radios">
             <label v-for="(label, value) in data.login2faOptions" :key="value" class="a-radio" :class="{ 'is-active': form.login_2fa === value }">
-              <input v-model="form.login_2fa" type="radio" :value="value">
+              <input v-model="form.login_2fa" type="radio" :value="value" :disabled="data.securityPolicy && data.securityPolicy.locked">
               <span>{{ label }}</span>
             </label>
           </div>

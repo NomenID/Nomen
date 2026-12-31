@@ -1,7 +1,7 @@
 <?php
 namespace Nomen\Controllers;
 
-use Nomen\Src\{ActivityLog, Database, Email, EmailTemplate, GeoIP, FamilyHelper, I18n};
+use Nomen\Src\{ActivityLog, Database, Email, EmailTemplate, GeoIP, FamilyHelper, I18n, SecurityPolicy};
 
 /**
  * 设备信任工具类
@@ -24,7 +24,7 @@ class DeviceController
             'SELECT 1 FROM user_devices 
              WHERE user_id = :u AND device_id = :d 
                AND trusted_at IS NOT NULL 
-               AND trusted_at >= ' . Database::dialectFor($db)->nowMinusDays(90) . '
+               AND trusted_at >= ' . Database::dialectFor($db)->nowMinusDays(SecurityPolicy::trustDeviceDays()) . '
              LIMIT 1'
         );
         $stmt->execute([':u' => $userId, ':d' => $deviceId]);
@@ -88,7 +88,7 @@ class DeviceController
     }
 
     /**
-     * 信任设备（顺延 90 天信任期）
+     * 信任设备（信任时长跟着 SecurityPolicy 走）
      *
      * $wasTrusted 由调用方传入（它在决定要不要二验时已经算过）：
      * 本来就受信任的设备只是顺延信任期，不该再记一条「信任新设备」

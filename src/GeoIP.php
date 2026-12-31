@@ -45,4 +45,10 @@ class GeoIP
 
         return is_string($location) ? $location : '';
     }
+
+    /** 插件有没有把解析器装上；装上了但数据文件缺失时 getLocation() 仍会返回空串。 */
+    public static function available(): bool
+    {
+        return self::$location !== null;
+    }
 }
