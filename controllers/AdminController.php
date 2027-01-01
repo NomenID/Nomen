@@ -2348,11 +2348,12 @@ class AdminController
 
         $locale = I18n::emailLocale($userId);
         $x = static fn(string $key): string => I18n::tIn($locale, $key);
-        $title = $x($approved ? 'Account enabled' : 'Appeal rejected');
+        $title = $approved ? $x('Account enabled') : $x('Appeal rejected');
+        $bodyText = $approved
+            ? $x('Your appeal has been approved. You can now sign in.')
+            : $x('Your appeal has been rejected. Sign in to view the reply.');
         $blocks = [
-            ['type' => 'paragraph', 'text' => $x($approved
-                ? 'Your appeal has been approved. You can now sign in.'
-                : 'Your appeal has been rejected. Sign in to view the reply.')],
+            ['type' => 'paragraph', 'text' => $bodyText],
         ];
         if ($reply !== '') {
             $blocks[] = ['type' => 'info', 'items' => [['label' => $x('Reply'), 'value' => $reply]]];
