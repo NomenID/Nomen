@@ -648,7 +648,7 @@
     "Device trust revoked, related Tokens invalidated": "Kepercayaan perangkat dicabut, Token terkait tidak berlaku",
     "Devices active in the last 30 days — view only; revoke under All devices below": "Perangkat login aktif dalam 30 hari terakhir; dapat dilihat tetapi tidak dapat dicabut (pencabutan dilakukan di semua perangkat di bawah)",
     "Directive": "Direktif",
-    "Disable": "Konfirmasi penonaktifan",
+    "Disable": "Nonaktifkan",
     "Disable TOTP": "Nonaktifkan TOTP",
     "Disable account": "Nonaktifkan akun",
     "Disable app": "Nonaktifkan aplikasi",

@@ -648,7 +648,7 @@
     "Device trust revoked, related Tokens invalidated": "Tin cậy thiết bị đã bị thu hồi, Token liên quan đã mất hiệu lực",
     "Devices active in the last 30 days — view only; revoke under All devices below": "Thiết bị đăng nhập hoạt động trong 30 ngày gần đây, có thể xem nhưng không thể thu hồi (thu hồi trong mục tất cả thiết bị bên dưới)",
     "Directive": "Chỉ thị",
-    "Disable": "Xác nhận vô hiệu hóa",
+    "Disable": "Tắt",
     "Disable TOTP": "Tắt TOTP",
     "Disable account": "Tắt tài khoản",
     "Disable app": "Tắt ứng dụng",

@@ -648,7 +648,7 @@
     "Device trust revoked, related Tokens invalidated": "เพิกถอนความไว้วางใจอุปกรณ์แล้ว Token ที่เกี่ยวข้องถูกเพิกถอน",
     "Devices active in the last 30 days — view only; revoke under All devices below": "อุปกรณ์ที่เข้าสู่ระบบในช่วง 30 วันล่าสุด ดูได้แต่เพิกถอนไม่ได้ (เพิกถอนในรายการอุปกรณ์ทั้งหมดด้านล่าง)",
     "Directive": "คำสั่ง",
-    "Disable": "ยืนยันการปิดใช้งาน",
+    "Disable": "ปิดใช้งาน",
     "Disable TOTP": "ปิดใช้งาน TOTP",
     "Disable account": "ปิดใช้งานบัญชี",
     "Disable app": "ปิดใช้งานแอป",

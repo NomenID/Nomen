@@ -648,7 +648,7 @@
     "Device trust revoked, related Tokens invalidated": "Kepercayaan peranti ditarik balik, Token berkaitan tidak lagi sah",
     "Devices active in the last 30 days — view only; revoke under All devices below": "Peranti log masuk aktif dalam 30 hari terakhir; boleh dilihat tetapi tidak boleh ditarik balik (penarikan dilakukan dalam semua peranti di bawah)",
     "Directive": "Arahan",
-    "Disable": "Sahkan penyahaktifan",
+    "Disable": "Nyahaktifkan",
     "Disable TOTP": "Nyahaktifkan TOTP",
     "Disable account": "Nyahaktifkan akaun",
     "Disable app": "Nyahaktifkan aplikasi",

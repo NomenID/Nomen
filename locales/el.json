@@ -648,7 +648,7 @@
     "Device trust revoked, related Tokens invalidated": "Η εμπιστοσύνη της συσκευής ανακλήθηκε· τα σχετικά Token ακυρώθηκαν",
     "Devices active in the last 30 days — view only; revoke under All devices below": "Συσκευές σύνδεσης ενεργές τις τελευταίες 30 ημέρες· μπορείτε να τις δείτε αλλά όχι να τις ανακαλέσετε (η ανάκληση γίνεται στις όλες τις συσκευές παρακάτω)",
     "Directive": "Οδηγία",
-    "Disable": "Επιβεβαίωση απενεργοποίησης",
+    "Disable": "Απενεργοποίηση",
     "Disable TOTP": "Απενεργοποίηση TOTP",
     "Disable account": "Απενεργοποίηση λογαριασμού",
     "Disable app": "Απενεργοποίηση εφαρμογής",

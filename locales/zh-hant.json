@@ -647,7 +647,7 @@
     "Device trust revoked, related Tokens invalidated": "裝置信任已撤銷，相關 Token 已失效",
     "Devices active in the last 30 days — view only; revoke under All devices below": "近30天活躍的登入裝置，可檢視但無法撤銷（撤銷在下方所有裝置中操作）",
     "Directive": "指令",
-    "Disable": "確認停用",
+    "Disable": "禁用",
     "Disable TOTP": "停用 TOTP",
     "Disable account": "禁用賬號",
     "Disable app": "禁用應用",

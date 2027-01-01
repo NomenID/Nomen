@@ -648,7 +648,7 @@
     "Device trust revoked, related Tokens invalidated": "ডিভাইসের বিশ্বাস প্রত্যাহার হয়েছে, সংশ্লিষ্ট Token অকার্যকর হয়েছে",
     "Devices active in the last 30 days — view only; revoke under All devices below": "গত ৩০ দিনে সক্রিয় লগইন ডিভাইস, দেখা যায় কিন্তু প্রত্যাহার করা যায় না (প্রত্যাহার নিচের সব ডিভাইস থেকে করুন)",
     "Directive": "নির্দেশ",
-    "Disable": "নিষ্ক্রিয় করা নিশ্চিত করুন",
+    "Disable": "নিষ্ক্রিয় করুন",
     "Disable TOTP": "TOTP নিষ্ক্রিয় করুন",
     "Disable account": "অ্যাকাউন্ট নিষ্ক্রিয় করুন",
     "Disable app": "অ্যাপ নিষ্ক্রিয় করুন",
