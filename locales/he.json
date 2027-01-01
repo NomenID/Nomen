@@ -2558,5 +2558,21 @@
     "You won't receive new-device alerts or email notifications; third-party apps may not get a verified email.": "לא תקבלו התראות על מכשירים חדשים או התראות אימייל; ייתכן שאפליקציות צד שלישי לא יקבלו אימייל מאומת.",
     "If you lose your password and passkey, the account can't be recovered.": "אם תאבדו את הסיסמה ומפתח הגישה, לא ניתן יהיה לשחזר את החשבון.",
     "I understand that without an email this account may be unrecoverable.": "ידוע לי שבלי אימייל החשבון הזה עלול להיות בלתי ניתן לשחזור.",
-    "No email bound yet — you can't use email code sign-in or recover the account. Add one below to receive notifications.": "עדיין לא משויך אימייל — לא תוכלו להתחבר בקוד אימייל או לשחזר את החשבון. הוסיפו אימייל למטה כדי לקבל התראות."
+    "No email bound yet — you can't use email code sign-in or recover the account. Add one below to receive notifications.": "עדיין לא משויך אימייל — לא תוכלו להתחבר בקוד אימייל או לשחזר את החשבון. הוסיפו אימייל למטה כדי לקבל התראות.",
+    "Reason": "סיבה",
+    "Appeal": "ערעור",
+    "Approved": "אושר",
+    "Rejected": "נדחה",
+    "Reply": "תשובה",
+    "A reason is required": "נדרשת סיבה",
+    "Account appeals": "ערעורי חשבון",
+    "Review appeals from disabled accounts. Approving an appeal restores the account.": "בדקו ערעורים מחשבונות מושבתים. אישור ערעור מחזיר את החשבון.",
+    "Approve account appeal": "אישור ערעור חשבון",
+    "Reject account appeal": "דחיית ערעור חשבון",
+    "Submit account appeal": "שליחת ערעור חשבון",
+    "Appeal rejected": "הערעור נדחה",
+    "Show the reason to the user": "הצגת הסיבה למשתמש",
+    "Allow appeals": "אפשר ערעורים",
+    "Your appeal has been approved. You can now sign in.": "הערעור שלך אושר. אפשר כעת להתחבר.",
+    "Your appeal has been rejected. Sign in to view the reply.": "הערעור שלך נדחה. התחברו כדי לראות את התשובה."
 }

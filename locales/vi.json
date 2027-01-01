@@ -2558,5 +2558,21 @@
     "You won't receive new-device alerts or email notifications; third-party apps may not get a verified email.": "Bạn sẽ không nhận được cảnh báo thiết bị mới hoặc thông báo email; ứng dụng bên thứ ba có thể không nhận được email đã xác minh.",
     "If you lose your password and passkey, the account can't be recovered.": "Nếu mất mật khẩu và khóa truy cập, tài khoản không thể khôi phục.",
     "I understand that without an email this account may be unrecoverable.": "Tôi hiểu rằng nếu không có email, tài khoản này có thể không thể khôi phục.",
-    "No email bound yet — you can't use email code sign-in or recover the account. Add one below to receive notifications.": "Chưa liên kết email nào — bạn không thể đăng nhập bằng mã email hoặc khôi phục tài khoản. Thêm một email bên dưới để nhận thông báo."
+    "No email bound yet — you can't use email code sign-in or recover the account. Add one below to receive notifications.": "Chưa liên kết email nào — bạn không thể đăng nhập bằng mã email hoặc khôi phục tài khoản. Thêm một email bên dưới để nhận thông báo.",
+    "Reason": "Lý do",
+    "Appeal": "Khiếu nại",
+    "Approved": "Đã duyệt",
+    "Rejected": "Đã từ chối",
+    "Reply": "Trả lời",
+    "A reason is required": "Cần nhập lý do",
+    "Account appeals": "Khiếu nại tài khoản",
+    "Review appeals from disabled accounts. Approving an appeal restores the account.": "Xem xét khiếu nại từ các tài khoản đã bị vô hiệu hóa. Phê duyệt khiếu nại sẽ khôi phục tài khoản.",
+    "Approve account appeal": "Phê duyệt khiếu nại tài khoản",
+    "Reject account appeal": "Từ chối khiếu nại tài khoản",
+    "Submit account appeal": "Gửi khiếu nại tài khoản",
+    "Appeal rejected": "Khiếu nại đã bị từ chối",
+    "Show the reason to the user": "Hiển thị lý do cho người dùng",
+    "Allow appeals": "Cho phép khiếu nại",
+    "Your appeal has been approved. You can now sign in.": "Khiếu nại của bạn đã được chấp thuận. Bây giờ bạn có thể đăng nhập.",
+    "Your appeal has been rejected. Sign in to view the reply.": "Khiếu nại của bạn đã bị từ chối. Đăng nhập để xem phản hồi."
 }

@@ -232,7 +232,7 @@
 - 时机：管理员启用/禁用账户之后
 - 触发点：
   - `src/Sudo/Commands.php`（run）
-  - `controllers/AdminController.php`（run）
+  - `controllers/AdminController.php`（run，2 处）
 
 ### admin.users.data
 

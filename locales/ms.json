@@ -2558,5 +2558,21 @@
     "You won't receive new-device alerts or email notifications; third-party apps may not get a verified email.": "Anda tidak akan menerima amaran peranti baharu atau pemberitahuan e-mel; aplikasi pihak ketiga mungkin tidak mendapat e-mel disahkan.",
     "If you lose your password and passkey, the account can't be recovered.": "Jika anda kehilangan kata laluan dan kunci akses, akaun tidak boleh dipulihkan.",
     "I understand that without an email this account may be unrecoverable.": "Saya faham bahawa tanpa e-mel akaun ini mungkin tidak dapat dipulihkan.",
-    "No email bound yet — you can't use email code sign-in or recover the account. Add one below to receive notifications.": "Belum ada e-mel dipautkan — anda tidak boleh log masuk dengan kod e-mel atau memulihkan akaun. Tambah e-mel di bawah untuk menerima pemberitahuan."
+    "No email bound yet — you can't use email code sign-in or recover the account. Add one below to receive notifications.": "Belum ada e-mel dipautkan — anda tidak boleh log masuk dengan kod e-mel atau memulihkan akaun. Tambah e-mel di bawah untuk menerima pemberitahuan.",
+    "Reason": "Sebab",
+    "Appeal": "Rayuan",
+    "Approved": "Diluluskan",
+    "Rejected": "Ditolak",
+    "Reply": "Balasan",
+    "A reason is required": "Sebab diperlukan",
+    "Account appeals": "Rayuan akaun",
+    "Review appeals from disabled accounts. Approving an appeal restores the account.": "Semak rayuan daripada akaun tidak aktif. Meluluskan rayuan memulihkan akaun.",
+    "Approve account appeal": "Luluskan rayuan akaun",
+    "Reject account appeal": "Tolak rayuan akaun",
+    "Submit account appeal": "Hantar rayuan akaun",
+    "Appeal rejected": "Rayuan ditolak",
+    "Show the reason to the user": "Tunjukkan sebab kepada pengguna",
+    "Allow appeals": "Benarkan rayuan",
+    "Your appeal has been approved. You can now sign in.": "Rayuan anda telah diluluskan. Anda kini boleh log masuk.",
+    "Your appeal has been rejected. Sign in to view the reply.": "Rayuan anda telah ditolak. Log masuk untuk melihat balasannya."
 }

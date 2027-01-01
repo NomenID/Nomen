@@ -9,6 +9,27 @@
 /*!40014 SET @OLD_FOREIGN_KEY_CHECKS=@@FOREIGN_KEY_CHECKS, FOREIGN_KEY_CHECKS=0 */;
 /*!40101 SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO' */;
 /*!40111 SET @OLD_SQL_NOTES=@@SQL_NOTES, SQL_NOTES=0 */;
+DROP TABLE IF EXISTS `account_appeals`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `account_appeals` (
+  `id` int unsigned NOT NULL AUTO_INCREMENT,
+  `unid` char(26) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  `user_id` int unsigned NOT NULL,
+  `message` text COLLATE utf8mb4_unicode_ci NOT NULL,
+  `status` enum('pending','approved','rejected') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'pending',
+  `admin_reply` text COLLATE utf8mb4_unicode_ci,
+  `reviewed_by` int unsigned DEFAULT NULL,
+  `reviewed_at` datetime DEFAULT NULL,
+  `ip_address` varchar(45) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `user_agent` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_unid` (`unid`),
+  KEY `idx_user` (`user_id`),
+  KEY `idx_status_created` (`status`,`created_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `account_recovery_requests`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -466,6 +487,10 @@ CREATE TABLE `users` (
   `pending_email_token` varchar(64) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `pending_email_token_expires_at` datetime DEFAULT NULL,
   `status` tinyint(1) NOT NULL DEFAULT '1' COMMENT '1=active, 0=disabled, -1=banned',
+  `disabled_reason` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `disabled_note` text COLLATE utf8mb4_unicode_ci,
+  `disabled_at` datetime DEFAULT NULL,
+  `disabled_by` int unsigned DEFAULT NULL,
   `role` enum('user','admin') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'user',
   `created_by` int unsigned DEFAULT NULL COMMENT '后台建号的管理员 id；自注册为空',
   `two_factor_policy` enum('every_login','new_device') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'new_device' COMMENT '两步验证强度: every_login=每次登录都验证; new_device=仅新设备首次验证',

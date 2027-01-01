@@ -2558,5 +2558,21 @@
     "You won't receive new-device alerts or email notifications; third-party apps may not get a verified email.": "Anda tidak akan menerima peringatan perangkat baru atau notifikasi email; aplikasi pihak ketiga mungkin tidak mendapat email terverifikasi.",
     "If you lose your password and passkey, the account can't be recovered.": "Jika kehilangan kata sandi dan passkey, akun tidak dapat dipulihkan.",
     "I understand that without an email this account may be unrecoverable.": "Saya memahami bahwa tanpa email akun ini mungkin tidak dapat dipulihkan.",
-    "No email bound yet — you can't use email code sign-in or recover the account. Add one below to receive notifications.": "Belum ada email yang ditautkan — Anda tidak dapat login dengan kode email atau memulihkan akun. Tambahkan email di bawah untuk menerima notifikasi."
+    "No email bound yet — you can't use email code sign-in or recover the account. Add one below to receive notifications.": "Belum ada email yang ditautkan — Anda tidak dapat login dengan kode email atau memulihkan akun. Tambahkan email di bawah untuk menerima notifikasi.",
+    "Reason": "Alasan",
+    "Appeal": "Banding",
+    "Approved": "Disetujui",
+    "Rejected": "Ditolak",
+    "Reply": "Balasan",
+    "A reason is required": "Alasan wajib diisi",
+    "Account appeals": "Banding akun",
+    "Review appeals from disabled accounts. Approving an appeal restores the account.": "Tinjau banding dari akun nonaktif. Menyetujui banding akan memulihkan akun.",
+    "Approve account appeal": "Setujui banding akun",
+    "Reject account appeal": "Tolak banding akun",
+    "Submit account appeal": "Kirim banding akun",
+    "Appeal rejected": "Banding ditolak",
+    "Show the reason to the user": "Tampilkan alasan kepada pengguna",
+    "Allow appeals": "Izinkan banding",
+    "Your appeal has been approved. You can now sign in.": "Banding Anda telah disetujui. Anda sekarang bisa masuk.",
+    "Your appeal has been rejected. Sign in to view the reply.": "Banding Anda ditolak. Masuk untuk melihat balasannya."
 }

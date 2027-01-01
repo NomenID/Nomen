@@ -2558,5 +2558,21 @@
     "You won't receive new-device alerts or email notifications; third-party apps may not get a verified email.": "新しい端末の通知やメール通知を受け取れません。サードパーティのアプリには確認済みメールアドレスが渡らない場合があります。",
     "If you lose your password and passkey, the account can't be recovered.": "パスワードとパスキーを失うと、アカウントを復旧できません。",
     "I understand that without an email this account may be unrecoverable.": "メールアドレスがないと、このアカウントが復旧できなくなる可能性があることを理解しました。",
-    "No email bound yet — you can't use email code sign-in or recover the account. Add one below to receive notifications.": "メールアドレスがまだ登録されていません。メールコードでログインしたり、アカウントを復旧したりできません。通知を受け取るには、下でメールアドレスを追加してください。"
+    "No email bound yet — you can't use email code sign-in or recover the account. Add one below to receive notifications.": "メールアドレスがまだ登録されていません。メールコードでログインしたり、アカウントを復旧したりできません。通知を受け取るには、下でメールアドレスを追加してください。",
+    "Reason": "理由",
+    "Appeal": "異議申し立て",
+    "Approved": "承認済み",
+    "Rejected": "却下済み",
+    "Reply": "返信",
+    "A reason is required": "理由を入力してください",
+    "Account appeals": "アカウントの異議申し立て",
+    "Review appeals from disabled accounts. Approving an appeal restores the account.": "停止されたアカウントからの異議申し立てを確認します。承認するとアカウントが復元されます。",
+    "Approve account appeal": "アカウントの異議申し立てを承認",
+    "Reject account appeal": "アカウントの異議申し立てを却下",
+    "Submit account appeal": "アカウントの異議申し立てを送信",
+    "Appeal rejected": "異議申し立ては却下されました",
+    "Show the reason to the user": "理由をユーザーに表示",
+    "Allow appeals": "異議申し立てを許可",
+    "Your appeal has been approved. You can now sign in.": "あなたの異議申し立ては承認されました。これでログインできます。",
+    "Your appeal has been rejected. Sign in to view the reply.": "あなたの異議申し立ては却下されました。返信を確認するにはログインしてください。"
 }

@@ -17,6 +17,7 @@ import AdminBadge from '../components/AdminBadge.vue'
 import AdminEmpty from '../components/AdminEmpty.vue'
 import AdminAlert from '../components/AdminAlert.vue'
 import AdminPagination from '../components/AdminPagination.vue'
+import DisableAccountDialog from '../components/DisableAccountDialog.vue'
 import { clampPage, parsePage } from '../pagination.js'
 
 const { t } = useT()
@@ -29,6 +30,7 @@ const busyId = ref(0)
 const activePage = ref(1)
 let loadSeq = 0
 const filters = reactive({ q: '', filter: '', sort: 'created' })
+const disableDialog = reactive({ open: false, user: null, busy: false })
 // 插件追加的筛选项 / 排序项；核心选项还是写在这里，插件只补缺
 const extraFilters = ref([])
 const extraSorts = ref([])
@@ -181,14 +183,20 @@ function visibleColumnLabel() {
   return data.value?.canViewPrivate ? t('Username, display name or email') : t('Username or display name')
 }
 
-async function toggleStatus(user) {
-  const disabling = Number(user.status) === 1
+function toggleStatus(user) {
+  if (Number(user.status) === 1) {
+    disableDialog.user = user
+    disableDialog.open = true
+    return
+  }
+  enableAccount(user)
+}
+
+async function enableAccount(user) {
   const ok = await window.Nomen.confirm(
-    disabling ? t('Disable account') : t('Enable account'),
-    disabling
-      ? t('After disabling, {:name} cannot sign in. Continue?', { name: user.username })
-      : t('Allow {:name} to sign in again?', { name: user.username }),
-    { confirmText: disabling ? t('Disable') : t('Enable'), cancelText: t('Cancel') },
+    t('Enable account'),
+    t('Allow {:name} to sign in again?', { name: user.username }),
+    { confirmText: t('Enable'), cancelText: t('Cancel') },
   )
   if (!ok) return
   busyId.value = user.unid
@@ -202,6 +210,30 @@ async function toggleStatus(user) {
     }
   } finally {
     busyId.value = 0
+  }
+}
+
+async function confirmDisable({ reason, note }) {
+  const user = disableDialog.user
+  if (!user) return
+  disableDialog.busy = true
+  try {
+    const result = await apiPost('/admin/users/toggle-status', {
+      user_unid: user.unid,
+      reason,
+      note,
+    })
+    if (result.success) {
+      user.status = result.status
+      disableDialog.open = false
+      window.Nomen.toast(result.message, 'success')
+    } else {
+      window.Nomen.toast(result.message || t('Operation failed'), 'error')
+    }
+  } catch (err) {
+    window.Nomen.toast(t('Operation failed'), 'error')
+  } finally {
+    disableDialog.busy = false
   }
 }
 
@@ -354,6 +386,14 @@ onMounted(() => {
       :pages="data.pagination.pages"
       :total="data.pagination.total"
       @change="(page) => load(page, 'push')"
+    />
+
+    <DisableAccountDialog
+      :open="disableDialog.open"
+      :username="disableDialog.user?.username || ''"
+      :busy="disableDialog.busy"
+      @confirm="confirmDisable"
+      @cancel="disableDialog.open = false"
     />
   </AdminPage>
 </template>

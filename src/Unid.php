@@ -21,7 +21,7 @@ class Unid
     private const ALPHABET = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
 
     /** 需要对外编号的表；回填也只碰这几张 */
-    public const TABLES = ['users', 'activity_logs', 'account_recovery_requests', 'family_groups'];
+    public const TABLES = ['users', 'activity_logs', 'account_appeals', 'account_recovery_requests', 'family_groups'];
 
     public static function generate(): string
     {

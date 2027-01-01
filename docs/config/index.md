@@ -4,6 +4,7 @@
 
 | 文件 | 配置项 |
 |---|---|
+| [account.php](account.md) | 2 |
 | [activity.php](activity.md) | 3 |
 | [app.php](app.md) | 65 |
 | [assets.php](assets.md) | 4 |

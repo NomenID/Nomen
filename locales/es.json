@@ -2558,5 +2558,21 @@
     "You won't receive new-device alerts or email notifications; third-party apps may not get a verified email.": "No recibirás avisos de nuevos dispositivos ni notificaciones por correo; las aplicaciones de terceros pueden no recibir un correo verificado.",
     "If you lose your password and passkey, the account can't be recovered.": "Si pierdes la contraseña y la llave de acceso, la cuenta no se podrá recuperar.",
     "I understand that without an email this account may be unrecoverable.": "Entiendo que, sin correo, esta cuenta puede quedar irrecuperable.",
-    "No email bound yet — you can't use email code sign-in or recover the account. Add one below to receive notifications.": "Aún no hay ningún correo vinculado: no puedes iniciar sesión con código por correo ni recuperar la cuenta. Añade uno abajo para recibir notificaciones."
+    "No email bound yet — you can't use email code sign-in or recover the account. Add one below to receive notifications.": "Aún no hay ningún correo vinculado: no puedes iniciar sesión con código por correo ni recuperar la cuenta. Añade uno abajo para recibir notificaciones.",
+    "Reason": "Motivo",
+    "Appeal": "Apelación",
+    "Approved": "Aprobada",
+    "Rejected": "Rechazada",
+    "Reply": "Respuesta",
+    "A reason is required": "Se requiere un motivo",
+    "Account appeals": "Apelaciones de cuentas",
+    "Review appeals from disabled accounts. Approving an appeal restores the account.": "Revisa las apelaciones de cuentas desactivadas. Aprobar una apelación restaura la cuenta.",
+    "Approve account appeal": "Aprobar apelación de cuenta",
+    "Reject account appeal": "Rechazar apelación de cuenta",
+    "Submit account appeal": "Enviar apelación de cuenta",
+    "Appeal rejected": "Apelación rechazada",
+    "Show the reason to the user": "Mostrar el motivo al usuario",
+    "Allow appeals": "Permitir apelaciones",
+    "Your appeal has been approved. You can now sign in.": "Tu apelación ha sido aprobada. Ya puedes iniciar sesión.",
+    "Your appeal has been rejected. Sign in to view the reply.": "Tu apelación ha sido rechazada. Inicia sesión para ver la respuesta."
 }

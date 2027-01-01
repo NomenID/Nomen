@@ -23,6 +23,7 @@ import IdentityFormPage from './pages/IdentityFormPage.vue'
 import MountsPage from './pages/MountsPage.vue'
 import RecoveryPage from './pages/RecoveryPage.vue'
 import RecoveryDetailPage from './pages/RecoveryDetailPage.vue'
+import AppealsPage from './pages/AppealsPage.vue'
 import LogsPage from './pages/LogsPage.vue'
 import LogDetailPage from './pages/LogDetailPage.vue'
 import SettingsPage from './pages/SettingsPage.vue'
@@ -48,6 +49,7 @@ export const routes = [
   { path: '/admin/mounts', name: 'admin-mounts', component: MountsPage, meta: { title: 'Endpoints' } },
   { path: '/admin/recovery', name: 'admin-recovery', component: RecoveryPage, meta: { title: 'Recovery requests' } },
   { path: '/admin/recovery/:id([0-9A-HJKMNP-TV-Z]{26})', name: 'admin-recovery-detail', component: RecoveryDetailPage, meta: { title: 'Request details' } },
+  { path: '/admin/appeals', name: 'admin-appeals', component: AppealsPage, meta: { title: 'Account appeals' } },
   { path: '/admin/logs', name: 'admin-logs', component: LogsPage, meta: { title: 'Activity log' } },
   { path: '/admin/logs/:id([0-9A-HJKMNP-TV-Z]{26})', name: 'admin-log-detail', component: LogDetailPage, meta: { title: 'Log details' } },
   { path: '/admin/site-health', name: 'admin-site-health', component: SiteHealthPage, meta: { title: 'Site Health' } },

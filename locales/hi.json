@@ -2558,5 +2558,21 @@
     "You won't receive new-device alerts or email notifications; third-party apps may not get a verified email.": "आपको नए डिवाइस की चेतावनियाँ या ईमेल सूचनाएँ नहीं मिलेंगी; तीसरे पक्ष के ऐप्स को सत्यापित ईमेल नहीं मिल सकता है।",
     "If you lose your password and passkey, the account can't be recovered.": "पासवर्ड और पासकी खोने पर खाता वापस नहीं पाया जा सकेगा।",
     "I understand that without an email this account may be unrecoverable.": "मुझे समझ आता है कि ईमेल के बिना यह खाता वापस नहीं पाया जा सकता।",
-    "No email bound yet — you can't use email code sign-in or recover the account. Add one below to receive notifications.": "अभी कोई ईमेल नहीं जुड़ा है — आप ईमेल कोड साइन-इन या खाता रिकवरी नहीं कर सकते। सूचनाएँ पाने के लिए नीचे एक ईमेल जोड़ें।"
+    "No email bound yet — you can't use email code sign-in or recover the account. Add one below to receive notifications.": "अभी कोई ईमेल नहीं जुड़ा है — आप ईमेल कोड साइन-इन या खाता रिकवरी नहीं कर सकते। सूचनाएँ पाने के लिए नीचे एक ईमेल जोड़ें।",
+    "Reason": "कारण",
+    "Appeal": "अपील",
+    "Approved": "स्वीकृत",
+    "Rejected": "अस्वीकृत",
+    "Reply": "उत्तर",
+    "A reason is required": "कारण आवश्यक है",
+    "Account appeals": "खाता अपीलें",
+    "Review appeals from disabled accounts. Approving an appeal restores the account.": "निष्क्रिय खातों की अपीलों की समीक्षा करें। अपील स्वीकार करने पर खाता बहाल हो जाता है।",
+    "Approve account appeal": "खाता अपील स्वीकृत करें",
+    "Reject account appeal": "खाता अपील अस्वीकार करें",
+    "Submit account appeal": "खाता अपील जमा करें",
+    "Appeal rejected": "अपील अस्वीकृत",
+    "Show the reason to the user": "उपयोगकर्ता को कारण दिखाएँ",
+    "Allow appeals": "अपीलों की अनुमति दें",
+    "Your appeal has been approved. You can now sign in.": "आपकी अपील स्वीकृत हो गई है। अब आप साइन इन कर सकते हैं।",
+    "Your appeal has been rejected. Sign in to view the reply.": "आपकी अपील अस्वीकृत कर दी गई है। उत्तर देखने के लिए साइन इन करें।"
 }

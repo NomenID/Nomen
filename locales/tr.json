@@ -2558,5 +2558,21 @@
     "You won't receive new-device alerts or email notifications; third-party apps may not get a verified email.": "Yeni cihaz uyarıları veya e-posta bildirimleri almayacaksınız; üçüncü taraf uygulamalar doğrulanmış e-posta almayabilir.",
     "If you lose your password and passkey, the account can't be recovered.": "Parolanızı ve geçiş anahtarınızı kaybederseniz hesap kurtarılamaz.",
     "I understand that without an email this account may be unrecoverable.": "E-posta olmadan bu hesabın kurtarılamayabileceğini anlıyorum.",
-    "No email bound yet — you can't use email code sign-in or recover the account. Add one below to receive notifications.": "Henüz e-posta bağlı değil — e-posta koduyla giriş yapamaz veya hesabı kurtaramazsınız. Bildirim almak için aşağıya bir e-posta ekleyin."
+    "No email bound yet — you can't use email code sign-in or recover the account. Add one below to receive notifications.": "Henüz e-posta bağlı değil — e-posta koduyla giriş yapamaz veya hesabı kurtaramazsınız. Bildirim almak için aşağıya bir e-posta ekleyin.",
+    "Reason": "Neden",
+    "Appeal": "İtiraz",
+    "Approved": "Onaylandı",
+    "Rejected": "Reddedildi",
+    "Reply": "Yanıt",
+    "A reason is required": "Bir neden gerekli",
+    "Account appeals": "Hesap itirazları",
+    "Review appeals from disabled accounts. Approving an appeal restores the account.": "Devre dışı hesaplardan gelen itirazları inceleyin. İtirazı onaylamak hesabı geri yükler.",
+    "Approve account appeal": "Hesap itirazını onayla",
+    "Reject account appeal": "Hesap itirazını reddet",
+    "Submit account appeal": "Hesap itirazını gönder",
+    "Appeal rejected": "İtiraz reddedildi",
+    "Show the reason to the user": "Nedeni kullanıcıya göster",
+    "Allow appeals": "İtirazlara izin ver",
+    "Your appeal has been approved. You can now sign in.": "İtirazınız onaylandı. Artık giriş yapabilirsiniz.",
+    "Your appeal has been rejected. Sign in to view the reply.": "İtirazınız reddedildi. Yanıtı görmek için giriş yapın."
 }

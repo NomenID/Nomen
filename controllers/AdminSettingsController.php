@@ -1,7 +1,7 @@
 <?php
 namespace Nomen\Controllers;
 
-use Nomen\Src\{ActivityLog, Admin, AutoUpdate, Brand, Cache, Csrf, Email, Gate, Hooks, Registration, Response, Schedule, SecurityPolicy, Settings};
+use Nomen\Src\{AccountPolicy, ActivityLog, Admin, AutoUpdate, Brand, Cache, Csrf, Email, Gate, Hooks, Registration, Response, Schedule, SecurityPolicy, Settings};
 use PDOException;
 
 class AdminSettingsController
@@ -78,6 +78,10 @@ class AdminSettingsController
                 'trust_oauth_email'             => (string)$registration['trust_oauth_email'],
                 'trust_options'                 => Registration::TRUST_EMAIL,
             ],
+            'account'          => [
+                'show_disable_reason' => AccountPolicy::showDisableReason(),
+                'appeal_enabled'      => AccountPolicy::appealEnabled(),
+            ],
             'backend'          => $backend,
             'cacheOptions'     => self::cacheOptions(),
             'effectiveBackend' => Cache::driverName(),
@@ -110,6 +114,14 @@ class AdminSettingsController
 
         // 注册策略：没提交的项沿用当前生效值，方便老插件只提交自己关心的字段
         $oldReg = Registration::config();
+        $oldAccountShowReason = AccountPolicy::showDisableReason();
+        $oldAccountAppeal = AccountPolicy::appealEnabled();
+        $accountShowReason = array_key_exists('account_show_disable_reason', $_POST)
+            ? ((string)$_POST['account_show_disable_reason'] === '1' ? '1' : '0')
+            : ($oldAccountShowReason ? '1' : '0');
+        $accountAppeal = array_key_exists('account_appeal_enabled', $_POST)
+            ? ((string)$_POST['account_appeal_enabled'] === '1' ? '1' : '0')
+            : ($oldAccountAppeal ? '1' : '0');
         $regEmailRequired = array_key_exists('registration_email_required', $_POST)
             ? ((string)$_POST['registration_email_required'] === '1' ? '1' : '0')
             : ($oldReg['email_required'] ? '1' : '0');
@@ -187,6 +199,8 @@ class AdminSettingsController
             'registration.method_email' => $regMethods['email'],
             'registration.method_oauth' => $regMethods['oauth'],
             'registration.trust_oauth_email' => $regTrust,
+            'account.show_disable_reason' => $accountShowReason,
+            'account.appeal_enabled' => $accountAppeal,
         ];
 
         if (array_key_exists('policies', $_POST)) {
@@ -233,6 +247,8 @@ class AdminSettingsController
                     'registration_method_email' => !empty($oldReg['methods']['email']) ? '1' : '0',
                     'registration_method_oauth' => !empty($oldReg['methods']['oauth']) ? '1' : '0',
                     'registration_trust_oauth_email' => (string)$oldReg['trust_oauth_email'],
+                    'account_show_disable_reason' => $oldAccountShowReason ? '1' : '0',
+                    'account_appeal_enabled' => $oldAccountAppeal ? '1' : '0',
                 ],
                 [
                     'login_2fa' => $policy,
@@ -248,6 +264,8 @@ class AdminSettingsController
                     'registration_method_email' => $regMethods['email'],
                     'registration_method_oauth' => $regMethods['oauth'],
                     'registration_trust_oauth_email' => $regTrust,
+                    'account_show_disable_reason' => $accountShowReason,
+                    'account_appeal_enabled' => $accountAppeal,
                 ],
                 [
                     'login_2fa', 'cache_backend', 'api_nomen', 'update_auto', 'update_notify_email',
@@ -255,6 +273,7 @@ class AdminSettingsController
                     'registration_email_required_for_privileged', 'registration_min_methods',
                     'registration_method_password', 'registration_method_email', 'registration_method_oauth',
                     'registration_trust_oauth_email',
+                    'account_show_disable_reason', 'account_appeal_enabled',
                 ]
             ),
         ]);

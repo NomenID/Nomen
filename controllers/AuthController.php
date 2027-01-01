@@ -185,14 +185,14 @@ class AuthController
         }
 
         if ($user === null && $disabledMatch !== null) {
-            $this->failLogin($loginUrl, $isAjax, '用户名或密码错误');
+            self::enterDisabled((int)$disabledMatch['id']);
         }
         if ($user === null) {
             $this->failLogin($loginUrl, $isAjax, '用户名或密码错误', 'password');
         }
 
         if ((int)$user['status'] !== 1) {
-            $this->failLogin($loginUrl, $isAjax, '用户名或密码错误');
+            self::enterDisabled((int)$user['id']);
         }
 
         // 临时密钥属于应急通道，不参与两步验证策略
@@ -808,6 +808,32 @@ class AuthController
     }
 
     /**
+     * 记住「这个会话刚验证过这个停用账号」，只用于看停用页和申诉，不是登录态。
+     */
+    public static function disabledSession(int $userId): void
+    {
+        foreach ([
+            'user_id', 'username', 'role', 'auth_at', '2fa_at', '_persistent', '_login_at',
+            '2fa_pending', 'login_failed_methods', 'webauthn_authentication_challenge',
+            'webauthn_auth_user_id', 'post_login_redirect',
+        ] as $key) {
+            Session::remove($key);
+        }
+
+        Session::regenerate();
+
+        Session::set('account_disabled_uid', $userId);
+        Session::set('account_disabled_at', time());
+    }
+
+    /** 验证通过但账号已停用：清掉登录态，跳整页的停用说明。 */
+    public static function enterDisabled(int $userId): void
+    {
+        self::disabledSession($userId);
+        Response::redirect('/account/disabled');
+    }
+
+    /**
      * 直接完成登录：写会话、记登录日志、跳转（或返回 JSON）
      *
      * @param array       $extraSession     额外写入 session 的键值（如临时密钥上下文）
@@ -1147,15 +1173,6 @@ class AuthController
             $user = $picked;
         }
 
-        if ($user['status'] !== 1) {
-            $message = t('Code sent — check your inbox (valid for 10 minutes)');
-            if ($isAjax) {
-                Response::json(['success' => true, 'message' => $message]);
-            }
-            Session::flash('success', $message);
-            Response::redirect($loginUrl);
-        }
-
         if (!EmailSet::contactVerified((int)$user['id'])) {
             $message = t('Email code sign-in needs a verified email on the account. Sign in with your password first and bind one in settings.');
             if ($isAjax) {
@@ -1332,10 +1349,6 @@ class AuthController
             }
         }
 
-        if ((int)$user['status'] !== 1) {
-            $this->failLogin($loginUrl, false, '邮箱或验证码错误', 'email_code');
-        }
-
         if (!EmailSet::contactVerified((int)$user['id'])) {
             $this->failLogin(
                 $loginUrl,
@@ -1356,6 +1369,10 @@ class AuthController
             case 'mismatch':
                 $this->failLogin($loginUrl, false, '验证码错误', 'email_code');
                 break;
+        }
+
+        if ((int)$user['status'] !== 1) {
+            self::enterDisabled((int)$user['id']);
         }
 
         Session::regenerate();
@@ -1445,7 +1462,7 @@ class AuthController
         }
 
         if ((int)$user['status'] !== 1) {
-            $this->failLogin($loginUrl, false, '用户名或临时密钥错误', 'temp_key');
+            self::enterDisabled((int)$user['id']);
         }
 
         Session::regenerate();

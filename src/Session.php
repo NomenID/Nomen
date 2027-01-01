@@ -432,11 +432,14 @@ class Session
         if ($key === 'user_id') {
             $previous = (int)($_SESSION['user_id'] ?? 0);
             $current  = (int)$value;
-            if ($current > 0 && $current !== $previous) {
-                if ($previous > 0) {
-                    self::unindexSession($previous);
+            if ($current > 0) {
+                unset($_SESSION['account_disabled_uid'], $_SESSION['account_disabled_at']);
+                if ($current !== $previous) {
+                    if ($previous > 0) {
+                        self::unindexSession($previous);
+                    }
+                    self::indexSession($current);
                 }
-                self::indexSession($current);
             }
         }
 

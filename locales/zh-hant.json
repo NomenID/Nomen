@@ -2551,5 +2551,21 @@
     "You won't receive new-device alerts or email notifications; third-party apps may not get a verified email.": "收不到新裝置登入提醒或郵件通知；第三方應用程式也可能拿不到已驗證信箱。",
     "If you lose your password and passkey, the account can't be recovered.": "如果丟了密碼和通行金鑰，帳號將無法找回。",
     "I understand that without an email this account may be unrecoverable.": "我明白：不填信箱的話，這個帳號可能無法找回。",
-    "No email bound yet — you can't use email code sign-in or recover the account. Add one below to receive notifications.": "還沒有綁定信箱——無法使用信箱驗證碼登入，也無法找回帳號。請在下方新增一個信箱來接收通知。"
+    "No email bound yet — you can't use email code sign-in or recover the account. Add one below to receive notifications.": "還沒有綁定信箱——無法使用信箱驗證碼登入，也無法找回帳號。請在下方新增一個信箱來接收通知。",
+    "Reason": "原因",
+    "Appeal": "申訴",
+    "Approved": "已批准",
+    "Rejected": "已拒絕",
+    "Reply": "回覆",
+    "A reason is required": "需要填寫原因",
+    "Account appeals": "帳號申訴",
+    "Review appeals from disabled accounts. Approving an appeal restores the account.": "審核已停用帳號的申訴。批准申訴會恢復帳號。",
+    "Approve account appeal": "批准帳號申訴",
+    "Reject account appeal": "拒絕帳號申訴",
+    "Submit account appeal": "提交帳號申訴",
+    "Appeal rejected": "申訴已被拒絕",
+    "Show the reason to the user": "向使用者顯示原因",
+    "Allow appeals": "允許申訴",
+    "Your appeal has been approved. You can now sign in.": "你的申訴已通過，現在可以登入了。",
+    "Your appeal has been rejected. Sign in to view the reply.": "你的申訴已被拒絕，登入後可查看回覆。"
 }

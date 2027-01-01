@@ -2558,5 +2558,21 @@
     "You won't receive new-device alerts or email notifications; third-party apps may not get a verified email.": "Nie będziesz otrzymywać alertów o nowych urządzeniach ani powiadomień e-mail; aplikacje zewnętrzne mogą nie otrzymać zweryfikowanego adresu e-mail.",
     "If you lose your password and passkey, the account can't be recovered.": "Jeśli stracisz hasło i klucz dostępu, konta nie da się odzyskać.",
     "I understand that without an email this account may be unrecoverable.": "Rozumiem, że bez adresu e-mail to konto może być niemożliwe do odzyskania.",
-    "No email bound yet — you can't use email code sign-in or recover the account. Add one below to receive notifications.": "Nie dodano jeszcze adresu e-mail — nie możesz zalogować się kodem z e-maila ani odzyskać konta. Dodaj go poniżej, aby otrzymywać powiadomienia."
+    "No email bound yet — you can't use email code sign-in or recover the account. Add one below to receive notifications.": "Nie dodano jeszcze adresu e-mail — nie możesz zalogować się kodem z e-maila ani odzyskać konta. Dodaj go poniżej, aby otrzymywać powiadomienia.",
+    "Reason": "Powód",
+    "Appeal": "Odwołanie",
+    "Approved": "Zatwierdzono",
+    "Rejected": "Odrzucono",
+    "Reply": "Odpowiedź",
+    "A reason is required": "Powód jest wymagany",
+    "Account appeals": "Odwołania kont",
+    "Review appeals from disabled accounts. Approving an appeal restores the account.": "Przejrzyj odwołania wyłączonych kont. Zatwierdzenie odwołania przywraca konto.",
+    "Approve account appeal": "Zatwierdź odwołanie konta",
+    "Reject account appeal": "Odrzuć odwołanie konta",
+    "Submit account appeal": "Wyślij odwołanie konta",
+    "Appeal rejected": "Odwołanie odrzucone",
+    "Show the reason to the user": "Pokaż powód użytkownikowi",
+    "Allow appeals": "Zezwalaj na odwołania",
+    "Your appeal has been approved. You can now sign in.": "Twoje odwołanie zostało zaakceptowane. Możesz się teraz zalogować.",
+    "Your appeal has been rejected. Sign in to view the reply.": "Twoje odwołanie zostało odrzucone. Zaloguj się, aby zobaczyć odpowiedź."
 }

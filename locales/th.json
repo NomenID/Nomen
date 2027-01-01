@@ -2558,5 +2558,21 @@
     "You won't receive new-device alerts or email notifications; third-party apps may not get a verified email.": "คุณจะไม่ได้รับการแจ้งเตือนอุปกรณ์ใหม่หรือการแจ้งเตือนทางอีเมล แอปของบุคคลที่สามอาจไม่ได้รับอีเมลที่ยืนยันแล้ว",
     "If you lose your password and passkey, the account can't be recovered.": "หากคุณสูญเสียรหัสผ่านและพาสคีย์ จะไม่สามารถกู้คืนบัญชีได้",
     "I understand that without an email this account may be unrecoverable.": "ฉันเข้าใจว่าหากไม่มีอีเมล บัญชีนี้อาจกู้คืนไม่ได้",
-    "No email bound yet — you can't use email code sign-in or recover the account. Add one below to receive notifications.": "ยังไม่ได้ผูกอีเมล — คุณไม่สามารถเข้าสู่ระบบด้วยรหัสอีเมลหรือกู้คืนบัญชีได้ เพิ่มอีเมลด้านล่างเพื่อรับการแจ้งเตือน"
+    "No email bound yet — you can't use email code sign-in or recover the account. Add one below to receive notifications.": "ยังไม่ได้ผูกอีเมล — คุณไม่สามารถเข้าสู่ระบบด้วยรหัสอีเมลหรือกู้คืนบัญชีได้ เพิ่มอีเมลด้านล่างเพื่อรับการแจ้งเตือน",
+    "Reason": "เหตุผล",
+    "Appeal": "อุทธรณ์",
+    "Approved": "อนุมัติแล้ว",
+    "Rejected": "ปฏิเสธแล้ว",
+    "Reply": "ตอบกลับ",
+    "A reason is required": "ต้องระบุเหตุผล",
+    "Account appeals": "คำอุทธรณ์บัญชี",
+    "Review appeals from disabled accounts. Approving an appeal restores the account.": "ตรวจสอบคำอุทธรณ์จากบัญชีที่ปิดใช้งาน การอนุมัติจะคืนค่าบัญชี",
+    "Approve account appeal": "อนุมัติคำอุทธรณ์บัญชี",
+    "Reject account appeal": "ปฏิเสธคำอุทธรณ์บัญชี",
+    "Submit account appeal": "ส่งคำอุทธรณ์บัญชี",
+    "Appeal rejected": "คำอุทธรณ์ถูกปฏิเสธ",
+    "Show the reason to the user": "แสดงเหตุผลให้ผู้ใช้",
+    "Allow appeals": "อนุญาตให้อุทธรณ์",
+    "Your appeal has been approved. You can now sign in.": "คำอุทธรณ์ของคุณได้รับอนุมัติแล้ว ตอนนี้คุณสามารถเข้าสู่ระบบได้",
+    "Your appeal has been rejected. Sign in to view the reply.": "คำอุทธรณ์ของคุณถูกปฏิเสธแล้ว เข้าสู่ระบบเพื่อดูคำตอบ"
 }

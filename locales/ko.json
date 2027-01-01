@@ -2558,5 +2558,21 @@
     "You won't receive new-device alerts or email notifications; third-party apps may not get a verified email.": "새 기기 알림이나 이메일 알림을 받을 수 없고, 타사 앱은 인증된 이메일을 받지 못할 수 있어요.",
     "If you lose your password and passkey, the account can't be recovered.": "비밀번호와 패스키를 잃으면 계정을 복구할 수 없어요.",
     "I understand that without an email this account may be unrecoverable.": "이메일이 없으면 이 계정을 복구하지 못할 수 있다는 것을 이해해요.",
-    "No email bound yet — you can't use email code sign-in or recover the account. Add one below to receive notifications.": "아직 이메일이 연결되지 않았어요. 이메일 코드로 로그인하거나 계정을 복구할 수 없어요. 알림을 받으려면 아래에서 이메일을 추가하세요."
+    "No email bound yet — you can't use email code sign-in or recover the account. Add one below to receive notifications.": "아직 이메일이 연결되지 않았어요. 이메일 코드로 로그인하거나 계정을 복구할 수 없어요. 알림을 받으려면 아래에서 이메일을 추가하세요.",
+    "Reason": "사유",
+    "Appeal": "이의 제기",
+    "Approved": "승인됨",
+    "Rejected": "거부됨",
+    "Reply": "답변",
+    "A reason is required": "사유를 입력해야 합니다",
+    "Account appeals": "계정 이의 제기",
+    "Review appeals from disabled accounts. Approving an appeal restores the account.": "정지된 계정의 이의 제기를 검토하세요. 승인하면 계정이 복구됩니다.",
+    "Approve account appeal": "계정 이의 제기 승인",
+    "Reject account appeal": "계정 이의 제기 거부",
+    "Submit account appeal": "계정 이의 제기 제출",
+    "Appeal rejected": "이의 제기가 거부되었어요",
+    "Show the reason to the user": "사용자에게 사유 표시",
+    "Allow appeals": "이의 제기 허용",
+    "Your appeal has been approved. You can now sign in.": "이의 제기가 승인되었어요. 이제 로그인할 수 있어요.",
+    "Your appeal has been rejected. Sign in to view the reply.": "이의 제기가 거부되었어요. 답변을 보려면 로그인하세요."
 }

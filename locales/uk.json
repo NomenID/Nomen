@@ -2558,5 +2558,21 @@
     "You won't receive new-device alerts or email notifications; third-party apps may not get a verified email.": "Ви не отримуватимете сповіщення про нові пристрої й сповіщення електронною поштою; сторонні застосунки можуть не отримати підтверджену пошту.",
     "If you lose your password and passkey, the account can't be recovered.": "Якщо ви втратите пароль і ключ доступу, акаунт не можна буде відновити.",
     "I understand that without an email this account may be unrecoverable.": "Я розумію, що без пошти цей акаунт може бути неможливо відновити.",
-    "No email bound yet — you can't use email code sign-in or recover the account. Add one below to receive notifications.": "Пошта ще не прив'язана — ви не можете увійти за кодом із листа або відновити акаунт. Додайте пошту нижче, щоб отримувати сповіщення."
+    "No email bound yet — you can't use email code sign-in or recover the account. Add one below to receive notifications.": "Пошта ще не прив'язана — ви не можете увійти за кодом із листа або відновити акаунт. Додайте пошту нижче, щоб отримувати сповіщення.",
+    "Reason": "Причина",
+    "Appeal": "Апеляція",
+    "Approved": "Схвалено",
+    "Rejected": "Відхилено",
+    "Reply": "Відповідь",
+    "A reason is required": "Потрібно вказати причину",
+    "Account appeals": "Апеляції акаунтів",
+    "Review appeals from disabled accounts. Approving an appeal restores the account.": "Переглядайте апеляції вимкнених акаунтів. Схвалення апеляції відновлює акаунт.",
+    "Approve account appeal": "Схвалити апеляцію акаунта",
+    "Reject account appeal": "Відхилити апеляцію акаунта",
+    "Submit account appeal": "Надіслати апеляцію акаунта",
+    "Appeal rejected": "Апеляцію відхилено",
+    "Show the reason to the user": "Показувати причину користувачу",
+    "Allow appeals": "Дозволити апеляції",
+    "Your appeal has been approved. You can now sign in.": "Вашу апеляцію задоволено. Тепер ви можете увійти.",
+    "Your appeal has been rejected. Sign in to view the reply.": "Вашу апеляцію відхилено. Увійдіть, щоб переглянути відповідь."
 }

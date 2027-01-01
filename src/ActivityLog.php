@@ -76,6 +76,9 @@ class ActivityLog
         'recovery.approved'               => self::LEVEL_AMBER,
         'recovery.rejected'               => self::LEVEL_AMBER,
         'recovery.completed'              => self::LEVEL_AMBER,
+        'account.appeal_submit'           => self::LEVEL_AMBER,
+        'account.appeal_approved'         => self::LEVEL_AMBER,
+        'account.appeal_rejected'         => self::LEVEL_AMBER,
         'account.delete'                  => self::LEVEL_AMBER,
         'admin.user_disable'              => self::LEVEL_AMBER,
         'admin.user_mail_policy'          => self::LEVEL_AMBER,
@@ -244,6 +247,9 @@ class ActivityLog
 
         'account.delete'                  => 'Account deletion',
         'account.reclaim'                 => 'Reclaim unverified email',
+        'account.appeal_submit'           => 'Submit account appeal',
+        'account.appeal_approved'         => 'Approve account appeal',
+        'account.appeal_rejected'         => 'Reject account appeal',
 
         'recovery.submit'                 => 'Submit recovery request',
         'recovery.approved'               => 'Approve recovery request',

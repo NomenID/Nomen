@@ -2558,5 +2558,21 @@
     "You won't receive new-device alerts or email notifications; third-party apps may not get a verified email.": "Δεν θα λαμβάνετε ειδοποιήσεις για νέες συσκευές ή ειδοποιήσεις email· οι εφαρμογές τρίτων μπορεί να μην λάβουν επαληθευμένο email.",
     "If you lose your password and passkey, the account can't be recovered.": "Αν χάσετε τον κωδικό πρόσβασης και το κλειδί πρόσβασης, ο λογαριασμός δεν μπορεί να ανακτηθεί.",
     "I understand that without an email this account may be unrecoverable.": "Καταλαβαίνω ότι χωρίς email αυτός ο λογαριασμός μπορεί να μην είναι ανακτήσιμος.",
-    "No email bound yet — you can't use email code sign-in or recover the account. Add one below to receive notifications.": "Δεν έχει συνδεθεί ακόμη email — δεν μπορείτε να συνδεθείτε με κωδικό email ή να ανακτήσετε τον λογαριασμό. Προσθέστε ένα email παρακάτω για να λαμβάνετε ειδοποιήσεις."
+    "No email bound yet — you can't use email code sign-in or recover the account. Add one below to receive notifications.": "Δεν έχει συνδεθεί ακόμη email — δεν μπορείτε να συνδεθείτε με κωδικό email ή να ανακτήσετε τον λογαριασμό. Προσθέστε ένα email παρακάτω για να λαμβάνετε ειδοποιήσεις.",
+    "Reason": "Λόγος",
+    "Appeal": "Ένσταση",
+    "Approved": "Εγκρίθηκε",
+    "Rejected": "Απορρίφθηκε",
+    "Reply": "Απάντηση",
+    "A reason is required": "Απαιτείται λόγος",
+    "Account appeals": "Ενστάσεις λογαριασμών",
+    "Review appeals from disabled accounts. Approving an appeal restores the account.": "Ελέγξτε ενστάσεις από απενεργοποιημένους λογαριασμούς. Η έγκριση αποκαθιστά τον λογαριασμό.",
+    "Approve account appeal": "Έγκριση ένστασης λογαριασμού",
+    "Reject account appeal": "Απόρριψη ένστασης λογαριασμού",
+    "Submit account appeal": "Υποβολή ένστασης λογαριασμού",
+    "Appeal rejected": "Η ένσταση απορρίφθηκε",
+    "Show the reason to the user": "Εμφάνιση του λόγου στον χρήστη",
+    "Allow appeals": "Να επιτρέπονται οι ενστάσεις",
+    "Your appeal has been approved. You can now sign in.": "Η ένστασή σου εγκρίθηκε. Μπορείς τώρα να συνδεθείς.",
+    "Your appeal has been rejected. Sign in to view the reply.": "Η ένστασή σου απορρίφθηκε. Συνδέσου για να δεις την απάντηση."
 }

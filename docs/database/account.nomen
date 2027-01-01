@@ -39,7 +39,11 @@
 | `pending_email` | VARCHAR(255) | 是 | NULL | 换邮箱时暂存的新地址，验证通过才写进 `user_emails` |
 | `pending_email_token` | VARCHAR(64) | 是 | NULL | 换邮箱的确认令牌 |
 | `pending_email_token_expires_at` | DATETIME | 是 | NULL | 换邮箱令牌的过期时间 |
-| `status` | TINYINT(1) | 否 | 1 | 1 启用、0 禁用；禁用后登录一律拒绝 |
+| `status` | TINYINT(1) | 否 | 1 | 1 启用、0 禁用；停用后登录一律拒绝，停用详情见 `disabled_*` 字段 |
+| `disabled_reason` | VARCHAR(500) | 是 | NULL | 管理员填写的停用原因；开启显示时会出现在停用页 |
+| `disabled_note` | TEXT | 是 | — | 管理员内部备注，只出现在后台，不显示给用户 |
+| `disabled_at` | DATETIME | 是 | NULL | 账号被停用的时间 |
+| `disabled_by` | INT | 是 | NULL | 执行停用的管理员 id |
 | `role` | ENUM('USER','ADMIN') | 否 | user | `user` 或 `admin` |
 | `created_by` | INT | 是 | NULL | — |
 | `two_factor_policy` | ENUM('EVERY_LOGIN','NEW_DEVICE') | 否 | new_device | 二验策略：`every_login` 每次登录都要，`new_device` 只在新设备上要 |

@@ -46,6 +46,8 @@ const form = reactive({
   registration_method_email: '1',
   registration_method_oauth: '1',
   registration_trust_oauth_email: 'never',
+  account_show_disable_reason: '1',
+  account_appeal_enabled: '0',
 })
 
 function registrationMethodLabel(method) {
@@ -89,6 +91,9 @@ async function load() {
     form.registration_method_email = reg.methods?.email?.allowed ? '1' : '0'
     form.registration_method_oauth = reg.methods?.oauth?.allowed ? '1' : '0'
     form.registration_trust_oauth_email = reg.trust_oauth_email || 'never'
+    const account = data.value.account || {}
+    form.account_show_disable_reason = account.show_disable_reason !== false ? '1' : '0'
+    form.account_appeal_enabled = account.appeal_enabled === true ? '1' : '0'
   } catch (err) {
     error.value = t('Could not load the settings')
   } finally {
@@ -137,6 +142,8 @@ async function save() {
       registration_method_email: form.registration_method_email,
       registration_method_oauth: form.registration_method_oauth,
       registration_trust_oauth_email: form.registration_trust_oauth_email,
+      account_show_disable_reason: form.account_show_disable_reason,
+      account_appeal_enabled: form.account_appeal_enabled,
     })
     if (result.success) {
       window.Nomen.toast(result.message, 'success')
@@ -492,6 +499,17 @@ onMounted(load)
           <label class="a-check">
             <input v-model="form.registration_email_required_for_privileged" type="checkbox" true-value="1" false-value="0">
             <span>{{ t('Require a verified email for administrators and privileged accounts') }}</span>
+          </label>
+        </AdminCard>
+
+        <AdminCard :title="t('Disabled accounts')">
+          <label class="a-check">
+            <input v-model="form.account_show_disable_reason" type="checkbox" true-value="1" false-value="0">
+            <span>{{ t('Show the reason to the user') }}</span>
+          </label>
+          <label class="a-check">
+            <input v-model="form.account_appeal_enabled" type="checkbox" true-value="1" false-value="0">
+            <span>{{ t('Allow appeals') }}</span>
           </label>
         </AdminCard>
 

@@ -2558,5 +2558,21 @@
     "You won't receive new-device alerts or email notifications; third-party apps may not get a verified email.": "নতুন ডিভাইসের সতর্কতা বা ইমেইল বিজ্ঞপ্তি পাবেন না; তৃতীয় পক্ষের অ্যাপ যাচাইকৃত ইমেইল নাও পেতে পারে।",
     "If you lose your password and passkey, the account can't be recovered.": "পাসওয়ার্ড ও পাসকি হারালে অ্যাকাউন্ট আর উদ্ধার করা যাবে না।",
     "I understand that without an email this account may be unrecoverable.": "আমি বুঝতে পারছি, ইমেইল ছাড়া এই অ্যাকাউন্ট উদ্ধার করা নাও যেতে পারে।",
-    "No email bound yet — you can't use email code sign-in or recover the account. Add one below to receive notifications.": "এখনও কোনো ইমেইল যুক্ত হয়নি — ইমেইল কোড সাইন-ইন বা অ্যাকাউন্ট উদ্ধার করতে পারবেন না। বিজ্ঞপ্তি পেতে নিচে একটি ইমেইল যোগ করুন।"
+    "No email bound yet — you can't use email code sign-in or recover the account. Add one below to receive notifications.": "এখনও কোনো ইমেইল যুক্ত হয়নি — ইমেইল কোড সাইন-ইন বা অ্যাকাউন্ট উদ্ধার করতে পারবেন না। বিজ্ঞপ্তি পেতে নিচে একটি ইমেইল যোগ করুন।",
+    "Reason": "কারণ",
+    "Appeal": "আপিল",
+    "Approved": "অনুমোদিত",
+    "Rejected": "প্রত্যাখ্যাত",
+    "Reply": "উত্তর",
+    "A reason is required": "একটি কারণ প্রয়োজন",
+    "Account appeals": "অ্যাকাউন্টের আপিল",
+    "Review appeals from disabled accounts. Approving an appeal restores the account.": "নিষ্ক্রিয় অ্যাকাউন্টের আপিল পর্যালোচনা করুন। আপিল অনুমোদন করলে অ্যাকাউন্ট পুনরুদ্ধার হয়।",
+    "Approve account appeal": "অ্যাকাউন্টের আপিল অনুমোদন করুন",
+    "Reject account appeal": "অ্যাকাউন্টের আপিল প্রত্যাখ্যান করুন",
+    "Submit account appeal": "অ্যাকাউন্টের আপিল জমা দিন",
+    "Appeal rejected": "আপিল প্রত্যাখ্যাত হয়েছে",
+    "Show the reason to the user": "ব্যবহারকারীকে কারণটি দেখান",
+    "Allow appeals": "আপিলের অনুমতি দিন",
+    "Your appeal has been approved. You can now sign in.": "আপনার আপিল অনুমোদিত হয়েছে। আপনি এখন লগইন করতে পারেন।",
+    "Your appeal has been rejected. Sign in to view the reply.": "আপনার আপিল প্রত্যাখ্যাত হয়েছে। উত্তর দেখতে লগইন করুন।"
 }

@@ -40,6 +40,26 @@
 
 索引：唯一 `uk_unid`（unid）；主键 `PRIMARY`（id）；普通 `idx_user`（user_id）；普通 `idx_status_created`（status, created_at）；普通 `idx_token`（recovery_token_hash）
 
+### account_appeals
+
+停用账号的申诉。用户验证身份后提交，管理员审核；通过会恢复账号并写回结果。
+
+| 字段 | 类型 | 可空 | 默认 | 说明 |
+|---|---|---|---|---|
+| `id` | INT | 否 | — | 自增主键 |
+| `unid` | CHAR(26) | 否 | — | 对外编号（26 位 ULID，界面上只露这个） |
+| `user_id` | INT | 否 | — | 所属账号（`users.id`） |
+| `message` | TEXT | 否 | — | 用户填写的申诉说明 |
+| `status` | ENUM('PENDING','APPROVED','REJECTED') | 否 | pending | `pending` / `approved` / `rejected` |
+| `admin_reply` | TEXT | 是 | — | 管理员处理时留下的回复，用户下次验证身份后能看到 |
+| `reviewed_by` | INT | 是 | NULL | 处理申诉的管理员 id |
+| `reviewed_at` | DATETIME | 是 | NULL | 管理员处理时间 |
+| `ip_address` | VARCHAR(45) | 是 | NULL | 提交时的 IP |
+| `user_agent` | VARCHAR(500) | 是 | NULL | 提交时的 UA |
+| `created_at` | DATETIME | 否 | CURRENT_TIMESTAMP | 创建时间 |
+
+索引：主键 `PRIMARY`（id）；唯一 `uk_unid`（unid）；普通 `idx_user`（user_id）；普通 `idx_status_created`（status, created_at）
+
 ### family_groups
 
 家庭组。开启 `guardians` 可选功能后才会用到，一个未成年账号属于一个家庭组。

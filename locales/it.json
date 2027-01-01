@@ -2558,5 +2558,21 @@
     "You won't receive new-device alerts or email notifications; third-party apps may not get a verified email.": "Non riceverai avvisi sui nuovi dispositivi né notifiche via email; le app di terze parti potrebbero non ricevere un'email verificata.",
     "If you lose your password and passkey, the account can't be recovered.": "Se perdi password e passkey, l'account non potrà essere recuperato.",
     "I understand that without an email this account may be unrecoverable.": "Capisco che senza email questo account potrebbe non essere recuperabile.",
-    "No email bound yet — you can't use email code sign-in or recover the account. Add one below to receive notifications.": "Nessuna email associata — non puoi accedere con codice via email né recuperare l'account. Aggiungine una qui sotto per ricevere notifiche."
+    "No email bound yet — you can't use email code sign-in or recover the account. Add one below to receive notifications.": "Nessuna email associata — non puoi accedere con codice via email né recuperare l'account. Aggiungine una qui sotto per ricevere notifiche.",
+    "Reason": "Motivo",
+    "Appeal": "Ricorso",
+    "Approved": "Approvato",
+    "Rejected": "Respinto",
+    "Reply": "Risposta",
+    "A reason is required": "È richiesto un motivo",
+    "Account appeals": "Ricorsi dell'account",
+    "Review appeals from disabled accounts. Approving an appeal restores the account.": "Esamina i ricorsi degli account disattivati. Approvare un ricorso ripristina l'account.",
+    "Approve account appeal": "Approva ricorso dell'account",
+    "Reject account appeal": "Respingi ricorso dell'account",
+    "Submit account appeal": "Invia ricorso dell'account",
+    "Appeal rejected": "Ricorso respinto",
+    "Show the reason to the user": "Mostra il motivo all'utente",
+    "Allow appeals": "Consenti ricorsi",
+    "Your appeal has been approved. You can now sign in.": "Il tuo ricorso è stato approvato. Ora puoi accedere.",
+    "Your appeal has been rejected. Sign in to view the reply.": "Il tuo ricorso è stato rifiutato. Accedi per vedere la risposta."
 }

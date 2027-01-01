@@ -2558,5 +2558,21 @@
     "You won't receive new-device alerts or email notifications; third-party apps may not get a verified email.": "لن تتلقى تنبيهات الأجهزة الجديدة أو إشعارات البريد؛ وقد لا تحصل التطبيقات الخارجية على بريد مؤكد.",
     "If you lose your password and passkey, the account can't be recovered.": "إذا فقدت كلمة المرور ومفتاح المرور، فلا يمكن استعادة الحساب.",
     "I understand that without an email this account may be unrecoverable.": "أفهم أنه بدون بريد إلكتروني قد يتعذر استعادة هذا الحساب.",
-    "No email bound yet — you can't use email code sign-in or recover the account. Add one below to receive notifications.": "لم يتم ربط بريد بعد — لا يمكنك تسجيل الدخول برمز البريد أو استعادة الحساب. أضف بريدًا أدناه لتلقي الإشعارات."
+    "No email bound yet — you can't use email code sign-in or recover the account. Add one below to receive notifications.": "لم يتم ربط بريد بعد — لا يمكنك تسجيل الدخول برمز البريد أو استعادة الحساب. أضف بريدًا أدناه لتلقي الإشعارات.",
+    "Reason": "السبب",
+    "Appeal": "استئناف",
+    "Approved": "تمت الموافقة",
+    "Rejected": "تم الرفض",
+    "Reply": "الرد",
+    "A reason is required": "السبب مطلوب",
+    "Account appeals": "استئنافات الحسابات",
+    "Review appeals from disabled accounts. Approving an appeal restores the account.": "راجع استئنافات الحسابات المعطلة. الموافقة على الاستئناف تعيد تفعيل الحساب.",
+    "Approve account appeal": "الموافقة على استئناف الحساب",
+    "Reject account appeal": "رفض استئناف الحساب",
+    "Submit account appeal": "إرسال استئناف الحساب",
+    "Appeal rejected": "تم رفض الاستئناف",
+    "Show the reason to the user": "عرض السبب للمستخدم",
+    "Allow appeals": "السماح بالاستئنافات",
+    "Your appeal has been approved. You can now sign in.": "تمت الموافقة على استئنافك. يمكنك الآن تسجيل الدخول.",
+    "Your appeal has been rejected. Sign in to view the reply.": "تم رفض استئنافك. سجّل الدخول لرؤية الرد."
 }

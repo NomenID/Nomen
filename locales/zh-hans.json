@@ -2551,5 +2551,21 @@
     "You won't receive new-device alerts or email notifications; third-party apps may not get a verified email.": "收不到新设备登录提醒或邮件通知；第三方应用也可能拿不到已验证邮箱。",
     "If you lose your password and passkey, the account can't be recovered.": "如果丢了密码和通行密钥，账号将无法找回。",
     "I understand that without an email this account may be unrecoverable.": "我明白：不填邮箱的话，这个账号可能无法找回。",
-    "No email bound yet — you can't use email code sign-in or recover the account. Add one below to receive notifications.": "还没有绑定邮箱——无法使用邮箱验证码登录，也无法找回账号。请在下方添加一个邮箱来接收通知。"
+    "No email bound yet — you can't use email code sign-in or recover the account. Add one below to receive notifications.": "还没有绑定邮箱——无法使用邮箱验证码登录，也无法找回账号。请在下方添加一个邮箱来接收通知。",
+    "Reason": "原因",
+    "Appeal": "申诉",
+    "Approved": "已批准",
+    "Rejected": "已拒绝",
+    "Reply": "回复",
+    "A reason is required": "需要填写原因",
+    "Account appeals": "账号申诉",
+    "Review appeals from disabled accounts. Approving an appeal restores the account.": "审核已停用账号的申诉。批准申诉会恢复账号。",
+    "Approve account appeal": "批准账号申诉",
+    "Reject account appeal": "拒绝账号申诉",
+    "Submit account appeal": "提交账号申诉",
+    "Appeal rejected": "申诉已被拒绝",
+    "Show the reason to the user": "向用户显示原因",
+    "Allow appeals": "允许申诉",
+    "Your appeal has been approved. You can now sign in.": "你的申诉已通过，现在可以登录了。",
+    "Your appeal has been rejected. Sign in to view the reply.": "你的申诉已被拒绝，登录后可查看回复。"
 }

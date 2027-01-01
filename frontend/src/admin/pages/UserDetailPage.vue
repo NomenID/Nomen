@@ -17,6 +17,7 @@ import AdminBadge from '../components/AdminBadge.vue'
 import AdminEmpty from '../components/AdminEmpty.vue'
 import AdminAlert from '../components/AdminAlert.vue'
 import AdminField from '../components/AdminField.vue'
+import DisableAccountDialog from '../components/DisableAccountDialog.vue'
 import { copyText } from '../clipboard'
 import { generatePassword } from '../passwords'
 
@@ -27,6 +28,7 @@ const loading = ref(true)
 const error = ref('')
 const data = ref(null)
 const busy = ref(false)
+const disableDialog = reactive({ open: false, user: null, busy: false })
 
 const userId = computed(() => String(route.params.id))
 
@@ -43,15 +45,22 @@ async function load() {
   }
 }
 
-async function toggleStatus() {
+function toggleStatus() {
   const user = data.value.user
-  const disabling = Number(user.status) === 1
+  if (Number(user.status) === 1) {
+    disableDialog.user = user
+    disableDialog.open = true
+    return
+  }
+  enableAccount()
+}
+
+async function enableAccount() {
+  const user = data.value.user
   const ok = await window.Nomen.confirm(
-    disabling ? t('Disable account') : t('Enable account'),
-    disabling
-      ? t('After disabling, {:name} cannot sign in. Continue?', { name: user.username })
-      : t('Allow {:name} to sign in again?', { name: user.username }),
-    { confirmText: disabling ? t('Disable') : t('Enable'), cancelText: t('Cancel') },
+    t('Enable account'),
+    t('Allow {:name} to sign in again?', { name: user.username }),
+    { confirmText: t('Enable'), cancelText: t('Cancel') },
   )
   if (!ok) return
   busy.value = true
@@ -61,6 +70,30 @@ async function toggleStatus() {
     if (result.success) await load()
   } finally {
     busy.value = false
+  }
+}
+
+async function confirmDisable({ reason, note }) {
+  const user = disableDialog.user
+  if (!user) return
+  disableDialog.busy = true
+  try {
+    const result = await apiPost('/admin/users/toggle-status', {
+      user_unid: user.unid,
+      reason,
+      note,
+    })
+    if (result.success) {
+      disableDialog.open = false
+      window.Nomen.toast(result.message, 'success')
+      await load()
+    } else {
+      window.Nomen.toast(result.message || t('Operation failed'), 'error')
+    }
+  } catch (err) {
+    window.Nomen.toast(t('Operation failed'), 'error')
+  } finally {
+    disableDialog.busy = false
   }
 }
 
@@ -354,6 +387,13 @@ onMounted(load)
                 </select>
               </dd>
             </template>
+            <template v-if="Number(data.user.status) !== 1">
+              <dt>{{ t('Disabled') }}</dt><dd>{{ data.user.disabled_at || '—' }}</dd>
+              <dt>{{ t('Reason') }}</dt><dd>{{ data.user.disabled_reason || '—' }}</dd>
+              <template v-if="data.user.disabled_note">
+                <dt>{{ t('Administrator note') }}</dt><dd>{{ data.user.disabled_note }}</dd>
+              </template>
+            </template>
             <dt>{{ t('Registered at') }}</dt><dd>{{ data.user.created_at }}</dd>
             <template v-if="data.canViewPrivate">
               <dt>{{ t('Last sign-in') }}</dt><dd>{{ data.user.last_login_at || t('Never signed in') }}<template v-if="data.user.last_login_ip"> · <span class="a-mono">{{ data.user.last_login_ip }}</span></template></dd>
@@ -504,6 +544,14 @@ onMounted(load)
         <button class="a-btn a-btn--danger" type="button" :disabled="busy" @click="deleteAccount">{{ t('Delete account') }}</button>
       </AdminCard>
     </template>
+
+    <DisableAccountDialog
+      :open="disableDialog.open"
+      :username="disableDialog.user?.username || ''"
+      :busy="disableDialog.busy"
+      @confirm="confirmDisable"
+      @cancel="disableDialog.open = false"
+    />
   </AdminPage>
 </template>
 

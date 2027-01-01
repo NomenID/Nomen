@@ -243,8 +243,7 @@ class BiometricController
         // 兜底模式再限定这个用户，避免别处的凭证混进来
         $sql = 'SELECT b.id, b.user_id, b.public_key, b.sign_count
                 FROM user_biometrics b
-                JOIN users u ON u.id = b.user_id
-                WHERE b.credential_id = :cid AND b.revoked = 0 AND u.status = 1';
+                WHERE b.credential_id = :cid AND b.revoked = 0';
         $params = [':cid' => $credentialId];
         if (!empty($expectedUserId)) {
             $sql .= ' AND b.user_id = :uid';
@@ -275,7 +274,7 @@ class BiometricController
         $stmt = $this->db->prepare('SELECT id, username, email, status, role, email_verified, two_factor_policy, two_factor_disabled FROM users WHERE id = :id');
         $stmt->execute([':id' => $userId]);
         $user = $stmt->fetch();
-        if (!$user || (int)$user['status'] !== 1) {
+        if (!$user) {
             Response::json(['success' => false, 'message' => t('User not found or disabled')]);
         }
 
@@ -300,6 +299,15 @@ class BiometricController
         if ($newSignCount > (int)$credential['sign_count']) {
             $this->db->prepare('UPDATE user_biometrics SET sign_count = :sc WHERE id = :id')
                 ->execute([':sc' => $newSignCount, ':id' => (int)$credential['id']]);
+        }
+
+        if ((int)$user['status'] !== 1) {
+            AuthController::disabledSession($userId);
+            Response::json([
+                'success'  => false,
+                'message'  => t('This account has been disabled'),
+                'redirect' => '/account/disabled',
+            ]);
         }
 
         $redirect = AuthController::safeRedirectPath($_GET['redirect_to'] ?? '/dashboard');

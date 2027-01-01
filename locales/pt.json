@@ -2558,5 +2558,21 @@
     "You won't receive new-device alerts or email notifications; third-party apps may not get a verified email.": "Você não receberá alertas de novos dispositivos nem notificações por email; aplicativos de terceiros podem não receber um email verificado.",
     "If you lose your password and passkey, the account can't be recovered.": "Se perder a senha e a chave de acesso, a conta não poderá ser recuperada.",
     "I understand that without an email this account may be unrecoverable.": "Entendo que, sem email, esta conta pode ficar irrecuperável.",
-    "No email bound yet — you can't use email code sign-in or recover the account. Add one below to receive notifications.": "Nenhum email vinculado ainda — você não pode entrar com código por email nem recuperar a conta. Adicione um abaixo para receber notificações."
+    "No email bound yet — you can't use email code sign-in or recover the account. Add one below to receive notifications.": "Nenhum email vinculado ainda — você não pode entrar com código por email nem recuperar a conta. Adicione um abaixo para receber notificações.",
+    "Reason": "Motivo",
+    "Appeal": "Recurso",
+    "Approved": "Aprovado",
+    "Rejected": "Rejeitado",
+    "Reply": "Resposta",
+    "A reason is required": "É necessário informar um motivo",
+    "Account appeals": "Recursos de conta",
+    "Review appeals from disabled accounts. Approving an appeal restores the account.": "Revise os recursos de contas desativadas. Aprovar um recurso restaura a conta.",
+    "Approve account appeal": "Aprovar recurso da conta",
+    "Reject account appeal": "Rejeitar recurso da conta",
+    "Submit account appeal": "Enviar recurso da conta",
+    "Appeal rejected": "Recurso rejeitado",
+    "Show the reason to the user": "Mostrar o motivo ao usuário",
+    "Allow appeals": "Permitir recursos",
+    "Your appeal has been approved. You can now sign in.": "Seu recurso foi aprovado. Você já pode entrar.",
+    "Your appeal has been rejected. Sign in to view the reply.": "Seu recurso foi rejeitado. Entre para ver a resposta."
 }

@@ -36,7 +36,7 @@ if (\Nomen\Src\Maintenance::active()) {
 require_once __DIR__ . '/../src/I18n.php';
 
 use Nomen\Src\{Api, Router, Session, Response, Database, RecoveryHelper, FamilyHelper, Features, AppData, Nav, Admin, Plugins, Skins, Oidc, Csp};
-use Nomen\Controllers\{AuthController, OAuthController, DashboardController, ApiController, ActivationController, BiometricController, TwoFactorController, NotificationController, RecoveryController, AdminController, AdminSudoController, AdminAppsController, AdminMountsController, AdminSettingsController, AdminHomepageController, AdminIdentityController, IdentityController, FamilyController, EmailController, SiteHealthController, BotController, BotApiController};
+use Nomen\Controllers\{AuthController, OAuthController, DashboardController, ApiController, ActivationController, BiometricController, TwoFactorController, NotificationController, RecoveryController, AdminController, AdminSudoController, AdminAppsController, AdminMountsController, AdminSettingsController, AdminHomepageController, AdminIdentityController, IdentityController, FamilyController, EmailController, SiteHealthController, BotController, BotApiController, AccountDisabledController};
 
 // 全局安全响应头（HSTS 由 nginx 统一设置，此处不重复）
 header('X-Content-Type-Options: nosniff');
@@ -93,6 +93,7 @@ Admin::menu('apps', '/admin/apps', 'Apps', 30, 'Users and access', 'apps.manage'
 Admin::menu('identities', '/admin/identities', 'Sign-in methods', 35, 'Users and access', 'identities.manage');
 Admin::menu('mounts', '/admin/mounts', 'Endpoints', 40, 'Users and access', 'mounts.manage');
 Admin::menu('recovery', '/admin/recovery', 'Recovery requests', 50, 'Security', 'recovery.review');
+Admin::menu('appeals', '/admin/appeals', 'Account appeals', 50, 'Users and access', 'users.manage');
 Admin::menu('logs', '/admin/logs', 'Activity log', 60, 'Security', 'logs.view');
 Admin::menu('site-health', '/admin/site-health', 'Site Health', 65, 'System', 'site-health.view');
 Admin::menu('settings', '/admin/settings', 'Settings', 70, 'System', 'settings.manage');
@@ -130,6 +131,18 @@ $isSiteApi = $currentUri === '/nomen-api' || str_starts_with($currentUri, '/nome
 // OIDC 的发现文档 / 公钥也可能被已登录但没验证邮箱的人打开，不该被弹去激活页
 $isOidcMeta = $currentUri === '/.well-known/openid-configuration' || str_starts_with($currentUri, '/oidc/');
 
+$accountUser = null;
+if ($userId && !$isSiteApi && !$isOidcMeta) {
+    $accountDb = Database::getInstance();
+    $accountStmt = $accountDb->prepare('SELECT status, email, email_verified FROM users WHERE id = :id');
+    $accountStmt->execute([':id' => $userId]);
+    $accountUser = $accountStmt->fetch() ?: null;
+
+    if ($accountUser && (int)$accountUser['status'] !== 1) {
+        AuthController::enterDisabled((int)$userId);
+    }
+}
+
 // 恢复模式自己有一套更严的闸（见下），两者叠加会让修复用的 POST 被这一步弹走
 if ($userId && !$recoveryActive && !$isSiteApi && !$isOidcMeta) {
     // 白名单：激活流程自己要用到的页面
@@ -139,17 +152,12 @@ if ($userId && !$recoveryActive && !$isSiteApi && !$isOidcMeta) {
         || str_starts_with($currentUri, '/activate/verify')
         || str_starts_with($currentUri, '/settings/emails/verify');
 
-    if (!$isWhitelisted) {
-        $db = Database::getInstance();
+    if (!$isWhitelisted && $accountUser !== null) {
         // 至少一个收信地址验证通过才能用：自己的邮箱（users.email_verified），
         // 或者没有自己邮箱的孩子走家长那条（家长点确认 / 接受邀请会记 consent_at）。
         // 光填一个别人的地址就能用账号，等于给批量注册留口子。
-        $stmt = $db->prepare('SELECT email, email_verified FROM users WHERE id = :id');
-        $stmt->execute([':id' => $userId]);
-        $user = $stmt->fetch();
-
-        if ($user && empty($user['email_verified']) && !FamilyHelper::guardianConfirmed((int)$userId)
-            && FamilyHelper::contactEmail(['id' => (int)$userId, 'email' => (string)($user['email'] ?? '')]) !== null) {
+        if (empty($accountUser['email_verified']) && !FamilyHelper::guardianConfirmed((int)$userId)
+            && FamilyHelper::contactEmail(['id' => (int)$userId, 'email' => (string)($accountUser['email'] ?? '')]) !== null) {
             Response::redirect('/activate');
         }
     }
@@ -288,6 +296,8 @@ $router->get('/api/version',     [ApiController::class, 'siteVersion']);
 $router->get('/api/update-policy', fn() => \Nomen\Src\UpdatePolicy::serve());
 $router->get('/logout',   [AuthController::class, 'logout']);
 $router->post('/logout',  [AuthController::class, 'logoutNow']);
+$router->get('/account/disabled', [AccountDisabledController::class, 'show']);
+$router->post('/account/appeal',  [AccountDisabledController::class, 'submitAppeal']);
 
 // 第三方登录（GitHub / Google / Microsoft / CaelLabID / 自定义 OAuth2）
 $router->get('/auth/{slug}/redirect', [IdentityController::class, 'redirect']);
@@ -524,6 +534,9 @@ $router->get('/api/admin/recovery/{id}',    [AdminController::class, 'recoveryDe
 $router->post('/admin/recovery/approve',    [AdminController::class, 'recoveryApprove'], ['can:recovery.review']);
 $router->post('/admin/recovery/reject',     [AdminController::class, 'recoveryReject'], ['can:recovery.review']);
 $router->post('/admin/recovery/resend',     [AdminController::class, 'recoveryResend'], ['can:recovery.review']);
+$router->get('/api/admin/appeals',           [AdminController::class, 'appeals'], ['can:users.manage']);
+$router->post('/admin/appeals/approve',      [AdminController::class, 'appealApprove'], ['can:users.manage']);
+$router->post('/admin/appeals/reject',       [AdminController::class, 'appealReject'], ['can:users.manage']);
 $router->get('/api/admin/logs',             [AdminController::class, 'logs'], ['can:logs.view']);
 $router->get('/api/admin/logs/{id}',        [AdminController::class, 'logDetail'], ['can:logs.view']);
 $router->get('/api/admin/settings',         [AdminSettingsController::class, 'index'], ['can:settings.manage']);

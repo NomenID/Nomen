@@ -2558,5 +2558,21 @@
     "You won't receive new-device alerts or email notifications; third-party apps may not get a verified email.": "Вы не будете получать уведомления о новых устройствах и уведомления по почте; сторонние приложения могут не получить подтверждённую почту.",
     "If you lose your password and passkey, the account can't be recovered.": "Если вы потеряете пароль и ключ доступа, аккаунт нельзя будет восстановить.",
     "I understand that without an email this account may be unrecoverable.": "Я понимаю, что без почты этот аккаунт может быть невозможно восстановить.",
-    "No email bound yet — you can't use email code sign-in or recover the account. Add one below to receive notifications.": "Почта ещё не привязана — вы не можете входить по коду из письма или восстанавливать аккаунт. Добавьте почту ниже, чтобы получать уведомления."
+    "No email bound yet — you can't use email code sign-in or recover the account. Add one below to receive notifications.": "Почта ещё не привязана — вы не можете входить по коду из письма или восстанавливать аккаунт. Добавьте почту ниже, чтобы получать уведомления.",
+    "Reason": "Причина",
+    "Appeal": "Апелляция",
+    "Approved": "Одобрено",
+    "Rejected": "Отклонено",
+    "Reply": "Ответ",
+    "A reason is required": "Укажите причину",
+    "Account appeals": "Апелляции аккаунтов",
+    "Review appeals from disabled accounts. Approving an appeal restores the account.": "Проверяйте апелляции отключённых аккаунтов. Одобрение апелляции восстанавливает аккаунт.",
+    "Approve account appeal": "Одобрить апелляцию аккаунта",
+    "Reject account appeal": "Отклонить апелляцию аккаунта",
+    "Submit account appeal": "Отправить апелляцию аккаунта",
+    "Appeal rejected": "Апелляция отклонена",
+    "Show the reason to the user": "Показывать причину пользователю",
+    "Allow appeals": "Разрешить апелляции",
+    "Your appeal has been approved. You can now sign in.": "Ваша апелляция одобрена. Теперь вы можете войти.",
+    "Your appeal has been rejected. Sign in to view the reply.": "Ваша апелляция отклонена. Войдите, чтобы увидеть ответ."
 }

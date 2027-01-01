@@ -89,7 +89,7 @@ class IdentityController
         $redirectTo = AuthController::safeRedirectPath($pending['redirect'] ?? '/dashboard');
 
         if ((int)$user['status'] !== 1) {
-            $this->fail(t('This account has been disabled'));
+            AuthController::enterDisabled((int)$user['id']);
             return;
         }
 

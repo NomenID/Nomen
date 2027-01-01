@@ -2558,5 +2558,21 @@
     "You won't receive new-device alerts or email notifications; third-party apps may not get a verified email.": "Je ontvangt geen meldingen over nieuwe apparaten of e-mailmeldingen; externe apps krijgen mogelijk geen geverifieerd e-mailadres.",
     "If you lose your password and passkey, the account can't be recovered.": "Als je je wachtwoord en passkey kwijtraakt, kan het account niet worden hersteld.",
     "I understand that without an email this account may be unrecoverable.": "Ik begrijp dat dit account zonder e-mailadres mogelijk niet kan worden hersteld.",
-    "No email bound yet — you can't use email code sign-in or recover the account. Add one below to receive notifications.": "Nog geen e-mailadres gekoppeld — je kunt niet inloggen met een e-mailcode en het account niet herstellen. Voeg hieronder een e-mailadres toe om meldingen te ontvangen."
+    "No email bound yet — you can't use email code sign-in or recover the account. Add one below to receive notifications.": "Nog geen e-mailadres gekoppeld — je kunt niet inloggen met een e-mailcode en het account niet herstellen. Voeg hieronder een e-mailadres toe om meldingen te ontvangen.",
+    "Reason": "Reden",
+    "Appeal": "Beroep",
+    "Approved": "Goedgekeurd",
+    "Rejected": "Afgewezen",
+    "Reply": "Antwoord",
+    "A reason is required": "Een reden is vereist",
+    "Account appeals": "Accountberoepen",
+    "Review appeals from disabled accounts. Approving an appeal restores the account.": "Bekijk beroepen van uitgeschakelde accounts. Goedkeuren herstelt het account.",
+    "Approve account appeal": "Accountberoep goedkeuren",
+    "Reject account appeal": "Accountberoep afwijzen",
+    "Submit account appeal": "Accountberoep indienen",
+    "Appeal rejected": "Beroep afgewezen",
+    "Show the reason to the user": "De reden aan de gebruiker tonen",
+    "Allow appeals": "Beroepen toestaan",
+    "Your appeal has been approved. You can now sign in.": "Je beroep is goedgekeurd. Je kunt nu inloggen.",
+    "Your appeal has been rejected. Sign in to view the reply.": "Je beroep is afgewezen. Log in om het antwoord te bekijken."
 }

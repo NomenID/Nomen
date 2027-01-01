@@ -67,7 +67,7 @@
 | [admin.user.detail](admin.md) | filter | 1 处 |
 | [admin.user.groups_changed](admin.md) | run | 1 处 |
 | [admin.user.role_changed](admin.md) | run | 2 处 |
-| [admin.user.status_changed](admin.md) | run | 2 处 |
+| [admin.user.status_changed](admin.md) | run | 3 处 |
 | [admin.users.data](admin.md) | filter | 1 处 |
 | [admin.users.filters](admin.md) | filter | 1 处 |
 | [admin.users.query](admin.md) | filter | 1 处 |

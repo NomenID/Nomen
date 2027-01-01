@@ -2558,5 +2558,21 @@
     "You won't receive new-device alerts or email notifications; third-party apps may not get a verified email.": "اعلان دستگاه جدید یا اعلان ایمیل دریافت نمی‌کنید؛ برنامه‌های شخص ثالث ممکن است ایمیل تأییدشده دریافت نکنند.",
     "If you lose your password and passkey, the account can't be recovered.": "اگر گذرواژه و کلید عبور را از دست بدهید، حساب قابل بازیابی نیست.",
     "I understand that without an email this account may be unrecoverable.": "می‌دانم که بدون ایمیل، این حساب ممکن است قابل بازیابی نباشد.",
-    "No email bound yet — you can't use email code sign-in or recover the account. Add one below to receive notifications.": "هنوز ایمیلی متصل نشده — نمی‌توانید با کد ایمیل وارد شوید یا حساب را بازیابی کنید. برای دریافت اعلان‌ها، در زیر ایمیلی اضافه کنید."
+    "No email bound yet — you can't use email code sign-in or recover the account. Add one below to receive notifications.": "هنوز ایمیلی متصل نشده — نمی‌توانید با کد ایمیل وارد شوید یا حساب را بازیابی کنید. برای دریافت اعلان‌ها، در زیر ایمیلی اضافه کنید.",
+    "Reason": "دلیل",
+    "Appeal": "تجدیدنظر",
+    "Approved": "تأیید شد",
+    "Rejected": "رد شد",
+    "Reply": "پاسخ",
+    "A reason is required": "وارد کردن دلیل الزامی است",
+    "Account appeals": "تجدیدنظرهای حساب",
+    "Review appeals from disabled accounts. Approving an appeal restores the account.": "تجدیدنظرهای حساب‌های غیرفعال را بررسی کنید. تأیید یک تجدیدنظر حساب را بازیابی می‌کند.",
+    "Approve account appeal": "تأیید تجدیدنظر حساب",
+    "Reject account appeal": "رد تجدیدنظر حساب",
+    "Submit account appeal": "ارسال تجدیدنظر حساب",
+    "Appeal rejected": "تجدیدنظر رد شد",
+    "Show the reason to the user": "نمایش دلیل به کاربر",
+    "Allow appeals": "اجازه دادن به تجدیدنظرها",
+    "Your appeal has been approved. You can now sign in.": "تجدیدنظر شما تأیید شد. اکنون می‌توانید وارد شوید.",
+    "Your appeal has been rejected. Sign in to view the reply.": "تجدیدنظر شما رد شد. برای دیدن پاسخ وارد شوید."
 }

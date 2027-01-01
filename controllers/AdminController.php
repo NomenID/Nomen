@@ -1,7 +1,7 @@
 <?php
 namespace Nomen\Controllers;
 
-use Nomen\Src\{ActivityLog, Assets, AutoUpdate, Cache, Csrf, Database, Email, EmailPolicy, EmailSet, EmailTemplate, FamilyHelper, Features, Gate, Gender, Hooks, I18n, Password, Permissions, Plugins, RecoveryHelper, RedisClient, Registration, Response, SecurityScreen, Session, SiteHealth, TextDiff, Time, Unid, UpdateCheck, Upgrade, UserActivity, UserDeletion};
+use Nomen\Src\{AccountAppeal, AccountPolicy, AccountStatus, ActivityLog, Assets, AutoUpdate, Cache, Csrf, Database, Email, EmailPolicy, EmailSet, EmailTemplate, FamilyHelper, Features, Gate, Gender, Hooks, I18n, Password, Permissions, Plugins, RecoveryHelper, RedisClient, Registration, Response, SecurityScreen, Session, SiteHealth, TextDiff, Time, Unid, UpdateCheck, Upgrade, UserActivity, UserDeletion};
 use PDO;
 
 /**
@@ -816,7 +816,8 @@ class AdminController
         $stmt = $this->db->prepare(
             'SELECT users.id, users.unid, users.username, users.display_name, users.email, users.email_verified,
                     users.avatar, users.email_send_disabled, users.two_factor_disabled,
-                    users.role, users.status, users.country, users.birth_date, users.gender,
+                    users.role, users.status, users.disabled_reason, users.disabled_note, users.disabled_at, users.disabled_by,
+                    users.country, users.birth_date, users.gender,
                     users.created_at, users.created_by, users.last_login_at, users.last_login_ip, users.two_factor_policy,
                     ua.last_active_at, ua.last_active_ip
              FROM users LEFT JOIN user_activity ua ON ua.user_id = users.id
@@ -1417,7 +1418,10 @@ class AdminController
             Response::json(['success' => false, 'message' => I18n::t('Invalid request')], 403);
         }
 
-        $stmt = $this->db->prepare('SELECT id, username, role, status FROM users WHERE unid = :unid LIMIT 1');
+        $stmt = $this->db->prepare(
+            'SELECT id, username, role, status, disabled_reason, disabled_note
+               FROM users WHERE unid = :unid LIMIT 1'
+        );
         $stmt->execute([':unid' => (string)($_POST['user_unid'] ?? '')]);
         $target = $stmt->fetch();
         $userId = $target ? (int)$target['id'] : 0;
@@ -1445,8 +1449,41 @@ class AdminController
         }
 
         $newStatus = (int)$target['status'] === 1 ? 0 : 1;
-        $this->db->prepare('UPDATE users SET status = :s WHERE id = :id')
-            ->execute([':s' => $newStatus, ':id' => $userId]);
+        $reason = trim((string)($_POST['reason'] ?? ''));
+        $note = trim((string)($_POST['note'] ?? ''));
+
+        if ($newStatus === 0) {
+            if ($reason === '') {
+                Response::json(['success' => false, 'message' => I18n::t('A reason is required')], 422);
+            }
+            if (mb_strlen($reason, 'UTF-8') > 500 || mb_strlen($note, 'UTF-8') > 2000) {
+                Response::json(['success' => false, 'message' => I18n::t('Invalid request, try again')], 422);
+            }
+            AccountStatus::disable($userId, (int)$admin['id'], $reason, $note);
+        } else {
+            AccountStatus::enable($userId);
+            AccountAppeal::closePendingOnEnable($userId, (int)$admin['id']);
+        }
+
+        $changes = [
+            'status' => [
+                'old' => (int)$target['status'] === 1 ? I18n::t('Enabled') : I18n::t('Disabled'),
+                'new' => $newStatus === 1 ? I18n::t('Enabled') : I18n::t('Disabled'),
+            ],
+        ];
+        if ($newStatus === 0) {
+            $changes['disabled_reason'] = ['old' => $target['disabled_reason'] ?? null, 'new' => $reason];
+            if ($note !== '') {
+                $changes['disabled_note'] = ['old' => $target['disabled_note'] ?? null, 'new' => $note];
+            }
+        } else {
+            if (($target['disabled_reason'] ?? null) !== null) {
+                $changes['disabled_reason'] = ['old' => $target['disabled_reason'], 'new' => null];
+            }
+            if (($target['disabled_note'] ?? null) !== null) {
+                $changes['disabled_note'] = ['old' => $target['disabled_note'], 'new' => null];
+            }
+        }
 
         ActivityLog::record([
             'action'   => $newStatus === 1 ? 'admin.user_enable' : 'admin.user_disable',
@@ -1455,10 +1492,7 @@ class AdminController
             'target_id' => $userId,
             'target_name' => $target['username'],
             'summary'  => I18n::t('{:action} user {:name}', ['action' => $newStatus === 1 ? I18n::t('Enabled') : I18n::t('Disabled'), 'name' => $target['username']]),
-            'changes'  => ['status' => [
-                'old' => (int)$target['status'] === 1 ? I18n::t('Enabled') : I18n::t('Disabled'),
-                'new' => $newStatus === 1 ? I18n::t('Enabled') : I18n::t('Disabled'),
-            ]],
+            'changes'  => $changes,
         ]);
 
         Hooks::run('admin.user.status_changed', [(int)$userId, $newStatus, (int)$admin['id']]);
@@ -2158,6 +2192,183 @@ class AdminController
     private function reviewFail(bool $isAjax, string $message): void
     {
         Response::json(['success' => false, 'message' => $message], 422);
+    }
+
+    // ========== 账号申诉 ==========
+
+    public function appeals(): void
+    {
+        $this->requireAbility('users.manage');
+
+        $status = (string)($_GET['status'] ?? '');
+        $search = trim((string)($_GET['q'] ?? ''));
+        $page   = max(1, (int)($_GET['page'] ?? 1));
+
+        $where = ['1=1'];
+        $params = [];
+        if (in_array($status, ['pending', 'approved', 'rejected'], true)) {
+            $where[] = 'a.status = :st';
+            $params[':st'] = $status;
+        }
+        if ($search !== '') {
+            $where[] = '(u.username LIKE :kw OR u.display_name LIKE :kw2)';
+            $kw = '%' . $search . '%';
+            $params[':kw'] = $kw;
+            $params[':kw2'] = $kw;
+        }
+        $whereSql = implode(' AND ', $where);
+
+        $stmt = $this->db->prepare(
+            "SELECT COUNT(*)
+               FROM account_appeals a
+               JOIN users u ON u.id = a.user_id
+              WHERE {$whereSql}"
+        );
+        $stmt->execute($params);
+        $total = (int)$stmt->fetchColumn();
+
+        $stmt = $this->db->prepare(
+            "SELECT a.*, u.unid AS user_unid, u.username, u.display_name, u.status AS user_status,
+                    u.disabled_reason, u.disabled_note, u.disabled_at
+               FROM account_appeals a
+               JOIN users u ON u.id = a.user_id
+              WHERE {$whereSql}
+              ORDER BY (a.status = 'pending') DESC, a.created_at DESC, a.id DESC
+              LIMIT :lim OFFSET :off"
+        );
+        foreach ($params as $key => $value) {
+            $stmt->bindValue($key, $value);
+        }
+        $stmt->bindValue(':lim', self::PER_PAGE, PDO::PARAM_INT);
+        $stmt->bindValue(':off', ($page - 1) * self::PER_PAGE, PDO::PARAM_INT);
+        $stmt->execute();
+        $rows = Time::localizeRows($stmt->fetchAll());
+
+        Response::json([
+            'success'    => true,
+            'appeals'    => $rows,
+            'status'     => $status,
+            'search'     => $search,
+            'pagination' => ['page' => $page, 'pages' => max(1, (int)ceil($total / self::PER_PAGE)), 'total' => $total],
+            'query'      => array_filter(['status' => $status, 'q' => $search]),
+        ]);
+    }
+
+    public function appealApprove(): void
+    {
+        $this->reviewAppeal('approve');
+    }
+
+    public function appealReject(): void
+    {
+        $this->reviewAppeal('reject');
+    }
+
+    private function reviewAppeal(string $mode): void
+    {
+        $admin = $this->requireAbility('users.manage');
+
+        if (!Csrf::validate($_POST['_csrf'] ?? null)) {
+            Response::json(['success' => false, 'message' => I18n::t('Invalid request')], 403);
+        }
+
+        $reply = trim((string)($_POST['admin_reply'] ?? ''));
+        if (mb_strlen($reply, 'UTF-8') > 2000) {
+            Response::json(['success' => false, 'message' => I18n::t('Invalid request, try again')], 422);
+        }
+
+        $stmt = $this->db->prepare('SELECT id, user_id FROM account_appeals WHERE unid = :unid LIMIT 1');
+        $stmt->execute([':unid' => (string)($_POST['appeal_unid'] ?? '')]);
+        $row = $stmt->fetch();
+        if (!$row) {
+            Response::json(['success' => false, 'message' => I18n::t('Request not found')], 404);
+        }
+
+        $userId = (int)$row['user_id'];
+        $stmt = $this->db->prepare('SELECT id, username, role, status FROM users WHERE id = :id LIMIT 1');
+        $stmt->execute([':id' => $userId]);
+        $target = $stmt->fetch();
+        if (!$target) {
+            Response::json(['success' => false, 'message' => I18n::t('User not found')], 404);
+        }
+
+        $actorIsRoot = Permissions::canManageProtected((int)$admin['id']);
+        $targetIsAdmin = self::isAdministratorAccount($userId, (string)$target['role'])
+            || in_array(Permissions::SUPERADMIN_GROUP, Permissions::assignedGroups($userId), true);
+        if ($targetIsAdmin && !$actorIsRoot) {
+            Response::json(['success' => false, 'message' => I18n::t('You do not have permission')], 403);
+        }
+
+        $appeal = $mode === 'approve'
+            ? AccountAppeal::approve((int)$row['id'], (int)$admin['id'], $reply)
+            : AccountAppeal::reject((int)$row['id'], (int)$admin['id'], $reply);
+        if ($appeal === null) {
+            Response::json(['success' => false, 'message' => I18n::t('Operation failed')], 409);
+        }
+
+        ActivityLog::record([
+            'action'      => $mode === 'approve' ? 'account.appeal_approved' : 'account.appeal_rejected',
+            'category'    => ActivityLog::CAT_RECOVERY,
+            'target_type' => 'user',
+            'target_id'   => $userId,
+            'target_name' => (string)$target['username'],
+            'summary'     => I18n::t($mode === 'approve' ? 'Approve account appeal' : 'Reject account appeal')
+                . ' · ' . (string)$target['username'],
+            'changes'     => $mode === 'approve'
+                ? ['status' => ['old' => I18n::t('Disabled'), 'new' => I18n::t('Enabled')]]
+                : null,
+        ]);
+
+        if ($mode === 'approve') {
+            Hooks::run('admin.user.status_changed', [$userId, 1, (int)$admin['id']]);
+        }
+
+        $this->sendAppealDecisionEmail($userId, $mode === 'approve', $reply);
+
+        Response::json([
+            'success' => true,
+            'message' => $mode === 'approve'
+                ? I18n::t('Account enabled')
+                : I18n::t('Appeal rejected'),
+        ]);
+    }
+
+    private function sendAppealDecisionEmail(int $userId, bool $approved, string $reply): void
+    {
+        if (!Email::isConfigured()) {
+            return;
+        }
+
+        $stmt = $this->db->prepare('SELECT email, email_verified FROM users WHERE id = :id LIMIT 1');
+        $stmt->execute([':id' => $userId]);
+        $user = $stmt->fetch();
+        if (!$user || empty($user['email_verified']) || (string)$user['email'] === '') {
+            return;
+        }
+
+        $locale = I18n::emailLocale($userId);
+        $x = static fn(string $key): string => I18n::tIn($locale, $key);
+        $title = $x($approved ? 'Account enabled' : 'Appeal rejected');
+        $blocks = [
+            ['type' => 'paragraph', 'text' => $x($approved
+                ? 'Your appeal has been approved. You can now sign in.'
+                : 'Your appeal has been rejected. Sign in to view the reply.')],
+        ];
+        if ($reply !== '') {
+            $blocks[] = ['type' => 'info', 'items' => [['label' => $x('Reply'), 'value' => $reply]]];
+        }
+
+        Email::send(
+            (string)$user['email'],
+            EmailTemplate::subjectPrefix() . $title,
+            EmailTemplate::render([
+                'preheader' => $title,
+                'badge'     => ['text' => $x('Account appeals'), 'tone' => $approved ? 'success' : 'danger'],
+                'title'     => $title,
+                'blocks'    => $blocks,
+                'button'    => ['text' => $x('Sign in'), 'url' => EmailTemplate::url('/login')],
+            ], $locale)
+        );
     }
 
     // ========== 活动日志 ==========
