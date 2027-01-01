@@ -42,23 +42,44 @@
 
 ### account_appeals
 
-停用账号的申诉。用户验证身份后提交，管理员审核；通过会恢复账号并写回结果。
+停用账号的申诉工单。用户可以和管理员来回回复；管理员可以通过、拒绝或关闭工单，也可以停止接受该账号的后续申诉。
 
 | 字段 | 类型 | 可空 | 默认 | 说明 |
 |---|---|---|---|---|
 | `id` | INT | 否 | — | 自增主键 |
 | `unid` | CHAR(26) | 否 | — | 对外编号（26 位 ULID，界面上只露这个） |
 | `user_id` | INT | 否 | — | 所属账号（`users.id`） |
-| `message` | TEXT | 否 | — | 用户填写的申诉说明 |
-| `status` | ENUM('PENDING','APPROVED','REJECTED') | 否 | pending | `pending` / `approved` / `rejected` |
-| `admin_reply` | TEXT | 是 | — | 管理员处理时留下的回复，用户下次验证身份后能看到 |
+| `message` | TEXT | 否 | — | 用户填写的首条申诉说明 |
+| `status` | ENUM('PENDING','APPROVED','REJECTED','CLOSED') | 否 | pending | `pending` / `approved` / `rejected` / `closed` |
+| `admin_reply` | TEXT | 是 | — | 最后一次处理（通过 / 拒绝 / 关闭）时留下的回复；没有消息行的旧工单也会按它展示历史回复 |
 | `reviewed_by` | INT | 是 | NULL | 处理申诉的管理员 id |
 | `reviewed_at` | DATETIME | 是 | NULL | 管理员处理时间 |
 | `ip_address` | VARCHAR(45) | 是 | NULL | 提交时的 IP |
 | `user_agent` | VARCHAR(500) | 是 | NULL | 提交时的 UA |
 | `created_at` | DATETIME | 否 | CURRENT_TIMESTAMP | 创建时间 |
+| `last_message_at` | DATETIME | 是 | NULL | 最后一条消息的时间，用于后台列表排序；旧工单升级时回填为创建时间 |
 
 索引：主键 `PRIMARY`（id）；唯一 `uk_unid`（unid）；普通 `idx_user`（user_id）；普通 `idx_status_created`（status, created_at）
+
+### account_appeal_messages
+
+申诉工单里的往来消息。`author_type` 分 `user` / `admin` / `note`；`note` 是只给后台看的内部备注，不计入用户轮次。
+
+| 字段 | 类型 | 可空 | 默认 | 说明 |
+|---|---|---|---|---|
+| `id` | INT | 否 | — | 自增主键 |
+| `unid` | CHAR(26) | 否 | — | 对外编号（26 位 ULID，界面上只露这个） |
+| `appeal_id` | INT | 否 | — | — |
+| `user_id` | INT | 否 | — | 所属账号 id（工单主人），删号时跟着工单一起清掉 |
+| `author_type` | ENUM('USER','ADMIN','NOTE') | 否 | user | `user` 用户消息 / `admin` 管理员回复 / `note` 管理员内部备注 |
+| `author_id` | INT | 是 | NULL | 发消息的用户或管理员 id |
+| `author_name` | VARCHAR(100) | 是 | NULL | 发消息时记下的用户名，避免账号删除后找不到作者 |
+| `body` | TEXT | 否 | — | 消息正文 |
+| `ip_address` | VARCHAR(45) | 是 | NULL | 用户发消息时的 IP |
+| `user_agent` | VARCHAR(500) | 是 | NULL | 用户发消息时的 UA |
+| `created_at` | DATETIME | 否 | CURRENT_TIMESTAMP | 创建时间 |
+
+索引：主键 `PRIMARY`（id）；唯一 `uk_unid`（unid）；普通 `idx_appeal`（appeal_id, id）；普通 `idx_user`（user_id）
 
 ### family_groups
 

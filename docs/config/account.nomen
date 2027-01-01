@@ -5,9 +5,9 @@
 >
 > 来源：`config/account.php`
 
-停用账号页与申诉的开关：是否向用户显示停用原因、是否允许已停用账号在验证身份后申诉。默认值在这里，后台「设置」可改。
+停用账号页与申诉的开关：显示停用原因、是否允许申诉、用户能否继续回复、每轮消息上限。默认值在这里，后台「设置」可改。
 
-共 2 项。
+共 4 项。
 
 ## 配置项
 
@@ -15,4 +15,6 @@
 |---|---|---|---|
 | `show_disable_reason` | — | true | Show the reason written by the administrator on the disabled-account page. |
 | `appeal_enabled` | — | false | Allow a disabled user to submit an appeal after verifying their identity. |
+| `appeal_user_replies` | — | true | Let a disabled user keep replying in the appeal ticket. An administrator reply starts a new round. |
+| `appeal_message_limit` | — | 10 | Maximum user messages per round (the opening message counts). 0 means no limit. |
 

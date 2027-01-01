@@ -9,10 +9,115 @@
 
 // 本文件由 code-scripts/docgen.php 从 docs-internal/docmeta/hooks.json 生成，别手改。
 return array (
+  'account.appeal.admin_replied' => 
+  array (
+    'type' => 'run',
+    'args' => 'appealId, adminId, messageId, message',
+  ),
+  'account.appeal.admin_reply.pre' => 
+  array (
+    'type' => 'filter',
+    'args' => 'screen, context',
+  ),
+  'account.appeal.approved' => 
+  array (
+    'type' => 'run',
+    'args' => 'appealId, userId, adminId, reply',
+  ),
+  'account.appeal.block.pre' => 
+  array (
+    'type' => 'filter',
+    'args' => 'screen, context',
+  ),
+  'account.appeal.blocked' => 
+  array (
+    'type' => 'run',
+    'args' => 'userId, adminId, reason',
+  ),
+  'account.appeal.closed' => 
+  array (
+    'type' => 'run',
+    'args' => 'appealId, userId, adminId, reply',
+  ),
+  'account.appeal.limit' => 
+  array (
+    'type' => 'filter',
+    'args' => 'limit, userId, appealId',
+  ),
+  'account.appeal.note_added' => 
+  array (
+    'type' => 'run',
+    'args' => 'appealId, adminId, messageId, note',
+  ),
+  'account.appeal.rejected' => 
+  array (
+    'type' => 'run',
+    'args' => 'appealId, userId, adminId, reply',
+  ),
+  'account.appeal.replied' => 
+  array (
+    'type' => 'run',
+    'args' => 'appealId, userId, messageId, message',
+  ),
+  'account.appeal.reply.pre' => 
+  array (
+    'type' => 'filter',
+    'args' => 'screen, context',
+  ),
+  'account.appeal.review.pre' => 
+  array (
+    'type' => 'filter',
+    'args' => 'screen, context',
+  ),
+  'account.appeal.submit.pre' => 
+  array (
+    'type' => 'filter',
+    'args' => 'screen, context',
+  ),
+  'account.appeal.submitted' => 
+  array (
+    'type' => 'run',
+    'args' => 'appealId, userId, unid',
+  ),
+  'account.appeal.unblocked' => 
+  array (
+    'type' => 'run',
+    'args' => 'userId, adminId',
+  ),
+  'account.disable.pre' => 
+  array (
+    'type' => 'filter',
+    'args' => 'screen, context',
+  ),
+  'account.disabled' => 
+  array (
+    'type' => 'run',
+    'args' => 'userId, adminId, reason, note, source',
+  ),
+  'account.enable.pre' => 
+  array (
+    'type' => 'filter',
+    'args' => 'screen, context',
+  ),
+  'account.enabled' => 
+  array (
+    'type' => 'run',
+    'args' => 'userId, adminId, source',
+  ),
   'activity.levels' => 
   array (
     'type' => 'filter',
     'args' => 'levels',
+  ),
+  'admin.appeals.data' => 
+  array (
+    'type' => 'filter',
+    'args' => 'data, admin',
+  ),
+  'admin.appeals.rows' => 
+  array (
+    'type' => 'filter',
+    'args' => 'rows',
   ),
   'admin.apps.detail' => 
   array (

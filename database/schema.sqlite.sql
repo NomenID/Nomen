@@ -16,11 +16,30 @@ CREATE TABLE account_appeals (
   ip_address TEXT DEFAULT NULL,
   user_agent TEXT DEFAULT NULL,
   created_at TEXT NOT NULL DEFAULT '',
-  CHECK (status IN ('pending','approved','rejected'))
+  last_message_at TEXT DEFAULT NULL,
+  CHECK (status IN ('pending','approved','rejected','closed'))
 );
 CREATE INDEX idx_account_appeals_user ON account_appeals (user_id);
 CREATE INDEX idx_account_appeals_status_created ON account_appeals (status, created_at);
 CREATE UNIQUE INDEX idx_account_appeals_unid ON account_appeals (unid);
+DROP TABLE IF EXISTS account_appeal_messages;
+CREATE TABLE account_appeal_messages (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  unid TEXT NOT NULL,
+  appeal_id INTEGER NOT NULL,
+  user_id INTEGER NOT NULL,
+  author_type TEXT NOT NULL DEFAULT 'user',
+  author_id INTEGER DEFAULT NULL,
+  author_name TEXT DEFAULT NULL,
+  body TEXT NOT NULL,
+  ip_address TEXT DEFAULT NULL,
+  user_agent TEXT DEFAULT NULL,
+  created_at TEXT NOT NULL DEFAULT '',
+  CHECK (author_type IN ('user','admin','note'))
+);
+CREATE INDEX idx_account_appeal_messages_appeal ON account_appeal_messages (appeal_id, id);
+CREATE INDEX idx_account_appeal_messages_user ON account_appeal_messages (user_id);
+CREATE UNIQUE INDEX idx_account_appeal_messages_unid ON account_appeal_messages (unid);
 DROP TABLE IF EXISTS account_recovery_requests;
 CREATE TABLE account_recovery_requests (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -418,6 +437,9 @@ CREATE TABLE users (
   disabled_note TEXT DEFAULT NULL,
   disabled_at TEXT DEFAULT NULL,
   disabled_by INTEGER DEFAULT NULL,
+  appeal_blocked_at TEXT DEFAULT NULL,
+  appeal_blocked_by INTEGER DEFAULT NULL,
+  appeal_block_reason TEXT DEFAULT NULL,
   role TEXT NOT NULL DEFAULT 'user',
   created_by INTEGER DEFAULT NULL,
   two_factor_policy TEXT NOT NULL DEFAULT 'new_device',
@@ -451,6 +473,16 @@ CREATE INDEX idx_user_activity_last_active ON user_activity (last_active_at);
 CREATE TRIGGER account_appeals__insert_defaults AFTER INSERT ON account_appeals
 BEGIN
   UPDATE account_appeals SET
+    created_at = CASE WHEN NEW.created_at IS NULL OR NEW.created_at = '' THEN datetime('now') ELSE NEW.created_at END,
+    last_message_at = CASE WHEN NEW.last_message_at IS NULL OR NEW.last_message_at = ''
+      THEN (CASE WHEN NEW.created_at IS NULL OR NEW.created_at = '' THEN datetime('now') ELSE NEW.created_at END)
+      ELSE NEW.last_message_at END
+  WHERE rowid = NEW.rowid;
+END;
+
+CREATE TRIGGER account_appeal_messages__insert_defaults AFTER INSERT ON account_appeal_messages
+BEGIN
+  UPDATE account_appeal_messages SET
     created_at = CASE WHEN NEW.created_at IS NULL OR NEW.created_at = '' THEN datetime('now') ELSE NEW.created_at END
   WHERE rowid = NEW.rowid;
 END;

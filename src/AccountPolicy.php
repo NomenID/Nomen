@@ -11,16 +11,35 @@ namespace Nomen\Src;
 
 final class AccountPolicy
 {
-    /** @return array{show_disable_reason: bool, appeal_enabled: bool} */
+    /** 后台允许配置的每轮消息上限 */
+    public const MESSAGE_LIMIT_MAX = 1000;
+
+    /**
+     * @return array{
+     *     show_disable_reason: bool,
+     *     appeal_enabled: bool,
+     *     appeal_user_replies: bool,
+     *     appeal_message_limit: int
+     * }
+     */
     public static function defaults(): array
     {
         return [
-            'show_disable_reason' => true,
-            'appeal_enabled'      => false,
+            'show_disable_reason'   => true,
+            'appeal_enabled'        => false,
+            'appeal_user_replies'   => true,
+            'appeal_message_limit'  => 10,
         ];
     }
 
-    /** @return array{show_disable_reason: bool, appeal_enabled: bool} */
+    /**
+     * @return array{
+     *     show_disable_reason: bool,
+     *     appeal_enabled: bool,
+     *     appeal_user_replies: bool,
+     *     appeal_message_limit: int
+     * }
+     */
     public static function config(): array
     {
         $config = self::defaults();
@@ -31,7 +50,7 @@ final class AccountPolicy
             if (is_array($raw)) {
                 foreach (array_keys($config) as $key) {
                     if (array_key_exists($key, $raw)) {
-                        $config[$key] = (bool)$raw[$key];
+                        $config[$key] = self::cast($key, $raw[$key]);
                     }
                 }
             }
@@ -41,13 +60,22 @@ final class AccountPolicy
             foreach (array_keys($config) as $key) {
                 $setting = Settings::get('account.' . $key);
                 if ($setting !== null) {
-                    $config[$key] = (string)$setting === '1';
+                    $config[$key] = self::cast($key, $setting);
                 }
             }
         } catch (\Throwable) {
         }
 
         return $config;
+    }
+
+    private static function cast(string $key, mixed $value): mixed
+    {
+        if ($key === 'appeal_message_limit') {
+            return max(0, min(self::MESSAGE_LIMIT_MAX, (int)$value));
+        }
+
+        return (bool)$value;
     }
 
     public static function showDisableReason(): bool
@@ -58,5 +86,15 @@ final class AccountPolicy
     public static function appealEnabled(): bool
     {
         return self::config()['appeal_enabled'];
+    }
+
+    public static function appealUserReplies(): bool
+    {
+        return self::config()['appeal_user_replies'];
+    }
+
+    public static function appealMessageLimit(): int
+    {
+        return self::config()['appeal_message_limit'];
     }
 }

@@ -22,12 +22,18 @@ const props = defineProps({
   showReason: { type: Boolean, default: false },
   reason: { type: String, default: '' },
   appealEnabled: { type: Boolean, default: false },
+  appealBlocked: { type: Boolean, default: false },
   appeal: { type: Object, default: null },
   canAppeal: { type: Boolean, default: false },
+  canReply: { type: Boolean, default: false },
+  limitReached: { type: Boolean, default: false },
+  messageLimit: { type: Number, default: 0 },
+  userMessageCount: { type: Number, default: 0 },
   error: { type: String, default: '' },
   success: { type: String, default: '' },
   supportEmail: { type: String, default: '' },
   appealUrl: { type: String, default: '/account/appeal' },
+  replyUrl: { type: String, default: '/account/appeal/reply' },
   signInUrl: { type: String, default: '/login' },
 })
 
@@ -36,7 +42,13 @@ const appealStatus = computed(() => {
   if (status === 'pending') return { label: t('Pending'), tone: 'pending' }
   if (status === 'approved') return { label: t('Approved'), tone: 'approved' }
   if (status === 'rejected') return { label: t('Rejected'), tone: 'rejected' }
+  if (status === 'closed') return { label: t('Closed'), tone: 'closed' }
   return null
+})
+
+const remainingMessages = computed(() => {
+  if (!props.canReply || props.messageLimit <= 0) return null
+  return Math.max(0, props.messageLimit - props.userMessageCount)
 })
 </script>
 
@@ -75,6 +87,10 @@ const appealStatus = computed(() => {
     <section v-if="appealEnabled" class="account-disabled__appeal">
       <h2>{{ t('Appeal') }}</h2>
 
+      <p v-if="appealBlocked" class="account-disabled__blocked">
+        {{ t('Appeals are disabled for this account.') }}
+      </p>
+
       <template v-if="appeal">
         <div class="account-disabled__status">
           <span class="account-disabled__badge" :data-tone="appealStatus?.tone">
@@ -84,16 +100,41 @@ const appealStatus = computed(() => {
             {{ t('Submitted at') }} {{ appeal.createdAt }}
           </span>
         </div>
-        <dl class="account-disabled__appeal-meta">
-          <div>
-            <dt>{{ t('Appeal description') }}</dt>
-            <dd>{{ appeal.message }}</dd>
-          </div>
-          <div v-if="appeal.status === 'rejected' && appeal.adminReply">
-            <dt>{{ t('Reply') }}</dt>
-            <dd>{{ appeal.adminReply }}</dd>
-          </div>
-        </dl>
+
+        <ol class="account-disabled__thread">
+          <li
+            v-for="(message, index) in appeal.messages"
+            :key="message.id || 'message-' + index"
+            class="account-disabled__message"
+            :class="{ 'is-admin': message.authorType === 'admin' }"
+          >
+            <div class="account-disabled__message-head">
+              <span class="account-disabled__message-author">
+                {{ message.authorType === 'admin' ? t('Administrator') : (message.authorName || t('User')) }}
+              </span>
+              <span v-if="message.authorType === 'admin' && message.authorName" class="account-disabled__message-name">
+                {{ message.authorName }}
+              </span>
+              <span class="account-disabled__time">{{ message.createdAt }}</span>
+            </div>
+            <p class="account-disabled__message-body">{{ message.body }}</p>
+          </li>
+        </ol>
+
+        <form v-if="canReply" class="account-disabled__form" :action="replyUrl" method="post">
+          <input type="hidden" name="_csrf" :value="csrf">
+          <input type="hidden" name="appeal_unid" :value="appeal.unid">
+          <label for="account-appeal-reply">{{ t('Reply') }}</label>
+          <textarea id="account-appeal-reply" name="message" rows="3" maxlength="2000" required></textarea>
+          <button type="submit" class="btn btn-primary">{{ t('Reply') }}</button>
+          <p v-if="remainingMessages !== null" class="account-disabled__hint">
+            {{ t('Messages left: {:count}', { count: remainingMessages }) }}
+          </p>
+        </form>
+
+        <p v-if="limitReached" class="account-disabled__hint">
+          {{ t('You have reached the message limit. Wait for an administrator to reply.') }}
+        </p>
       </template>
 
       <form v-if="canAppeal" class="account-disabled__form" :action="appealUrl" method="post">
@@ -117,7 +158,7 @@ const appealStatus = computed(() => {
 
 <style scoped>
 .account-disabled {
-  max-width: 520px;
+  max-width: 560px;
 }
 
 .account-disabled__account {
@@ -178,6 +219,16 @@ const appealStatus = computed(() => {
   text-align: left;
 }
 
+.account-disabled__blocked {
+  margin: 0 0 16px;
+  padding: 10px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-tertiary);
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
 .account-disabled__status {
   display: flex;
   align-items: center;
@@ -215,21 +266,45 @@ const appealStatus = computed(() => {
   font-size: var(--text-xs);
 }
 
-.account-disabled__appeal-meta {
+.account-disabled__thread {
   display: grid;
   gap: 10px;
   margin: 0 0 16px;
+  padding: 0;
+  list-style: none;
 }
 
-.account-disabled__appeal-meta dt,
-.account-disabled__form label {
-  display: block;
+.account-disabled__message {
+  padding: 10px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.account-disabled__message.is-admin {
+  border-left: 3px solid var(--color-primary);
+  background: var(--color-bg-tertiary);
+}
+
+.account-disabled__message-head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
   margin-bottom: 4px;
+}
+
+.account-disabled__message-author {
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+  font-weight: 500;
+}
+
+.account-disabled__message-name {
   color: var(--color-text-muted);
   font-size: var(--text-xs);
 }
 
-.account-disabled__appeal-meta dd {
+.account-disabled__message-body {
   margin: 0;
   font-size: var(--text-sm);
   line-height: 1.55;
@@ -240,6 +315,13 @@ const appealStatus = computed(() => {
 .account-disabled__form {
   display: grid;
   gap: 8px;
+  margin-top: 16px;
+}
+
+.account-disabled__form label {
+  display: block;
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
 }
 
 .account-disabled__form textarea {
@@ -263,6 +345,12 @@ const appealStatus = computed(() => {
 
 .account-disabled__form .btn {
   justify-self: start;
+}
+
+.account-disabled__hint {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
 }
 
 .account-disabled__help,

@@ -17,17 +17,39 @@ CREATE TABLE `account_appeals` (
   `unid` char(26) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
   `user_id` int unsigned NOT NULL,
   `message` text COLLATE utf8mb4_unicode_ci NOT NULL,
-  `status` enum('pending','approved','rejected') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'pending',
+  `status` enum('pending','approved','rejected','closed') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'pending',
   `admin_reply` text COLLATE utf8mb4_unicode_ci,
   `reviewed_by` int unsigned DEFAULT NULL,
   `reviewed_at` datetime DEFAULT NULL,
   `ip_address` varchar(45) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `user_agent` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `last_message_at` datetime DEFAULT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_unid` (`unid`),
   KEY `idx_user` (`user_id`),
   KEY `idx_status_created` (`status`,`created_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `account_appeal_messages`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `account_appeal_messages` (
+  `id` int unsigned NOT NULL AUTO_INCREMENT,
+  `unid` char(26) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  `appeal_id` int unsigned NOT NULL,
+  `user_id` int unsigned NOT NULL,
+  `author_type` enum('user','admin','note') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'user',
+  `author_id` int unsigned DEFAULT NULL,
+  `author_name` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `body` text COLLATE utf8mb4_unicode_ci NOT NULL,
+  `ip_address` varchar(45) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `user_agent` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_unid` (`unid`),
+  KEY `idx_appeal` (`appeal_id`,`id`),
+  KEY `idx_user` (`user_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `account_recovery_requests`;
@@ -491,6 +513,9 @@ CREATE TABLE `users` (
   `disabled_note` text COLLATE utf8mb4_unicode_ci,
   `disabled_at` datetime DEFAULT NULL,
   `disabled_by` int unsigned DEFAULT NULL,
+  `appeal_blocked_at` datetime DEFAULT NULL,
+  `appeal_blocked_by` int unsigned DEFAULT NULL,
+  `appeal_block_reason` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `role` enum('user','admin') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'user',
   `created_by` int unsigned DEFAULT NULL COMMENT '后台建号的管理员 id；自注册为空',
   `two_factor_policy` enum('every_login','new_device') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'new_device' COMMENT '两步验证强度: every_login=每次登录都验证; new_device=仅新设备首次验证',

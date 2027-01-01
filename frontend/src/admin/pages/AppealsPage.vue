@@ -26,26 +26,36 @@ const data = ref(null)
 const busyId = ref('')
 const filters = reactive({ q: '', status: '' })
 const replies = reactive({})
+const notes = reactive({})
 
 const statuses = [
   { value: '', label: 'All' },
   { value: 'pending', label: 'Pending' },
   { value: 'approved', label: 'Approved' },
   { value: 'rejected', label: 'Rejected' },
+  { value: 'closed', label: 'Closed' },
 ]
 const statusTone = {
   pending: 'warning',
   approved: 'primary',
   rejected: 'danger',
+  closed: 'muted',
 }
 const statusLabel = {
   pending: 'Pending',
   approved: 'Approved',
   rejected: 'Rejected',
+  closed: 'Closed',
 }
 
 function statusText(value) {
   return statusLabel[value] || value
+}
+
+function authorLabel(message) {
+  if (message.author_type === 'admin') return t('Administrator')
+  if (message.author_type === 'note') return t('Internal note')
+  return message.author_name || t('User')
 }
 
 async function load(page = 1) {
@@ -59,11 +69,8 @@ async function load(page = 1) {
     data.value = await apiGet('/api/admin/appeals' + (params.toString() ? '?' + params.toString() : ''))
     router.replace({ path: '/admin/appeals', query: Object.fromEntries(params) })
     for (const appeal of data.value.appeals || []) {
-      if (appeal.status !== 'pending') {
-        replies[appeal.unid] = appeal.admin_reply || ''
-      } else if (!(appeal.unid in replies)) {
-        replies[appeal.unid] = ''
-      }
+      if (!(appeal.unid in replies)) replies[appeal.unid] = ''
+      if (!(appeal.unid in notes)) notes[appeal.unid] = ''
     }
   } catch (err) {
     error.value = t('Could not load the request list')
@@ -83,14 +90,74 @@ function reset() {
   load(1)
 }
 
-function isBusy(appeal) {
+function isBusy(appeal, action) {
+  return busyId.value === appeal.unid + ':' + action
+}
+
+function isAnyBusy(appeal) {
   return busyId.value.startsWith(appeal.unid + ':')
+    || busyId.value.startsWith('user:' + appeal.user_unid + ':')
+}
+
+function currentPage() {
+  return data.value?.pagination?.page || 1
+}
+
+async function sendReply(appeal) {
+  const message = (replies[appeal.unid] || '').trim()
+  if (!message) return
+  busyId.value = appeal.unid + ':reply'
+  try {
+    const result = await apiPost('/admin/appeals/reply', {
+      appeal_unid: appeal.unid,
+      message,
+    })
+    window.Nomen.toast(result.message || t('Operation failed'), result.success ? 'success' : 'error')
+    if (result.success) {
+      replies[appeal.unid] = ''
+      await load(currentPage())
+    }
+  } catch (err) {
+    window.Nomen.toast(t('Operation failed'), 'error')
+  } finally {
+    busyId.value = ''
+  }
+}
+
+async function addNote(appeal) {
+  const note = (notes[appeal.unid] || '').trim()
+  if (!note) return
+  busyId.value = appeal.unid + ':note'
+  try {
+    const result = await apiPost('/admin/appeals/note', {
+      appeal_unid: appeal.unid,
+      note,
+    })
+    window.Nomen.toast(result.message || t('Operation failed'), result.success ? 'success' : 'error')
+    if (result.success) {
+      notes[appeal.unid] = ''
+      await load(currentPage())
+    }
+  } catch (err) {
+    window.Nomen.toast(t('Operation failed'), 'error')
+  } finally {
+    busyId.value = ''
+  }
 }
 
 async function act(appeal, mode) {
-  const title = mode === 'approve' ? t('Approve account appeal') : t('Reject account appeal')
+  const title = mode === 'approve'
+    ? t('Approve account appeal')
+    : mode === 'close'
+      ? t('Close ticket')
+      : t('Reject account appeal')
+  const confirmText = mode === 'approve'
+    ? t('Approve')
+    : mode === 'close'
+      ? t('Close')
+      : t('Reject')
   const ok = await window.Nomen.confirm(title, '', {
-    confirmText: mode === 'approve' ? t('Approve') : t('Reject'),
+    confirmText,
     cancelText: t('Cancel'),
   })
   if (!ok) return
@@ -102,7 +169,61 @@ async function act(appeal, mode) {
       admin_reply: replies[appeal.unid] || '',
     })
     window.Nomen.toast(result.message || t('Operation failed'), result.success ? 'success' : 'error')
-    if (result.success) await load(data.value?.pagination?.page || 1)
+    if (result.success) {
+      replies[appeal.unid] = ''
+      await load(currentPage())
+    }
+  } catch (err) {
+    window.Nomen.toast(t('Operation failed'), 'error')
+  } finally {
+    busyId.value = ''
+  }
+}
+
+async function stopAppeals(appeal) {
+  const reason = await window.Nomen.prompt(
+    t('Stop accepting appeals'),
+    t('Appeals are disabled for this account.'),
+    {
+      inputType: 'text',
+      confirmText: t('Stop accepting appeals'),
+      cancelText: t('Cancel'),
+      placeholder: t('Reason'),
+      danger: true,
+      required: true,
+    },
+  )
+  if (reason === null) return
+
+  busyId.value = 'user:' + appeal.user_unid + ':block'
+  try {
+    const result = await apiPost('/admin/appeals/block', {
+      user_unid: appeal.user_unid,
+      reason,
+    })
+    window.Nomen.toast(result.message || t('Operation failed'), result.success ? 'success' : 'error')
+    if (result.success) await load(currentPage())
+  } catch (err) {
+    window.Nomen.toast(t('Operation failed'), 'error')
+  } finally {
+    busyId.value = ''
+  }
+}
+
+async function allowAppeals(appeal) {
+  const ok = await window.Nomen.confirm(t('Accept appeals again'), '', {
+    confirmText: t('Accept appeals again'),
+    cancelText: t('Cancel'),
+  })
+  if (!ok) return
+
+  busyId.value = 'user:' + appeal.user_unid + ':unblock'
+  try {
+    const result = await apiPost('/admin/appeals/unblock', {
+      user_unid: appeal.user_unid,
+    })
+    window.Nomen.toast(result.message || t('Operation failed'), result.success ? 'success' : 'error')
+    if (result.success) await load(currentPage())
   } catch (err) {
     window.Nomen.toast(t('Operation failed'), 'error')
   } finally {
@@ -155,9 +276,27 @@ onMounted(() => load(1))
             <span class="appeal__time">{{ t('Submitted at') }} {{ appeal.created_at }}</span>
           </header>
 
-          <dl class="a-kv appeal__meta">
-            <dt>{{ t('Appeal description') }}</dt>
-            <dd class="appeal__text">{{ appeal.message }}</dd>
+          <div class="appeal__account-actions">
+            <template v-if="appeal.appeal_blocked_at">
+              <span class="appeal__blocked-note">{{ t('Appeals are disabled for this account.') }}</span>
+              <span v-if="appeal.appeal_block_reason" class="appeal__blocked-reason">{{ appeal.appeal_block_reason }}</span>
+              <button
+                class="a-btn a-btn--ghost a-btn--sm"
+                type="button"
+                :disabled="isAnyBusy(appeal)"
+                @click="allowAppeals(appeal)"
+              >{{ busyId === 'user:' + appeal.user_unid + ':unblock' ? t('Working…') : t('Accept appeals again') }}</button>
+            </template>
+            <button
+              v-else
+              class="a-btn a-btn--ghost a-btn--sm"
+              type="button"
+              :disabled="isAnyBusy(appeal)"
+              @click="stopAppeals(appeal)"
+            >{{ busyId === 'user:' + appeal.user_unid + ':block' ? t('Working…') : t('Stop accepting appeals') }}</button>
+          </div>
+
+          <dl v-if="appeal.disabled_reason || appeal.disabled_note" class="a-kv appeal__meta">
             <template v-if="appeal.disabled_reason">
               <dt>{{ t('Reason') }}</dt>
               <dd class="appeal__text">{{ appeal.disabled_reason }}</dd>
@@ -168,7 +307,28 @@ onMounted(() => load(1))
             </template>
           </dl>
 
+          <ol class="appeal__thread">
+            <li
+              v-for="(message, index) in appeal.messages"
+              :key="message.id || 'message-' + index"
+              class="appeal__message"
+              :class="{ 'is-admin': message.author_type === 'admin', 'is-note': message.author_type === 'note' }"
+            >
+              <div class="appeal__message-head">
+                <span class="appeal__message-author">{{ authorLabel(message) }}</span>
+                <span v-if="message.author_type !== 'user' && message.author_name" class="appeal__message-name">
+                  {{ message.author_name }}
+                </span>
+                <span class="appeal__time">{{ message.created_at }}</span>
+              </div>
+              <p class="appeal__message-body">{{ message.body }}</p>
+            </li>
+          </ol>
+
           <template v-if="appeal.status === 'pending'">
+            <p v-if="appeal.message_limit > 0" class="appeal__limit">
+              {{ t('Messages') }}: {{ appeal.user_message_count }} / {{ appeal.message_limit }}
+            </p>
             <label class="appeal__reply-label" :for="'reply-' + appeal.unid">{{ t('Reply') }}</label>
             <textarea
               :id="'reply-' + appeal.unid"
@@ -176,30 +336,59 @@ onMounted(() => load(1))
               class="a-input appeal__reply"
               rows="3"
               maxlength="2000"
+              :disabled="isAnyBusy(appeal)"
             ></textarea>
             <div class="appeal__actions">
               <button
                 class="a-btn a-btn--primary"
                 type="button"
-                :disabled="isBusy(appeal)"
+                :disabled="isAnyBusy(appeal) || !replies[appeal.unid]?.trim()"
+                @click="sendReply(appeal)"
+              >{{ isBusy(appeal, 'reply') ? t('Working…') : t('Reply') }}</button>
+              <button
+                class="a-btn a-btn--primary"
+                type="button"
+                :disabled="isAnyBusy(appeal)"
                 @click="act(appeal, 'approve')"
-              >{{ busyId === appeal.unid + ':approve' ? t('Working…') : t('Approve') }}</button>
+              >{{ isBusy(appeal, 'approve') ? t('Working…') : t('Approve') }}</button>
               <button
                 class="a-btn a-btn--danger"
                 type="button"
-                :disabled="isBusy(appeal)"
+                :disabled="isAnyBusy(appeal)"
                 @click="act(appeal, 'reject')"
-              >{{ busyId === appeal.unid + ':reject' ? t('Working…') : t('Reject') }}</button>
+              >{{ isBusy(appeal, 'reject') ? t('Working…') : t('Reject') }}</button>
+              <button
+                class="a-btn a-btn--ghost"
+                type="button"
+                :disabled="isAnyBusy(appeal)"
+                @click="act(appeal, 'close')"
+              >{{ isBusy(appeal, 'close') ? t('Working…') : t('Close ticket') }}</button>
             </div>
           </template>
 
           <template v-else>
-            <dl v-if="appeal.admin_reply" class="a-kv appeal__meta">
-              <dt>{{ t('Reply') }}</dt>
-              <dd class="appeal__text">{{ appeal.admin_reply }}</dd>
-            </dl>
             <p v-if="appeal.reviewed_at" class="a-text a-text--muted">{{ t('Reviewed at') }} {{ appeal.reviewed_at }}</p>
           </template>
+
+          <div class="appeal__note">
+            <label class="appeal__reply-label" :for="'note-' + appeal.unid">{{ t('Internal note') }}</label>
+            <textarea
+              :id="'note-' + appeal.unid"
+              v-model="notes[appeal.unid]"
+              class="a-input appeal__reply"
+              rows="2"
+              maxlength="2000"
+              :disabled="isAnyBusy(appeal)"
+            ></textarea>
+            <div class="appeal__actions">
+              <button
+                class="a-btn a-btn--ghost"
+                type="button"
+                :disabled="isAnyBusy(appeal) || !notes[appeal.unid]?.trim()"
+                @click="addNote(appeal)"
+              >{{ isBusy(appeal, 'note') ? t('Working…') : t('Add') }}</button>
+            </div>
+          </div>
         </article>
       </div>
     </AdminCard>
@@ -251,6 +440,24 @@ onMounted(() => load(1))
   white-space: nowrap;
 }
 
+.appeal__account-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.appeal__blocked-note,
+.appeal__blocked-reason {
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+}
+
+.appeal__blocked-reason {
+  padding-left: 8px;
+  border-left: 1px solid var(--color-border);
+}
+
 .appeal__meta {
   margin: 0;
 }
@@ -259,6 +466,63 @@ onMounted(() => load(1))
   line-height: 1.55;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+}
+
+.appeal__thread {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.appeal__message {
+  padding: 10px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.appeal__message.is-admin {
+  border-left: 3px solid var(--color-primary);
+  background: var(--color-bg-tertiary);
+}
+
+.appeal__message.is-note {
+  border-style: dashed;
+  background: var(--color-bg-tertiary);
+}
+
+.appeal__message-head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 4px;
+}
+
+.appeal__message-author {
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+  font-weight: 500;
+}
+
+.appeal__message-name {
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+}
+
+.appeal__message-body {
+  margin: 0;
+  font-size: var(--text-sm);
+  line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.appeal__limit {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
 }
 
 .appeal__reply-label {
@@ -275,5 +539,12 @@ onMounted(() => load(1))
   display: flex;
   gap: 8px;
   flex-wrap: wrap;
+}
+
+.appeal__note {
+  display: grid;
+  gap: 8px;
+  padding-top: 4px;
+  border-top: 1px dashed var(--color-border);
 }
 </style>

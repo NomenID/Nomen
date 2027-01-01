@@ -298,6 +298,7 @@ $router->get('/logout',   [AuthController::class, 'logout']);
 $router->post('/logout',  [AuthController::class, 'logoutNow']);
 $router->get('/account/disabled', [AccountDisabledController::class, 'show']);
 $router->post('/account/appeal',  [AccountDisabledController::class, 'submitAppeal']);
+$router->post('/account/appeal/reply', [AccountDisabledController::class, 'replyAppeal']);
 
 // 第三方登录（GitHub / Google / Microsoft / CaelLabID / 自定义 OAuth2）
 $router->get('/auth/{slug}/redirect', [IdentityController::class, 'redirect']);
@@ -537,6 +538,11 @@ $router->post('/admin/recovery/resend',     [AdminController::class, 'recoveryRe
 $router->get('/api/admin/appeals',           [AdminController::class, 'appeals'], ['can:users.manage']);
 $router->post('/admin/appeals/approve',      [AdminController::class, 'appealApprove'], ['can:users.manage']);
 $router->post('/admin/appeals/reject',       [AdminController::class, 'appealReject'], ['can:users.manage']);
+$router->post('/admin/appeals/close',        [AdminController::class, 'appealClose'], ['can:users.manage']);
+$router->post('/admin/appeals/reply',        [AdminController::class, 'appealReply'], ['can:users.manage']);
+$router->post('/admin/appeals/note',         [AdminController::class, 'appealNote'], ['can:users.manage']);
+$router->post('/admin/appeals/block',        [AdminController::class, 'appealBlock'], ['can:users.manage']);
+$router->post('/admin/appeals/unblock',      [AdminController::class, 'appealUnblock'], ['can:users.manage']);
 $router->get('/api/admin/logs',             [AdminController::class, 'logs'], ['can:logs.view']);
 $router->get('/api/admin/logs/{id}',        [AdminController::class, 'logDetail'], ['can:logs.view']);
 $router->get('/api/admin/settings',         [AdminSettingsController::class, 'index'], ['can:settings.manage']);

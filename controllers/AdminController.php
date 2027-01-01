@@ -1,7 +1,7 @@
 <?php
 namespace Nomen\Controllers;
 
-use Nomen\Src\{AccountAppeal, AccountPolicy, AccountStatus, ActivityLog, Assets, AutoUpdate, Cache, Csrf, Database, Email, EmailPolicy, EmailSet, EmailTemplate, FamilyHelper, Features, Gate, Gender, Hooks, I18n, Password, Permissions, Plugins, RecoveryHelper, RedisClient, Registration, Response, SecurityScreen, Session, SiteHealth, TextDiff, Time, Unid, UpdateCheck, Upgrade, UserActivity, UserDeletion};
+use Nomen\Src\{AccountAppeal, AccountBlocked, AccountPolicy, AccountStatus, ActivityLog, Assets, AutoUpdate, Cache, Csrf, Database, Email, EmailPolicy, EmailSet, EmailTemplate, FamilyHelper, Features, Gate, Gender, Hooks, I18n, Password, Permissions, Plugins, RecoveryHelper, RedisClient, Registration, Response, SecurityScreen, Session, SiteHealth, TextDiff, Time, Unid, UpdateCheck, Upgrade, UserActivity, UserDeletion};
 use PDO;
 
 /**
@@ -1452,17 +1452,21 @@ class AdminController
         $reason = trim((string)($_POST['reason'] ?? ''));
         $note = trim((string)($_POST['note'] ?? ''));
 
-        if ($newStatus === 0) {
-            if ($reason === '') {
-                Response::json(['success' => false, 'message' => I18n::t('A reason is required')], 422);
+        try {
+            if ($newStatus === 0) {
+                if ($reason === '') {
+                    Response::json(['success' => false, 'message' => I18n::t('A reason is required')], 422);
+                }
+                if (mb_strlen($reason, 'UTF-8') > 500 || mb_strlen($note, 'UTF-8') > 2000) {
+                    Response::json(['success' => false, 'message' => I18n::t('Invalid request, try again')], 422);
+                }
+                AccountStatus::disable($userId, (int)$admin['id'], $reason, $note);
+            } else {
+                AccountStatus::enable($userId);
+                AccountAppeal::closePendingOnEnable($userId, (int)$admin['id']);
             }
-            if (mb_strlen($reason, 'UTF-8') > 500 || mb_strlen($note, 'UTF-8') > 2000) {
-                Response::json(['success' => false, 'message' => I18n::t('Invalid request, try again')], 422);
-            }
-            AccountStatus::disable($userId, (int)$admin['id'], $reason, $note);
-        } else {
-            AccountStatus::enable($userId);
-            AccountAppeal::closePendingOnEnable($userId, (int)$admin['id']);
+        } catch (AccountBlocked $e) {
+            Response::json(['success' => false, 'message' => $e->getMessage()], 422);
         }
 
         $changes = [
@@ -2198,7 +2202,7 @@ class AdminController
 
     public function appeals(): void
     {
-        $this->requireAbility('users.manage');
+        $admin = $this->requireAbility('users.manage');
 
         $status = (string)($_GET['status'] ?? '');
         $search = trim((string)($_GET['q'] ?? ''));
@@ -2206,7 +2210,7 @@ class AdminController
 
         $where = ['1=1'];
         $params = [];
-        if (in_array($status, ['pending', 'approved', 'rejected'], true)) {
+        if (in_array($status, ['pending', 'approved', 'rejected', 'closed'], true)) {
             $where[] = 'a.status = :st';
             $params[':st'] = $status;
         }
@@ -2229,11 +2233,14 @@ class AdminController
 
         $stmt = $this->db->prepare(
             "SELECT a.*, u.unid AS user_unid, u.username, u.display_name, u.status AS user_status,
-                    u.disabled_reason, u.disabled_note, u.disabled_at
+                    u.disabled_reason, u.disabled_note, u.disabled_at,
+                    u.appeal_blocked_at, u.appeal_blocked_by, u.appeal_block_reason
                FROM account_appeals a
                JOIN users u ON u.id = a.user_id
               WHERE {$whereSql}
-              ORDER BY (a.status = 'pending') DESC, a.created_at DESC, a.id DESC
+              ORDER BY (a.status = 'pending') DESC,
+                       COALESCE(a.last_message_at, a.created_at) DESC,
+                       a.id DESC
               LIMIT :lim OFFSET :off"
         );
         foreach ($params as $key => $value) {
@@ -2242,16 +2249,30 @@ class AdminController
         $stmt->bindValue(':lim', self::PER_PAGE, PDO::PARAM_INT);
         $stmt->bindValue(':off', ($page - 1) * self::PER_PAGE, PDO::PARAM_INT);
         $stmt->execute();
-        $rows = Time::localizeRows($stmt->fetchAll());
+        $rows = $stmt->fetchAll();
 
-        Response::json([
+        $threads = AccountAppeal::threadsFor($rows, true);
+        foreach ($rows as &$row) {
+            $appealId = (int)$row['id'];
+            $row['messages'] = Time::localizeRows($threads[$appealId] ?? []);
+            $row['message_limit'] = AccountAppeal::messageLimit((int)$row['user_id'], $appealId);
+            $row['user_message_count'] = AccountAppeal::roundUsed($appealId);
+        }
+        unset($row);
+
+        $rows = Time::localizeRows($rows);
+        $rows = Hooks::filter('admin.appeals.rows', $rows);
+
+        $payload = [
             'success'    => true,
             'appeals'    => $rows,
             'status'     => $status,
             'search'     => $search,
             'pagination' => ['page' => $page, 'pages' => max(1, (int)ceil($total / self::PER_PAGE)), 'total' => $total],
             'query'      => array_filter(['status' => $status, 'q' => $search]),
-        ]);
+        ];
+
+        Response::json(Hooks::filter('admin.appeals.data', $payload, $admin));
     }
 
     public function appealApprove(): void
@@ -2264,6 +2285,11 @@ class AdminController
         $this->reviewAppeal('reject');
     }
 
+    public function appealClose(): void
+    {
+        $this->reviewAppeal('close');
+    }
+
     private function reviewAppeal(string $mode): void
     {
         $admin = $this->requireAbility('users.manage');
@@ -2273,47 +2299,70 @@ class AdminController
         }
 
         $reply = trim((string)($_POST['admin_reply'] ?? ''));
-        if (mb_strlen($reply, 'UTF-8') > 2000) {
+        if (mb_strlen($reply, 'UTF-8') > AccountAppeal::MESSAGE_MAX) {
             Response::json(['success' => false, 'message' => I18n::t('Invalid request, try again')], 422);
         }
 
-        $stmt = $this->db->prepare('SELECT id, user_id FROM account_appeals WHERE unid = :unid LIMIT 1');
-        $stmt->execute([':unid' => (string)($_POST['appeal_unid'] ?? '')]);
-        $row = $stmt->fetch();
-        if (!$row) {
+        $row = $this->findAppealByUnid((string)($_POST['appeal_unid'] ?? ''));
+        if ($row === null) {
             Response::json(['success' => false, 'message' => I18n::t('Request not found')], 404);
         }
 
         $userId = (int)$row['user_id'];
-        $stmt = $this->db->prepare('SELECT id, username, role, status FROM users WHERE id = :id LIMIT 1');
-        $stmt->execute([':id' => $userId]);
-        $target = $stmt->fetch();
-        if (!$target) {
+        $target = $this->findUserForAppeal($userId);
+        if ($target === null) {
             Response::json(['success' => false, 'message' => I18n::t('User not found')], 404);
         }
-
-        $actorIsRoot = Permissions::canManageProtected((int)$admin['id']);
-        $targetIsAdmin = self::isAdministratorAccount($userId, (string)$target['role'])
-            || in_array(Permissions::SUPERADMIN_GROUP, Permissions::assignedGroups($userId), true);
-        if ($targetIsAdmin && !$actorIsRoot) {
+        if (!self::canManageAppealTarget($admin, $target)) {
             Response::json(['success' => false, 'message' => I18n::t('You do not have permission')], 403);
         }
 
-        $appeal = $mode === 'approve'
-            ? AccountAppeal::approve((int)$row['id'], (int)$admin['id'], $reply)
-            : AccountAppeal::reject((int)$row['id'], (int)$admin['id'], $reply);
+        try {
+            $appeal = match ($mode) {
+                'approve' => AccountAppeal::approve(
+                    (int)$row['id'],
+                    (int)$admin['id'],
+                    $reply,
+                    (string)$admin['username']
+                ),
+                'close' => AccountAppeal::close(
+                    (int)$row['id'],
+                    (int)$admin['id'],
+                    $reply,
+                    (string)$admin['username']
+                ),
+                default => AccountAppeal::reject(
+                    (int)$row['id'],
+                    (int)$admin['id'],
+                    $reply,
+                    (string)$admin['username']
+                ),
+            };
+        } catch (AccountBlocked $e) {
+            Response::json(['success' => false, 'message' => $e->getMessage()], 422);
+        }
         if ($appeal === null) {
             Response::json(['success' => false, 'message' => I18n::t('Operation failed')], 409);
         }
 
+        $action = match ($mode) {
+            'approve' => 'account.appeal_approved',
+            'close'   => 'account.appeal_closed',
+            default   => 'account.appeal_rejected',
+        };
+        $summary = match ($mode) {
+            'approve' => I18n::t('Approve account appeal'),
+            'close'   => I18n::t('Close ticket'),
+            default   => I18n::t('Reject account appeal'),
+        };
+
         ActivityLog::record([
-            'action'      => $mode === 'approve' ? 'account.appeal_approved' : 'account.appeal_rejected',
+            'action'      => $action,
             'category'    => ActivityLog::CAT_RECOVERY,
             'target_type' => 'user',
             'target_id'   => $userId,
             'target_name' => (string)$target['username'],
-            'summary'     => I18n::t($mode === 'approve' ? 'Approve account appeal' : 'Reject account appeal')
-                . ' · ' . (string)$target['username'],
+            'summary'     => $summary . ' · ' . (string)$target['username'],
             'changes'     => $mode === 'approve'
                 ? ['status' => ['old' => I18n::t('Disabled'), 'new' => I18n::t('Enabled')]]
                 : null,
@@ -2323,17 +2372,246 @@ class AdminController
             Hooks::run('admin.user.status_changed', [$userId, 1, (int)$admin['id']]);
         }
 
-        $this->sendAppealDecisionEmail($userId, $mode === 'approve', $reply);
+        if ($mode === 'close') {
+            $this->sendAppealClosedEmail($userId, $reply);
+        } else {
+            $this->sendAppealDecisionEmail($userId, $mode === 'approve', $reply);
+        }
 
         Response::json([
             'success' => true,
-            'message' => $mode === 'approve'
-                ? I18n::t('Account enabled')
-                : I18n::t('Appeal rejected'),
+            'message' => match ($mode) {
+                'approve' => I18n::t('Account enabled'),
+                'close'   => I18n::t('Closed'),
+                default   => I18n::t('Appeal rejected'),
+            },
         ]);
     }
 
+    public function appealReply(): void
+    {
+        $admin = $this->requireAbility('users.manage');
+
+        if (!Csrf::validate($_POST['_csrf'] ?? null)) {
+            Response::json(['success' => false, 'message' => I18n::t('Invalid request')], 403);
+        }
+
+        $message = trim((string)($_POST['message'] ?? ''));
+        if ($message === '' || mb_strlen($message, 'UTF-8') > AccountAppeal::MESSAGE_MAX) {
+            Response::json(['success' => false, 'message' => I18n::t('Invalid request, try again')], 422);
+        }
+
+        $row = $this->findAppealByUnid((string)($_POST['appeal_unid'] ?? ''));
+        if ($row === null) {
+            Response::json(['success' => false, 'message' => I18n::t('Request not found')], 404);
+        }
+        $target = $this->findUserForAppeal((int)$row['user_id']);
+        if ($target === null) {
+            Response::json(['success' => false, 'message' => I18n::t('User not found')], 404);
+        }
+        if (!self::canManageAppealTarget($admin, $target)) {
+            Response::json(['success' => false, 'message' => I18n::t('You do not have permission')], 403);
+        }
+
+        try {
+            $result = AccountAppeal::adminReply(
+                (int)$row['id'],
+                (int)$admin['id'],
+                $message,
+                (string)$admin['username'],
+                (string)($_SERVER['REMOTE_ADDR'] ?? ''),
+                (string)($_SERVER['HTTP_USER_AGENT'] ?? '')
+            );
+        } catch (AccountBlocked $e) {
+            Response::json(['success' => false, 'message' => $e->getMessage()], 422);
+        }
+
+        if (!$result['ok']) {
+            Response::json([
+                'success' => false,
+                'message' => $result['error'] === 'status'
+                    ? I18n::t('Operation failed')
+                    : I18n::t('Request not found'),
+            ], $result['error'] === 'status' ? 409 : 404);
+        }
+
+        $this->sendAppealReplyEmail((int)$row['user_id'], $message);
+
+        Response::json(['success' => true, 'message' => I18n::t('Saved')]);
+    }
+
+    public function appealNote(): void
+    {
+        $admin = $this->requireAbility('users.manage');
+
+        if (!Csrf::validate($_POST['_csrf'] ?? null)) {
+            Response::json(['success' => false, 'message' => I18n::t('Invalid request')], 403);
+        }
+
+        $note = trim((string)($_POST['note'] ?? ''));
+        if ($note === '' || mb_strlen($note, 'UTF-8') > AccountAppeal::MESSAGE_MAX) {
+            Response::json(['success' => false, 'message' => I18n::t('Invalid request, try again')], 422);
+        }
+
+        $row = $this->findAppealByUnid((string)($_POST['appeal_unid'] ?? ''));
+        if ($row === null) {
+            Response::json(['success' => false, 'message' => I18n::t('Request not found')], 404);
+        }
+        $target = $this->findUserForAppeal((int)$row['user_id']);
+        if ($target === null) {
+            Response::json(['success' => false, 'message' => I18n::t('User not found')], 404);
+        }
+        if (!self::canManageAppealTarget($admin, $target)) {
+            Response::json(['success' => false, 'message' => I18n::t('You do not have permission')], 403);
+        }
+
+        $result = AccountAppeal::addNote((int)$row['id'], (int)$admin['id'], $note, (string)$admin['username']);
+        if (!$result['ok']) {
+            Response::json(['success' => false, 'message' => I18n::t('Operation failed')], 409);
+        }
+
+        Response::json(['success' => true, 'message' => I18n::t('Saved')]);
+    }
+
+    public function appealBlock(): void
+    {
+        $admin = $this->requireAbility('users.manage');
+
+        if (!Csrf::validate($_POST['_csrf'] ?? null)) {
+            Response::json(['success' => false, 'message' => I18n::t('Invalid request')], 403);
+        }
+
+        $target = $this->findUserByUnid((string)($_POST['user_unid'] ?? ''));
+        if ($target === null) {
+            Response::json(['success' => false, 'message' => I18n::t('User not found')], 404);
+        }
+        if (!self::canManageAppealTarget($admin, $target)) {
+            Response::json(['success' => false, 'message' => I18n::t('You do not have permission')], 403);
+        }
+
+        $reason = trim((string)($_POST['reason'] ?? ''));
+        if ($reason === '') {
+            Response::json(['success' => false, 'message' => I18n::t('A reason is required')], 422);
+        }
+        if (mb_strlen($reason, 'UTF-8') > AccountAppeal::BLOCK_REASON_MAX) {
+            Response::json(['success' => false, 'message' => I18n::t('Invalid request, try again')], 422);
+        }
+
+        try {
+            $ok = AccountAppeal::block((int)$target['id'], (int)$admin['id'], $reason, (string)$admin['username']);
+        } catch (AccountBlocked $e) {
+            Response::json(['success' => false, 'message' => $e->getMessage()], 422);
+        }
+        if (!$ok) {
+            Response::json(['success' => false, 'message' => I18n::t('User not found')], 404);
+        }
+
+        ActivityLog::record([
+            'action'      => 'account.appeal_blocked',
+            'category'    => ActivityLog::CAT_RECOVERY,
+            'target_type' => 'user',
+            'target_id'   => (int)$target['id'],
+            'target_name' => (string)$target['username'],
+            'summary'     => I18n::t('Stop accepting appeals') . ' · ' . (string)$target['username'],
+            'changes'     => ['appeal_blocked' => ['old' => false, 'new' => true]],
+        ]);
+
+        Response::json(['success' => true, 'message' => I18n::t('Saved')]);
+    }
+
+    public function appealUnblock(): void
+    {
+        $admin = $this->requireAbility('users.manage');
+
+        if (!Csrf::validate($_POST['_csrf'] ?? null)) {
+            Response::json(['success' => false, 'message' => I18n::t('Invalid request')], 403);
+        }
+
+        $target = $this->findUserByUnid((string)($_POST['user_unid'] ?? ''));
+        if ($target === null) {
+            Response::json(['success' => false, 'message' => I18n::t('User not found')], 404);
+        }
+        if (!self::canManageAppealTarget($admin, $target)) {
+            Response::json(['success' => false, 'message' => I18n::t('You do not have permission')], 403);
+        }
+
+        $ok = AccountAppeal::unblock((int)$target['id'], (int)$admin['id']);
+        if (!$ok) {
+            Response::json(['success' => false, 'message' => I18n::t('User not found')], 404);
+        }
+
+        ActivityLog::record([
+            'action'      => 'account.appeal_unblocked',
+            'category'    => ActivityLog::CAT_RECOVERY,
+            'target_type' => 'user',
+            'target_id'   => (int)$target['id'],
+            'target_name' => (string)$target['username'],
+            'summary'     => I18n::t('Accept appeals again') . ' · ' . (string)$target['username'],
+            'changes'     => ['appeal_blocked' => ['old' => true, 'new' => false]],
+        ]);
+
+        Response::json(['success' => true, 'message' => I18n::t('Saved')]);
+    }
+
+    private function findAppealByUnid(string $unid): ?array
+    {
+        $stmt = $this->db->prepare('SELECT id, unid, user_id, status FROM account_appeals WHERE unid = :unid LIMIT 1');
+        $stmt->execute([':unid' => $unid]);
+        $row = $stmt->fetch();
+
+        return is_array($row) ? $row : null;
+    }
+
+    private function findUserForAppeal(int $userId): ?array
+    {
+        $stmt = $this->db->prepare(
+            'SELECT id, unid, username, role, status, appeal_blocked_at, appeal_blocked_reason
+               FROM users WHERE id = :id LIMIT 1'
+        );
+        $stmt->execute([':id' => $userId]);
+        $user = $stmt->fetch();
+
+        return is_array($user) ? $user : null;
+    }
+
+    private function findUserByUnid(string $unid): ?array
+    {
+        $stmt = $this->db->prepare(
+            'SELECT id, unid, username, role, status, appeal_blocked_at, appeal_blocked_reason
+               FROM users WHERE unid = :unid LIMIT 1'
+        );
+        $stmt->execute([':unid' => $unid]);
+        $user = $stmt->fetch();
+
+        return is_array($user) ? $user : null;
+    }
+
+    /** @param array<string, mixed> $admin @param array<string, mixed> $target */
+    private static function canManageAppealTarget(array $admin, array $target): bool
+    {
+        $actorIsRoot = Permissions::canManageProtected((int)$admin['id']);
+        $targetIsAdmin = self::isAdministratorAccount((int)$target['id'], (string)($target['role'] ?? ''))
+            || in_array(Permissions::SUPERADMIN_GROUP, Permissions::assignedGroups((int)$target['id']), true);
+
+        return !$targetIsAdmin || $actorIsRoot;
+    }
+
     private function sendAppealDecisionEmail(int $userId, bool $approved, string $reply): void
+    {
+        $this->sendAppealEmail($userId, $approved ? 'approved' : 'rejected', $reply);
+    }
+
+    private function sendAppealReplyEmail(int $userId, string $reply): void
+    {
+        $this->sendAppealEmail($userId, 'reply', $reply);
+    }
+
+    private function sendAppealClosedEmail(int $userId, string $reply): void
+    {
+        $this->sendAppealEmail($userId, 'closed', $reply);
+    }
+
+    private function sendAppealEmail(int $userId, string $kind, string $reply): void
     {
         if (!Email::isConfigured()) {
             return;
@@ -2348,10 +2626,28 @@ class AdminController
 
         $locale = I18n::emailLocale($userId);
         $x = static fn(string $key): string => I18n::tIn($locale, $key);
-        $title = $approved ? $x('Account enabled') : $x('Appeal rejected');
-        $bodyText = $approved
-            ? $x('Your appeal has been approved. You can now sign in.')
-            : $x('Your appeal has been rejected. Sign in to view the reply.');
+
+        $title = match ($kind) {
+            'approved' => $x('Account enabled'),
+            'rejected' => $x('Appeal rejected'),
+            'reply'    => $x('New reply to your account appeal'),
+            'closed'   => $x('Your account appeal was closed'),
+            default    => $x('Account appeals'),
+        };
+        $bodyText = match ($kind) {
+            'approved' => $x('Your appeal has been approved. You can now sign in.'),
+            'rejected' => $x('Your appeal has been rejected. Sign in to view the reply.'),
+            'reply'    => $x('An administrator replied to your account appeal:'),
+            'closed'   => $x('An administrator closed your account appeal.'),
+            default    => '',
+        };
+        $tone = match ($kind) {
+            'approved' => 'success',
+            'rejected' => 'danger',
+            'closed'   => 'neutral',
+            default    => 'general',
+        };
+
         $blocks = [
             ['type' => 'paragraph', 'text' => $bodyText],
         ];
@@ -2364,7 +2660,7 @@ class AdminController
             EmailTemplate::subjectPrefix() . $title,
             EmailTemplate::render([
                 'preheader' => $title,
-                'badge'     => ['text' => $x('Account appeals'), 'tone' => $approved ? 'success' : 'danger'],
+                'badge'     => ['text' => $x('Account appeals'), 'tone' => $tone],
                 'title'     => $title,
                 'blocks'    => $blocks,
                 'button'    => ['text' => $x('Sign in'), 'url' => EmailTemplate::url('/login')],

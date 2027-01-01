@@ -20,7 +20,7 @@ class AuthController
      * 这些表没有指向 users 的外键，删号时不会被级联清掉，得自己动手
      * （公开是为了让 ActivationController 的注销那条路也清一遍）。
      */
-    public const ORPHAN_TABLES = ['notifications', 'user_notification_settings', 'user_recovery_codes', 'user_totp_secrets', 'user_temp_keys', 'user_emails', 'user_groups'];
+    public const ORPHAN_TABLES = ['notifications', 'user_notification_settings', 'user_recovery_codes', 'user_totp_secrets', 'user_temp_keys', 'user_emails', 'user_groups', 'account_appeal_messages', 'account_appeals'];
 
     /** 登录页上可用的登录方式（顺序即界面上的推荐次序），登录页与「本次已尝试」共用这套名称 */
     public const LOGIN_METHODS = [

@@ -43,6 +43,9 @@
 | `disabled_note` | TEXT | 是 | — | 管理员内部备注，只出现在后台，不显示给用户 |
 | `disabled_at` | DATETIME | 是 | NULL | 账号被停用的时间 |
 | `disabled_by` | INT | 是 | NULL | 执行停用的管理员 id |
+| `appeal_blocked_at` | DATETIME | 是 | NULL | 停止接受申诉的时间；为空表示正常受理 |
+| `appeal_blocked_by` | INT | 是 | NULL | 执行停止受理申诉的管理员 id |
+| `appeal_block_reason` | VARCHAR(500) | 是 | NULL | 停止受理申诉的内部原因，只存后台审计，不显示给用户 |
 | `role` | ENUM('USER','ADMIN') | 否 | user | `user` 或 `admin` |
 | `created_by` | INT | 是 | NULL | — |
 | `two_factor_policy` | ENUM('EVERY_LOGIN','NEW_DEVICE') | 否 | new_device | 二验策略：`every_login` 每次登录都要，`new_device` 只在新设备上要 |

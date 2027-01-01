@@ -462,6 +462,7 @@ PHP;
 
     $domains = [
         'auth' => ['name' => '登录与账号', 'match' => ['user.', 'auth.', 'registration.']],
+        'account' => ['name' => '账号停用与申诉', 'match' => ['account.']],
         'oauth' => ['name' => 'OAuth 与 OIDC', 'match' => ['oauth.', 'oidc.', 'userinfo.']],
         'render' => ['name' => '页面渲染与导航', 'match' => ['layout.', 'nav.', 'footer.', 'meta.', 'viewer.']],
         'home' => ['name' => '首页', 'match' => ['homepage.']],
@@ -823,7 +824,7 @@ function buildDatabase(): void
         'oauth' => ['title' => 'OAuth 与开放平台', 'items' => ['oauth_clients', 'oauth_authorization_codes', 'oauth_access_tokens', 'oauth_refresh_tokens', 'developers', 'user_authorizations', 'user_app_subjects']],
         'bot' => ['title' => 'Bot 密钥', 'items' => ['bot_keys', 'bot_approvals', 'bot_events']],
         'identity' => ['title' => '第三方登录', 'items' => ['identity_providers', 'user_identities']],
-        'recovery' => ['title' => '账号恢复与家庭', 'items' => ['account_recovery_requests', 'account_appeals', 'family_groups', 'family_members']],
+        'recovery' => ['title' => '账号恢复与家庭', 'items' => ['account_recovery_requests', 'account_appeals', 'account_appeal_messages', 'family_groups', 'family_members']],
         'site' => ['title' => '站点与内容', 'items' => ['site_settings', 'app_meta', 'activity_logs', 'notifications', 'user_notification_settings', 'cache_items', 'scheduled_tasks', 'scheduled_queue', 'scheduled_runs', 'plugin_migrations']],
     ];
 

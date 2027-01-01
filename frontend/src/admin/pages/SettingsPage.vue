@@ -48,6 +48,8 @@ const form = reactive({
   registration_trust_oauth_email: 'never',
   account_show_disable_reason: '1',
   account_appeal_enabled: '0',
+  account_appeal_user_replies: '1',
+  account_appeal_message_limit: '10',
 })
 
 function registrationMethodLabel(method) {
@@ -94,6 +96,8 @@ async function load() {
     const account = data.value.account || {}
     form.account_show_disable_reason = account.show_disable_reason !== false ? '1' : '0'
     form.account_appeal_enabled = account.appeal_enabled === true ? '1' : '0'
+    form.account_appeal_user_replies = account.appeal_user_replies !== false ? '1' : '0'
+    form.account_appeal_message_limit = String(account.appeal_message_limit ?? 10)
   } catch (err) {
     error.value = t('Could not load the settings')
   } finally {
@@ -144,6 +148,8 @@ async function save() {
       registration_trust_oauth_email: form.registration_trust_oauth_email,
       account_show_disable_reason: form.account_show_disable_reason,
       account_appeal_enabled: form.account_appeal_enabled,
+      account_appeal_user_replies: form.account_appeal_user_replies,
+      account_appeal_message_limit: form.account_appeal_message_limit,
     })
     if (result.success) {
       window.Nomen.toast(result.message, 'success')
@@ -511,6 +517,22 @@ onMounted(load)
             <input v-model="form.account_appeal_enabled" type="checkbox" true-value="1" false-value="0">
             <span>{{ t('Allow appeals') }}</span>
           </label>
+          <label class="a-check">
+            <input v-model="form.account_appeal_user_replies" type="checkbox" true-value="1" false-value="0">
+            <span>{{ t('Allow users to reply to their appeals') }}</span>
+          </label>
+          <div class="a-field">
+            <label class="a-field__label" for="account-appeal-message-limit">{{ t('Messages before an administrator replies (0 = unlimited)') }}</label>
+            <input
+              id="account-appeal-message-limit"
+              v-model="form.account_appeal_message_limit"
+              class="a-input a-input--narrow"
+              type="number"
+              min="0"
+              max="1000"
+              step="1"
+            >
+          </div>
         </AdminCard>
 
         <AdminCard :title="t('Cache')">

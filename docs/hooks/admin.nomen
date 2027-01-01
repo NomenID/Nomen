@@ -9,6 +9,8 @@
 
 | 钩子 | 类型 | 参数 | 时机 |
 |---|---|---|---|
+| `admin.appeals.data` | filter | data, admin | 申诉列表整包数据返回前 |
+| `admin.appeals.rows` | filter | rows | 申诉列表返回前；每条工单带 messages（含内部备注）和 message_limit / user_message_count |
 | `admin.apps.detail` | filter | app, clientId | 应用详情返回前 |
 | `admin.apps.list` | filter | apps | 应用列表返回前 |
 | `admin.dashboard.cards` | filter | cards, stats | 概览页统计卡 |
@@ -40,6 +42,22 @@
 | `admin.users.sorts` | filter | sorts, context | 用户列表排序项 |
 
 ## 触发点
+
+### admin.appeals.data
+
+- 类型：filter
+- 参数：data, admin
+- 时机：申诉列表整包数据返回前
+- 触发点：
+  - `controllers/AdminController.php`（filter）
+
+### admin.appeals.rows
+
+- 类型：filter
+- 参数：rows
+- 时机：申诉列表返回前；每条工单带 messages（含内部备注）和 message_limit / user_message_count
+- 触发点：
+  - `controllers/AdminController.php`（filter）
 
 ### admin.apps.detail
 

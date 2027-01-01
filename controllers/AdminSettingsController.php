@@ -79,8 +79,10 @@ class AdminSettingsController
                 'trust_options'                 => Registration::TRUST_EMAIL,
             ],
             'account'          => [
-                'show_disable_reason' => AccountPolicy::showDisableReason(),
-                'appeal_enabled'      => AccountPolicy::appealEnabled(),
+                'show_disable_reason'  => AccountPolicy::showDisableReason(),
+                'appeal_enabled'       => AccountPolicy::appealEnabled(),
+                'appeal_user_replies'  => AccountPolicy::appealUserReplies(),
+                'appeal_message_limit' => AccountPolicy::appealMessageLimit(),
             ],
             'backend'          => $backend,
             'cacheOptions'     => self::cacheOptions(),
@@ -116,12 +118,28 @@ class AdminSettingsController
         $oldReg = Registration::config();
         $oldAccountShowReason = AccountPolicy::showDisableReason();
         $oldAccountAppeal = AccountPolicy::appealEnabled();
+        $oldAccountReplies = AccountPolicy::appealUserReplies();
+        $oldAccountLimit = AccountPolicy::appealMessageLimit();
         $accountShowReason = array_key_exists('account_show_disable_reason', $_POST)
             ? ((string)$_POST['account_show_disable_reason'] === '1' ? '1' : '0')
             : ($oldAccountShowReason ? '1' : '0');
         $accountAppeal = array_key_exists('account_appeal_enabled', $_POST)
             ? ((string)$_POST['account_appeal_enabled'] === '1' ? '1' : '0')
             : ($oldAccountAppeal ? '1' : '0');
+        $accountReplies = array_key_exists('account_appeal_user_replies', $_POST)
+            ? ((string)$_POST['account_appeal_user_replies'] === '1' ? '1' : '0')
+            : ($oldAccountReplies ? '1' : '0');
+        $accountLimitRaw = array_key_exists('account_appeal_message_limit', $_POST)
+            ? trim((string)$_POST['account_appeal_message_limit'])
+            : (string)$oldAccountLimit;
+        if (!preg_match('/^\d+$/', $accountLimitRaw)
+            || (int)$accountLimitRaw > AccountPolicy::MESSAGE_LIMIT_MAX) {
+            Response::json([
+                'success' => false,
+                'message' => '消息条数必须是 0 到 ' . AccountPolicy::MESSAGE_LIMIT_MAX . ' 之间的整数',
+            ], 422);
+        }
+        $accountLimit = (string)(int)$accountLimitRaw;
         $regEmailRequired = array_key_exists('registration_email_required', $_POST)
             ? ((string)$_POST['registration_email_required'] === '1' ? '1' : '0')
             : ($oldReg['email_required'] ? '1' : '0');
@@ -201,6 +219,8 @@ class AdminSettingsController
             'registration.trust_oauth_email' => $regTrust,
             'account.show_disable_reason' => $accountShowReason,
             'account.appeal_enabled' => $accountAppeal,
+            'account.appeal_user_replies' => $accountReplies,
+            'account.appeal_message_limit' => $accountLimit,
         ];
 
         if (array_key_exists('policies', $_POST)) {
@@ -249,6 +269,8 @@ class AdminSettingsController
                     'registration_trust_oauth_email' => (string)$oldReg['trust_oauth_email'],
                     'account_show_disable_reason' => $oldAccountShowReason ? '1' : '0',
                     'account_appeal_enabled' => $oldAccountAppeal ? '1' : '0',
+                    'account_appeal_user_replies' => $oldAccountReplies ? '1' : '0',
+                    'account_appeal_message_limit' => (string)$oldAccountLimit,
                 ],
                 [
                     'login_2fa' => $policy,
@@ -266,6 +288,8 @@ class AdminSettingsController
                     'registration_trust_oauth_email' => $regTrust,
                     'account_show_disable_reason' => $accountShowReason,
                     'account_appeal_enabled' => $accountAppeal,
+                    'account_appeal_user_replies' => $accountReplies,
+                    'account_appeal_message_limit' => $accountLimit,
                 ],
                 [
                     'login_2fa', 'cache_backend', 'api_nomen', 'update_auto', 'update_notify_email',
@@ -274,6 +298,7 @@ class AdminSettingsController
                     'registration_method_password', 'registration_method_email', 'registration_method_oauth',
                     'registration_trust_oauth_email',
                     'account_show_disable_reason', 'account_appeal_enabled',
+                    'account_appeal_user_replies', 'account_appeal_message_limit',
                 ]
             ),
         ]);
